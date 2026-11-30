@@ -266,7 +266,7 @@
 	return I.anvilrepair || I.sewrepair
 
 /datum/action/cooldown/spell/mending/proc/needs_mending(obj/item/I)
-	return I.uses_integrity && I.atom_integrity < I.max_integrity
+	return I.uses_integrity && I.get_integrity() < I.max_integrity
 
 /datum/action/cooldown/spell/mending/cast(atom/cast_on)
 	. = ..()
@@ -312,26 +312,151 @@
 	override_find_book = TRUE
 
 /obj/item/book/mask_litany/read(mob/user)
-	pages = list(litany_text(get_preferred_ui_language(user)))
-	return ..()
+	if(!open)
+		to_chat(user, span_info("Open me first."))
+		return FALSE
+	if(!user.client || !user.hud_used)
+		return
+	if(!user.hud_used.reads)
+		return
+	if(!user.can_read(src))
+		user.adjust_experience(/datum/attribute/skill/misc/reading, 4, FALSE)
+		return
+	if(!in_range(user, src) && !isobserver(user))
+		return span_warning("You're too far away to read it.")
+	var/language = get_preferred_ui_language(user)
+	send_miracle_icons(user)
+	user << browse("<!DOCTYPE html><html lang='[language]'><meta charset='UTF-8'><head><style type='text/css'>[litany_style()]</style></head><body>[litany_body(language)]</body></html>", "window=reading;size=1000x700;can_close=1;can_minimize=1;can_maximize=1;can_resize=1;titlebar=1")
+	onclose(user, "reading", src)
+	SEND_SIGNAL(user, COMSIG_BOOK_READ)
 
-/obj/item/book/mask_litany/proc/litany_text(language)
+/obj/item/book/mask_litany/proc/send_miracle_icons(mob/user)
+	var/list/sprites = list(
+		"mask_amnnite.png" = /datum/action/cooldown/spell/mask/amnnite,
+		"mask_transact.png" = /datum/action/cooldown/spell/mask/transact,
+		"mask_barter.png" = /datum/action/cooldown/spell/mask/barter,
+		"mask_equalize.png" = /datum/action/cooldown/spell/mask/equalize,
+		"mask_anastasis.png" = /datum/action/cooldown/spell/mask/anastasis,
+		"mask_churn.png" = /datum/action/cooldown/spell/mask/churn,
+		"mask_raze.png" = /datum/action/cooldown/spell/mask/raze,
+		"mask_mending.png" = /datum/action/cooldown/spell/mending,
+	)
+	for(var/sprite_name in sprites)
+		var/datum/action/cooldown/spell/spell_type = sprites[sprite_name]
+		user << browse_rsc(icon(initial(spell_type.button_icon), initial(spell_type.button_icon_state)), sprite_name)
+
+/obj/item/book/mask_litany/proc/litany_style()
+	return file2text('modular_rmh/html/mask_litany.css')
+
+/obj/item/book/mask_litany/proc/litany_body(language)
 	if(language == "ru")
-		return {"<b>Литания о чудесах</b><br><br>
-<b>Амнните</b><br>Вложи амны из карманов в один удар по соседнему врагу. Чем больше вложишь, тем сильнее удар.<br><br>
-<b>Сделка</b><br>Сожги стоимость предмета в руке и преврати её в исцеление соседнего союзника. Предмет будет утрачен.<br><br>
-<b>Бартер</b><br>Отдай соседний предмет в дар и получи амны обратно за вычетом доли.<br><br>
-<b>Уравнивание</b><br>Уравняй себя с соседним врагом. На три минуты ты берёшь его силу и скорость, а он теряет столько же.<br><br>
-<b>Возожжённый обмен</b><br>Заплати 50 амнов, чтобы вернуть к жизни мёртвую душу рядом, но лишь с долей её прежних сил.<br><br>
-<b>Жгучая алчность</b><br>Сожги человека в трёх клетках весом его жадности. Чем больше амнов при нём, тем сильнее ожог.<br><br>
-<b>Испепеление</b><br>Выдохни конус краденого огня в направлении взгляда. Всё в трёх клетках впереди получает ожоги.<br><br>
-<b>Починка</b><br>Почини предмет в досягаемости или броню живой цели. Сила починки растёт с интеллектом.<br>"}
-	return {"<b>Litany of Miracles</b><br><br>
-<b>Amnnite</b><br>Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits.<br><br>
-<b>Transact</b><br>Burn the value of the item in your hand into healing for an adjacent ally. The item is lost.<br><br>
-<b>Barter</b><br>Offer an adjacent item to Mask. He keeps a cut and pays the rest back in amns.<br><br>
-<b>Equalize</b><br>Force equality upon an adjacent foe. For three minutes you borrow their strength and speed, and they lose the same.<br><br>
-<b>Rekindled Exchange</b><br>Pay 50 amns to call an adjacent dead soul back, returned with only a fraction of its strength.<br><br>
-<b>Churn Wealthy</b><br>Burn a human within three tiles by the weight of their greed. The more amns they carry, the worse the burning.<br><br>
-<b>Raze</b><br>Exhale a cone of stolen fire in the direction you face, scorching everyone within three tiles in front of you.<br><br>
-<b>Mending</b><br>Mend an item in reach or the armor worn by a living target. The repair scales with your Intelligence.<br>"}
+		return {"<article class='mask-book'>
+<header class='mask-chapter-header'>
+<span class='mask-sigil'>❖ Повелитель Теней ❖</span>
+<h1 class='mask-chapter-title'>Литания о чудесах</h1>
+<p class='mask-subtitle'>Слова, которые Маск слышит из тени</p>
+</header>
+<section class='mask-prose'>
+<p><span class='mask-dropcap'>Ч</span>удо не просит молитвы, только крика и готовности платить. Ниже восемь чудес: удар, сделка или тень. Читай внимательно, прежде чем кричать.</p>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_amnnite.png'>Амнните</h2>
+<p>Вложи амны из карманов в один удар по соседнему врагу. Чем больше вложишь, тем сильнее удар.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_transact.png'>Сделка</h2>
+<p>Сожги стоимость предмета в руке и преврати её в исцеление соседнего союзника. Предмет будет утрачен.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_barter.png'>Бартер</h2>
+<p>Отдай соседний предмет в дар и получи амны обратно за вычетом доли.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_equalize.png'>Уравнивание</h2>
+<p>Уравняй себя с соседним врагом. На три минуты ты берёшь его силу и скорость, а он теряет столько же.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_anastasis.png'>Возожжённый обмен</h2>
+<p>Заплати 50 амнов, чтобы вернуть к жизни мёртвую душу рядом, но лишь с долей её прежних сил.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_churn.png'>Жгучая алчность</h2>
+<p>Сожги человека в трёх клетках весом его жадности. Чем больше амнов при нём, тем сильнее ожог.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_raze.png'>Испепеление</h2>
+<p>Выдохни конус краденого огня в направлении взгляда. Всё в трёх клетках впереди получает ожоги.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_mending.png'>Починка</h2>
+<p>Почини предмет в досягаемости или броню живой цели. Сила починки растёт с интеллектом.</p>
+</section>
+</section>
+<blockquote class='mask-quote'>
+«Золото бьёт без промаха и никогда не спрашивает, чей был карман.»
+<cite>— Изречение Ночного Хода</cite>
+</blockquote>
+<details class='mask-secret'>
+<summary>Скрытая приписка на полях (нажмите, чтобы открыть)</summary>
+<p>Кто дочитал до этой строки, тот знает: Маск не дарит даром. Амны возвращаются в карман тогда, когда их уже не ждёшь.</p>
+</details>
+<footer class='mask-footer'>
+<span class='mask-footer-left'>Догмат Тени</span>
+<div class='mask-clear'></div>
+</footer>
+<a href='byond://?src=[REF(src)];close=1' class='mask-close'>Закрыть</a>
+</article>"}
+	return {"<article class='mask-book'>
+<header class='mask-chapter-header'>
+<span class='mask-sigil'>❖ Lord of Shadows ❖</span>
+<h1 class='mask-chapter-title'>Litany of Miracles</h1>
+<p class='mask-subtitle'>Words the Mask hears from the shadows</p>
+</header>
+<section class='mask-prose'>
+<p><span class='mask-dropcap'>S</span>hadows ask no prayer, only a shout and a willingness to pay. Below are eight miracles: a strike, a deal or a shadow. Read carefully before you shout.</p>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_amnnite.png'>Amnnite</h2>
+<p>Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_transact.png'>Transact</h2>
+<p>Burn the value of the item in your hand into healing for an adjacent ally. The item is lost.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_barter.png'>Barter</h2>
+<p>Offer an adjacent item to Mask. He keeps a cut and pays the rest back in amns.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_equalize.png'>Equalize</h2>
+<p>Force equality upon an adjacent foe. For three minutes you borrow their strength and speed, and they lose the same.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_anastasis.png'>Rekindled Exchange</h2>
+<p>Pay 50 amns to call an adjacent dead soul back, returned with only a fraction of its strength.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_churn.png'>Churn Wealthy</h2>
+<p>Burn a human within three tiles by the weight of their greed. The more amns they carry, the worse the burning.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_raze.png'>Raze</h2>
+<p>Exhale a cone of stolen fire in the direction you face, scorching everyone within three tiles in front of you.</p>
+</section>
+<section class='mask-miracle'>
+<h2><img class='mask-icon' src='mask_mending.png'>Mending</h2>
+<p>Mend an item in reach or the armor worn by a living target. The repair scales with your Intelligence.</p>
+</section>
+</section>
+<blockquote class='mask-quote'>
+«Gold strikes true, and never asks whose pocket it came from.»
+<cite>— Saying of the Night Walk</cite>
+</blockquote>
+<details class='mask-secret'>
+<summary>Hidden note in the margin (click to open)</summary>
+<p>Whoever reads this far knows: the Mask gives nothing for free. Amns return to your pocket when you no longer expect them.</p>
+</details>
+<footer class='mask-footer'>
+<span class='mask-footer-left'>Dogma of Shadows</span>
+<div class='mask-clear'></div>
+</footer>
+<a href='byond://?src=[REF(src)];close=1' class='mask-close'>Close</a>
+</article>"}
