@@ -241,7 +241,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/diagnose/holy,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
-		/datum/action/cooldown/spell/mask/amnsite,
+		/datum/action/cooldown/spell/mask/amnnite,
 		/datum/action/cooldown/spell/mask/transact,
 		/datum/action/cooldown/spell/mask/barter,
 		/datum/action/cooldown/spell/mask/equalize,

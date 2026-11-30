@@ -7,21 +7,21 @@
 	click_to_activate = TRUE
 	self_cast_possible = FALSE
 
-/datum/action/cooldown/spell/mask/amnsite
-	name = "Amnsite"
+/datum/action/cooldown/spell/mask/amnnite
+	name = "Amnnite"
 	desc = "Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits."
-	button_icon_state = "mammonite"
+	button_icon_state = "amnnite"
 	cast_range = 1
 	cooldown_time = 25 SECONDS
 	spell_cost = 10
 
-/datum/action/cooldown/spell/mask/amnsite/is_valid_target(atom/cast_on)
+/datum/action/cooldown/spell/mask/amnnite/is_valid_target(atom/cast_on)
 	. = ..()
 	if(!.)
 		return FALSE
 	return isliving(cast_on) && cast_on != owner
 
-/datum/action/cooldown/spell/mask/amnsite/cast(mob/living/cast_on)
+/datum/action/cooldown/spell/mask/amnnite/cast(mob/living/cast_on)
 	. = ..()
 	var/mob/living/carbon/human/caster = owner
 	if(!istype(caster))
