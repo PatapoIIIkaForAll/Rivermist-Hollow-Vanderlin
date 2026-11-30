@@ -271,7 +271,6 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	pants = /obj/item/clothing/pants/platelegs/matthios
 	shoes = /obj/item/clothing/shoes/boots/armor/matthios
 	backr = /obj/item/storage/backpack/satchel
-	backl = /obj/item/weapon/sword/long/greatsword/zizo
 	belt = /obj/item/storage/belt/leather/steel/adventurers_subclasses
 	beltl = /obj/item/storage/belt/pouch/cloth/coins/mid
 	r_hand = /obj/item/weapon/flail/peasantwarflail/matthios
