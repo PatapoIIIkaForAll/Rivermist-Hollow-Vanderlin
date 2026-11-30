@@ -207,7 +207,6 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/bandit/iconoclast
 	traits = list(TRAIT_HEAVYARMOR,
 					TRAIT_STEELHEARTED,
-					TRAIT_HOLY,
 					TRAIT_IGNORESLOWDOWN,
 					TRAIT_NOPAINSTUN,
 					TRAIT_HOLY,
