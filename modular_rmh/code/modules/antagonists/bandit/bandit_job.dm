@@ -203,6 +203,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	title = "Bandit Iconoclast"
 	tutorial = "You are the group’s moral compass. Do not let them forget who their patron is, and guide your group along the path of thievery."
 	outfit = /datum/outfit/bandit/iconoclast
+	total_positions = 1
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/bandit/iconoclast
 	traits = list(TRAIT_HEAVYARMOR,
 					TRAIT_STEELHEARTED,
