@@ -73,27 +73,6 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		return null
 	return get_camp_spawn_point()
 
-/datum/outfit/antagonist/bandit
-	name = "Bandit"
-	head = null
-	mask = null
-	neck = null
-	cloak = null
-	armor = null
-	shirt = /obj/item/clothing/shirt/undershirt/colored/random
-	wrists = null
-	gloves = null
-	pants = /obj/item/clothing/pants/trou
-	shoes = /obj/item/clothing/shoes/simpleshoes
-	backr = /obj/item/storage/backpack/satchel/cloth
-	backl = null
-	belt = /obj/item/storage/belt/leather
-	beltl = /obj/item/storage/belt/pouch/cloth/coins/poor
-	beltr = null
-	ring = null
-	l_hand = null
-	r_hand = null
-
 /datum/job/advclass/bandit
 	abstract_type = /datum/job/advclass/bandit
 	category_tags = list(CAT_BANDIT)
