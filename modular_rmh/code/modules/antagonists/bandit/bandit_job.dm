@@ -43,7 +43,11 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	return pick(valid_spawns)
 
 /datum/job/bandit/proc/has_required_landmarks()
+#ifdef LOWMEMORYMODE
+	return get_camp_spawn_point()
+#else
 	return get_camp_spawn_point() && length(GLOB.bandit_player_insertions)
+#endif
 
 /datum/job/bandit/special_job_check(mob/dead/new_player/player)
 	if(!player?.client || !has_required_landmarks())
