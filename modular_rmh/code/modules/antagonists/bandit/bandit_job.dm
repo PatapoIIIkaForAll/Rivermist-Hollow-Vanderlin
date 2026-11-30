@@ -16,7 +16,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	antag_role = /datum/antagonist/bandit
 	display_order = JDO_BANDIT
 	rune_linked = RUNE_LINK_ANTAG
-	advclass_cat_rolls = list(CAT_BANDIT = 3)
+	advclass_cat_rolls = list(CAT_BANDIT = 4)
 	job_subclasses = list(
 		/datum/job/advclass/bandit/burglar,
 		/datum/job/advclass/bandit/fence,
@@ -240,7 +240,6 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	head = /obj/item/clothing/head/helmet/heavy/matthios
 	mask = /obj/item/clothing/face/facemask/steel
 	neck = /obj/item/clothing/neck/highcollier
-	cloak = /obj/item/clothing/cloak/raincloak/furcloak/brown
 	armor = /obj/item/clothing/armor/plate/full/matthios
 	shirt = /obj/item/clothing/armor/chainmail
 	wrists = /obj/item/clothing/wrists/bracers
@@ -254,13 +253,6 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/obj/item/book/mask_litany = 1,
 	)
 	r_hand = /obj/item/weapon/flail/peasantwarflail/matthios
-
-/obj/item/clothing/cloak/raincloak/furcloak/brown
-	color = "#685542"
-
-/obj/item/clothing/cloak/raincloak/furcloak/brown/Initialize()
-	. = ..()
-	color = "#685542"
 
 /datum/attribute_holder/sheet/job/advclass/bandit/iconoclast
 	raw_attribute_list = list(
