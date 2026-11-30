@@ -218,11 +218,8 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	allowed_patrons = list(/datum/patron/faerun/evil_gods/Mask)
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
-		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/healing,
-		/datum/action/cooldown/spell/diagnose/holy,
-		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/mask/amnnite,
 		/datum/action/cooldown/spell/mask/transact,
 		/datum/action/cooldown/spell/mask/barter,
