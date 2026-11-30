@@ -22,6 +22,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/datum/job/advclass/bandit/burglar,
 		/datum/job/advclass/bandit/fence,
 		/datum/job/advclass/bandit/highwayman,
+		/datum/job/advclass/bandit/iconoclast,
 	)
 
 /datum/job/bandit/proc/can_take_bandit_job(player_ckey)
@@ -232,13 +233,29 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 					TRAIT_MATTHIOS_EYES,
 					TRAIT_SHOCKIMMUNE,
 	)
+	allowed_patrons = list(/datum/patron/faerun/evil_gods/Mask)
+	spells = list(
+		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/status/guidance,
+		/datum/action/cooldown/spell/pointed/silence,
+		/datum/action/cooldown/spell/healing,
+		/datum/action/cooldown/spell/diagnose/holy,
+		/datum/action/cooldown/spell/essence/neutralize/class_granted,
+		/datum/action/cooldown/spell/mask/amnsite,
+		/datum/action/cooldown/spell/mask/transact,
+		/datum/action/cooldown/spell/mask/barter,
+		/datum/action/cooldown/spell/mask/equalize,
+		/datum/action/cooldown/spell/mask/anastasis,
+		/datum/action/cooldown/spell/mask/churn,
+		/datum/action/cooldown/spell/mask/raze,
+	)
 
 /datum/outfit/bandit/iconoclast
 	name = "Bandit Iconoclast"
 	head = /obj/item/clothing/head/helmet/heavy/matthios
 	mask = /obj/item/clothing/face/facemask/steel
 	neck = /obj/item/clothing/neck/highcollier
-	cloak = /obj/item/clothing/cloak/matthios
+	cloak = /obj/item/clothing/cloak/raincloak/furcloak/brown
 	armor = /obj/item/clothing/armor/plate/full/matthios
 	shirt = /obj/item/clothing/armor/chainmail
 	wrists = /obj/item/clothing/wrists/bracers
@@ -250,6 +267,13 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	belt = /obj/item/storage/belt/leather/steel/adventurers_subclasses
 	beltl = /obj/item/storage/belt/pouch/cloth/coins/mid
 	r_hand = /obj/item/weapon/flail/peasantwarflail/matthios
+
+/obj/item/clothing/cloak/raincloak/furcloak/brown
+	color = "#685542"
+
+/obj/item/clothing/cloak/raincloak/furcloak/brown/Initialize()
+	. = ..()
+	color = "#685542"
 
 /datum/attribute_holder/sheet/job/advclass/bandit/iconoclast
 	raw_attribute_list = list(
@@ -264,15 +288,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/datum/attribute/skill/craft/cooking = 10,
 		/datum/attribute/skill/labor/mathematics = 30
 	)
-		spells = list(
-		/datum/action/cooldown/spell/undirected/touch/orison,
-		/datum/action/cooldown/spell/status/guidance,
-		/datum/action/cooldown/spell/pointed/silence,
-		/datum/action/cooldown/spell/healing,
-		/datum/action/cooldown/spell/diagnose/holy,
-		/datum/action/cooldown/spell/essence/neutralize/class_granted,
-	)
 
-/datum/outfit/bandit/bandit/iconoclast/pre_equip(mob/living/carbon/human/equipped_human, visuals_only)
+/datum/outfit/bandit/iconoclast/pre_equip(mob/living/carbon/human/equipped_human, visuals_only)
 	. = ..()
 	equipped_human.mana_pool?.set_intrinsic_recharge(MANA_ALL_LEYLINES)

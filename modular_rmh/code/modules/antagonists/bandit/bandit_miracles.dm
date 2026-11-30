@@ -1,0 +1,217 @@
+/datum/action/cooldown/spell/mask
+	name = "Mask Miracle"
+	desc = "A shadowed favour of Mask."
+	button_icon = 'modular_rmh/icons/mob/actions/maskmiracles.dmi'
+	spell_type = SPELL_MANA
+	charge_required = FALSE
+	click_to_activate = TRUE
+	self_cast_possible = FALSE
+
+/datum/action/cooldown/spell/mask/amnsite
+	name = "Amnsite"
+	desc = "Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits."
+	button_icon_state = "mammonite"
+	cast_range = 1
+	cooldown_time = 25 SECONDS
+	spell_cost = 10
+
+/datum/action/cooldown/spell/mask/amnsite/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return isliving(cast_on) && cast_on != owner
+
+/datum/action/cooldown/spell/mask/amnsite/cast(mob/living/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	var/wealth = get_mammons_in_atom(caster)
+	if(wealth < 10)
+		to_chat(caster, span_warning("I lack the amns to invest in this strike."))
+		return FALSE
+	var/invested = remove_mammons_from_atom(caster, min(wealth, 100))
+	cast_on.adjustBruteLoss(round(invested / 2))
+	caster.visible_message(span_danger("[caster] strikes [cast_on] with a purse of gilded weight!"), span_notice("I invest [invested] amns into my strike."))
+	return TRUE
+
+/datum/action/cooldown/spell/mask/transact
+	name = "Transact"
+	desc = "Burn the value of the item in your hand into healing for an adjacent ally. The item is lost."
+	button_icon_state = "transact"
+	cast_range = 1
+	cooldown_time = 45 SECONDS
+	spell_cost = 15
+
+/datum/action/cooldown/spell/mask/transact/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return isliving(cast_on)
+
+/datum/action/cooldown/spell/mask/transact/cast(mob/living/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	var/obj/item/held = caster.get_active_held_item()
+	if(!held)
+		to_chat(caster, span_info("I need something of value to make a transaction."))
+		return FALSE
+	var/value = held.get_real_price()
+	if(value < 10)
+		to_chat(caster, span_info("This has no value worth transacting."))
+		return FALSE
+	if(length(held.contents))
+		to_chat(caster, span_warning("I should empty it first."))
+		return FALSE
+	cast_on.adjustBruteLoss(-round(value / 2))
+	caster.visible_message(span_notice("[held] burns away in gilded flames, and [cast_on] is bathed in its worth."))
+	qdel(held)
+	return TRUE
+
+/datum/action/cooldown/spell/mask/barter
+	name = "Barter"
+	desc = "Offer an adjacent item to Mask. He keeps a cut and pays the rest back in amns."
+	button_icon_state = "barter"
+	cast_range = 1
+	cooldown_time = 15 SECONDS
+	spell_cost = 10
+
+/datum/action/cooldown/spell/mask/barter/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return isitem(cast_on)
+
+/datum/action/cooldown/spell/mask/barter/cast(atom/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster) || !isitem(cast_on))
+		return FALSE
+	var/obj/item/offering = cast_on
+	var/payout = round(offering.get_real_price() * 0.6)
+	if(payout < 1)
+		to_chat(caster, span_warning("Mask has no use for this worthless thing."))
+		return FALSE
+	if(length(offering.contents))
+		to_chat(caster, span_warning("I should empty it first."))
+		return FALSE
+	to_chat(caster, span_notice("Mask takes [offering] and names its worth: [payout] amns."))
+	add_mammons_to_atom(caster, payout)
+	qdel(offering)
+	return TRUE
+
+/datum/action/cooldown/spell/mask/equalize
+	name = "Equalize"
+	desc = "Force equality upon an adjacent foe. For three minutes you borrow their strength and speed, and they lose the same."
+	button_icon_state = "equalize"
+	cast_range = 1
+	cooldown_time = 6 MINUTES
+	spell_cost = 40
+
+/datum/action/cooldown/spell/mask/equalize/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return isliving(cast_on) && cast_on != owner
+
+/datum/action/cooldown/spell/mask/equalize/cast(mob/living/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	cast_on.apply_status_effect(/datum/status_effect/debuff/mask_equalized)
+	caster.apply_status_effect(/datum/status_effect/buff/mask_equalized)
+	caster.visible_message(span_warning("[caster] forces equality upon [cast_on]!"))
+	return TRUE
+
+/datum/status_effect/buff/mask_equalized
+	id = "mask_equalized_buff"
+	alert_type = null
+	duration = 3 MINUTES
+	effectedstats = list(STAT_STRENGTH = 2, STAT_SPEED = 2)
+
+/datum/status_effect/debuff/mask_equalized
+	id = "mask_equalized_debuff"
+	alert_type = null
+	duration = 3 MINUTES
+	effectedstats = list(STAT_STRENGTH = -2, STAT_SPEED = -2)
+
+/datum/action/cooldown/spell/mask/anastasis
+	name = "Rekindled Exchange"
+	desc = "Pay 50 amns to call an adjacent dead soul back, returned with only a fraction of its strength."
+	button_icon_state = "revival"
+	cast_range = 1
+	cooldown_time = 2 MINUTES
+	spell_cost = 60
+
+/datum/action/cooldown/spell/mask/anastasis/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return ishuman(cast_on)
+
+/datum/action/cooldown/spell/mask/anastasis/cast(mob/living/carbon/human/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster) || cast_on.stat != DEAD)
+		return FALSE
+	if(get_mammons_in_atom(caster) < 50)
+		to_chat(caster, span_warning("I lack the 50 amns this exchange costs."))
+		return FALSE
+	if(cast_on.client && tgui_alert(cast_on, "Mask offers to return you for 50 amns. Return?", "Rekindled Exchange", list("Return", "Stay dead"), timeout = 15 SECONDS) != "Return")
+		return FALSE
+	remove_mammons_from_atom(caster, 50)
+	cast_on.revive(full_heal_flags = NONE, force_grab_ghost = TRUE)
+	caster.visible_message(span_notice("[caster] exchanges amns for the life of [cast_on]."))
+	return TRUE
+
+/datum/action/cooldown/spell/mask/churn
+	name = "Churn Wealthy"
+	desc = "Burn a human within three tiles by the weight of their greed. The more amns they carry, the worse the burning."
+	button_icon_state = "churnwealthy"
+	cast_range = 3
+	cooldown_time = 10 MINUTES
+	spell_cost = 60
+
+/datum/action/cooldown/spell/mask/churn/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return ishuman(cast_on) && cast_on != owner
+
+/datum/action/cooldown/spell/mask/churn/cast(mob/living/carbon/human/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	var/wealth = get_mammons_in_atom(cast_on)
+	if(wealth <= 10)
+		to_chat(caster, span_info("[cast_on] has no wealth to hold against them."))
+		return FALSE
+	cast_on.adjustFireLoss(clamp(round(wealth / 2), 10, 150))
+	caster.visible_message(span_danger("[cast_on] is burned by the weight of their greed!"))
+	to_chat(cast_on, span_userdanger("The weight of my wealth burns at my soul!"))
+	return TRUE
+
+/datum/action/cooldown/spell/mask/raze
+	name = "Raze"
+	desc = "Exhale a cone of stolen fire in the direction you face, scorching everyone within three tiles in front of you."
+	button_icon_state = "breath"
+	click_to_activate = FALSE
+	cooldown_time = 2 MINUTES
+	spell_cost = 30
+
+/datum/action/cooldown/spell/mask/raze/cast(atom/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	caster.visible_message(span_danger("[caster] sharply exhales, breathing out a cloud of stolen fire!"))
+	for(var/mob/living/victim in oview(3, caster))
+		if(!(get_dir(caster, victim) & caster.dir))
+			continue
+		victim.adjustFireLoss(25)
+		to_chat(victim, span_userdanger("I am scorched by stolen fire!"))
+	return TRUE
