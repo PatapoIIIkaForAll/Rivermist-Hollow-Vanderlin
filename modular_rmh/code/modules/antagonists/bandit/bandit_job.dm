@@ -250,6 +250,9 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	backr = /obj/item/storage/backpack/satchel
 	belt = /obj/item/storage/belt/leather/steel/adventurers_subclasses
 	beltl = /obj/item/storage/belt/pouch/cloth/coins/mid
+	backpack_contents = list(
+		/obj/item/book/mask_litany = 1,
+	)
 	r_hand = /obj/item/weapon/flail/peasantwarflail/matthios
 
 /obj/item/clothing/cloak/raincloak/furcloak/brown

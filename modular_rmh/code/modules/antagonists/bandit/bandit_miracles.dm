@@ -303,3 +303,35 @@
 	caster.visible_message(span_info("[cast_on] glows in a faint mending light."))
 	playsound(cast_on, 'sound/magic/mending.ogg', 35, TRUE, -2)
 	return TRUE
+
+/obj/item/book/mask_litany
+	name = "litany of miracles"
+	desc = "A litany of the Mask's miracles. Read it to learn what each miracle does."
+	icon_state = "basic_book_1"
+	unique = TRUE
+	override_find_book = TRUE
+
+/obj/item/book/mask_litany/read(mob/user)
+	pages = list(litany_text(get_preferred_ui_language(user)))
+	return ..()
+
+/obj/item/book/mask_litany/proc/litany_text(language)
+	if(language == "ru")
+		return {"<b>Литания о чудесах</b><br><br>
+<b>Амнните</b><br>Вложи амны из карманов в один удар по соседнему врагу. Чем больше вложишь, тем сильнее удар.<br><br>
+<b>Сделка</b><br>Сожги стоимость предмета в руке и преврати её в исцеление соседнего союзника. Предмет будет утрачен.<br><br>
+<b>Бартер</b><br>Отдай соседний предмет в дар и получи амны обратно за вычетом доли.<br><br>
+<b>Уравнивание</b><br>Уравняй себя с соседним врагом. На три минуты ты берёшь его силу и скорость, а он теряет столько же.<br><br>
+<b>Возожжённый обмен</b><br>Заплати 50 амнов, чтобы вернуть к жизни мёртвую душу рядом, но лишь с долей её прежних сил.<br><br>
+<b>Жгучая алчность</b><br>Сожги человека в трёх клетках весом его жадности. Чем больше амнов при нём, тем сильнее ожог.<br><br>
+<b>Испепеление</b><br>Выдохни конус краденого огня в направлении взгляда. Всё в трёх клетках впереди получает ожоги.<br><br>
+<b>Починка</b><br>Почини предмет в досягаемости или броню живой цели. Сила починки растёт с интеллектом.<br>"}
+	return {"<b>Litany of Miracles</b><br><br>
+<b>Amnnite</b><br>Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits.<br><br>
+<b>Transact</b><br>Burn the value of the item in your hand into healing for an adjacent ally. The item is lost.<br><br>
+<b>Barter</b><br>Offer an adjacent item to Mask. He keeps a cut and pays the rest back in amns.<br><br>
+<b>Equalize</b><br>Force equality upon an adjacent foe. For three minutes you borrow their strength and speed, and they lose the same.<br><br>
+<b>Rekindled Exchange</b><br>Pay 50 amns to call an adjacent dead soul back, returned with only a fraction of its strength.<br><br>
+<b>Churn Wealthy</b><br>Burn a human within three tiles by the weight of their greed. The more amns they carry, the worse the burning.<br><br>
+<b>Raze</b><br>Exhale a cone of stolen fire in the direction you face, scorching everyone within three tiles in front of you.<br><br>
+<b>Mending</b><br>Mend an item in reach or the armor worn by a living target. The repair scales with your Intelligence.<br>"}
