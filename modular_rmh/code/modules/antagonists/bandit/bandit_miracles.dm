@@ -6,11 +6,19 @@
 	charge_required = FALSE
 	click_to_activate = TRUE
 	self_cast_possible = FALSE
+	invocation_type = INVOCATION_SHOUT
+	var/invocation_ru
+
+/datum/action/cooldown/spell/mask/invocation(mob/living/invoker)
+	invocation = (get_preferred_ui_language(invoker) == "ru" && invocation_ru) ? invocation_ru : initial(invocation)
+	. = ..()
 
 /datum/action/cooldown/spell/mask/amnnite
 	name = "Amnnite"
 	desc = "Invest amns from your pockets into one strike against an adjacent foe. The more you invest, the harder it hits."
 	button_icon_state = "amnnite"
+	invocation = "Gold strikes true! Mask, take thy share!"
+	invocation_ru = "Золото бьёт без промаха! Маск, забери свою долю!"
 	cast_range = 1
 	cooldown_time = 25 SECONDS
 	spell_cost = 10
@@ -39,6 +47,8 @@
 	name = "Transact"
 	desc = "Burn the value of the item in your hand into healing for an adjacent ally. The item is lost."
 	button_icon_state = "transact"
+	invocation = "Value burns into mending! Mask, I accept this exchange!"
+	invocation_ru = "Ценность сгорает в исцеление! Маск, я принимаю сделку!"
 	cast_range = 1
 	cooldown_time = 45 SECONDS
 	spell_cost = 15
@@ -74,6 +84,8 @@
 	name = "Barter"
 	desc = "Offer an adjacent item to Mask. He keeps a cut and pays the rest back in amns."
 	button_icon_state = "barter"
+	invocation = "Mask, take this offering and name its worth!"
+	invocation_ru = "Маск, прими дар и назови его цену!"
 	cast_range = 1
 	cooldown_time = 15 SECONDS
 	spell_cost = 10
@@ -106,6 +118,8 @@
 	name = "Equalize"
 	desc = "Force equality upon an adjacent foe. For three minutes you borrow their strength and speed, and they lose the same."
 	button_icon_state = "equalize"
+	invocation = "Your strength is mine now, Mask. We are even!"
+	invocation_ru = "Твоя сила теперь моя, Маск. Мы квиты!"
 	cast_range = 1
 	cooldown_time = 6 MINUTES
 	spell_cost = 40
@@ -142,6 +156,8 @@
 	name = "Rekindled Exchange"
 	desc = "Pay 50 amns to call an adjacent dead soul back, returned with only a fraction of its strength."
 	button_icon_state = "revival"
+	invocation = "Mask, buy this soul back from the dark!"
+	invocation_ru = "Маск, выкупи эту душу из тьмы!"
 	cast_range = 1
 	cooldown_time = 2 MINUTES
 	spell_cost = 60
@@ -171,6 +187,8 @@
 	name = "Churn Wealthy"
 	desc = "Burn a human within three tiles by the weight of their greed. The more amns they carry, the worse the burning."
 	button_icon_state = "churnwealthy"
+	invocation = "Your greed weighs you down! Mask judges!"
+	invocation_ru = "Твоя алчность тянет тебя вниз! Маск судит!"
 	cast_range = 3
 	cooldown_time = 10 MINUTES
 	spell_cost = 60
@@ -199,6 +217,8 @@
 	name = "Raze"
 	desc = "Exhale a cone of stolen fire in the direction you face, scorching everyone within three tiles in front of you."
 	button_icon_state = "breath"
+	invocation = "Stolen fire, burn them all! Mask, let it rise!"
+	invocation_ru = "Краденый огонь, сожги их всех! Маск, пусть он вырвется!"
 	click_to_activate = FALSE
 	cooldown_time = 2 MINUTES
 	spell_cost = 30
