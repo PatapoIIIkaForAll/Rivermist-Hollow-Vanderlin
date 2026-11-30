@@ -5,8 +5,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	tutorial = "You belong to a hidden free company operating beyond Rivermist Hollow. Scout the town, trespass, steal valuables and access, and fulfill the contracts shared by every bandit. This is a low-level conflict role: evade, bargain, and escape; never kill for company business."
 	department_flag = VILLAINS
 	faction = FACTION_NEUTRAL
-	total_positions = 3
-	spawn_positions = 3
+	spawn_positions = 4
 	antag_job = TRUE
 	can_random = FALSE
 	selection_color = JCOLOR_VILLAINS
@@ -203,6 +202,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 	title = "Bandit Iconoclast"
 	tutorial = "You are the group’s moral compass. Do not let them forget who their patron is, and guide your group along the path of thievery."
 	outfit = /datum/outfit/bandit/iconoclast
+	total_positions = 1
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/bandit/iconoclast
 	traits = list(TRAIT_HEAVYARMOR,
 					TRAIT_STEELHEARTED,
