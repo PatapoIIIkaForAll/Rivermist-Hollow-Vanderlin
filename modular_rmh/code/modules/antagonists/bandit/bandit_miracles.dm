@@ -235,3 +235,71 @@
 		victim.adjustFireLoss(25)
 		to_chat(victim, span_userdanger("I am scorched by stolen fire!"))
 	return TRUE
+
+/datum/action/cooldown/spell/mending
+	name = "Mending"
+	desc = "Mend an item in reach or the armor worn by a living target. The repair scales with your Intelligence."
+	button_icon_state = "mending"
+	var/invocation_ru
+	invocation = "Reficio!"
+	invocation_ru = "Почини!"
+	invocation_type = INVOCATION_SHOUT
+	spell_type = SPELL_STAMINA
+	spell_cost = 10
+	cast_range = 1
+	cooldown_time = 20 SECONDS
+	charge_required = FALSE
+	click_to_activate = TRUE
+	self_cast_possible = TRUE
+
+/datum/action/cooldown/spell/mending/invocation(mob/living/invoker)
+	invocation = (get_preferred_ui_language(invoker) == "ru" && invocation_ru) ? invocation_ru : initial(invocation)
+	. = ..()
+
+/datum/action/cooldown/spell/mending/is_valid_target(atom/cast_on)
+	. = ..()
+	if(!.)
+		return FALSE
+	return isitem(cast_on) || isliving(cast_on)
+
+/datum/action/cooldown/spell/mending/proc/mendable(obj/item/I)
+	return I.anvilrepair || I.sewrepair
+
+/datum/action/cooldown/spell/mending/proc/needs_mending(obj/item/I)
+	return I.uses_integrity && I.atom_integrity < I.max_integrity
+
+/datum/action/cooldown/spell/mending/cast(atom/cast_on)
+	. = ..()
+	var/mob/living/carbon/human/caster = owner
+	if(!istype(caster))
+		return FALSE
+	var/list/targets = list()
+	if(isitem(cast_on))
+		var/obj/item/I = cast_on
+		if(!mendable(I))
+			to_chat(caster, span_warning("Not even magic can mend this item!"))
+			return FALSE
+		if(!needs_mending(I))
+			to_chat(caster, span_info("[I] appears to be in perfect condition."))
+			return FALSE
+		targets += I
+	else
+		var/mob/living/wearer = cast_on
+		for(var/obj/item/worn as anything in wearer.get_equipped_items())
+			if(mendable(worn) && needs_mending(worn))
+				targets += worn
+		if(!length(targets))
+			to_chat(caster, span_info("[wearer] wears nothing that magic can mend."))
+			return FALSE
+	caster.visible_message(span_notice("[caster] begins to concentrate on [cast_on]..."), span_notice("I begin to concentrate on [cast_on]..."))
+	if(!do_after(caster, 4 SECONDS, cast_on))
+		to_chat(caster, span_warning("My concentration breaks!"))
+		return FALSE
+	var/bonus = clamp(caster.STAINT * 0.01, 0.01, 0.9)
+	for(var/obj/item/I as anything in targets)
+		if(QDELETED(I))
+			continue
+		I.repair_damage(I.max_integrity * (0.2 + bonus))
+	caster.visible_message(span_info("[cast_on] glows in a faint mending light."))
+	playsound(cast_on, 'sound/magic/mending.ogg', 35, TRUE, -2)
+	return TRUE

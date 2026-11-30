@@ -227,6 +227,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/datum/action/cooldown/spell/mask/anastasis,
 		/datum/action/cooldown/spell/mask/churn,
 		/datum/action/cooldown/spell/mask/raze,
+		/datum/action/cooldown/spell/mending,
 	)
 
 /datum/job/advclass/bandit/iconoclast/pre_outfit_equip(mob/living/carbon/human/spawned, client/player_client)
