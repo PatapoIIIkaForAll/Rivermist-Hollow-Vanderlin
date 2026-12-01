@@ -256,6 +256,7 @@
 		save_grade(target)
 	for(var/datum/enterprise_room/member as anything in room.get_members())
 		member.set_level(target)
+	note_room_chronicle("upgrade", room, list("level" = target))
 	to_chat(user, span_notice(russian ? "Комната «[title]» теперь уровня [target]." : "[title] is now level [target]."))
 	redraw(room)
 	return TRUE
@@ -318,6 +319,7 @@
 /datum/enterprise/proc/finish_repair(mob/user, datum/enterprise_room/room, cost)
 	for(var/datum/enterprise_room/member as anything in room.get_members())
 		member.repair()
+	note_room_chronicle("repair", room, list("paid" = cost))
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/title = room.get_title(russian)
 	to_chat(user, span_notice(russian ? "Комната «[title]» приведена в порядок за [cost]." : "[title] has been put back in order for [cost]."))

@@ -1,0 +1,58 @@
+import { Empty, getGroupLabel, type Tone } from './parts';
+import type { ChronicleEntry, ChronicleKind, Locale, RoomInfo } from './types';
+
+const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
+  order_served: 'good',
+  order_failed: 'bad',
+  guest_came: 'info',
+  guest_fed_up: 'warn',
+  guest_offended: 'warn',
+  rent: 'gold',
+  night: 'gold',
+  upgrade: 'plum',
+  repair: 'info',
+  damage: 'bad',
+};
+
+type ChronicleProps = {
+  locale: Locale;
+  enterprise: string;
+  entries: ChronicleEntry[];
+  rooms: RoomInfo[];
+};
+
+export const Chronicle = (props: ChronicleProps) => {
+  const { locale, enterprise, entries, rooms } = props;
+  if (!entries.length) {
+    return <Empty icon="feather-pointed">{locale.chronicle.empty}</Empty>;
+  }
+  return (
+    <div className="RmhTavern__events">
+      {entries.map((entry) => {
+        const guest = entry.guest
+          ? locale.guestKinds[entry.guest] || entry.guest
+          : '';
+        const room = getGroupLabel(
+          locale,
+          enterprise,
+          rooms,
+          entry.room,
+          entry.room_name || '',
+          entry.purpose,
+          !!entry.grouped,
+        );
+        return (
+          <div key={entry.id} className="RmhTavern__event">
+            <span className="RmhTavern__eventTime">{entry.time}</span>
+            <span
+              className={`RmhTavern__eventDot RmhTavern__eventDot--${CHRONICLE_TONES[entry.kind] || 'dim'}`}
+            />
+            <span className="RmhTavern__eventText">
+              {locale.formatChronicle(entry, guest, room)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

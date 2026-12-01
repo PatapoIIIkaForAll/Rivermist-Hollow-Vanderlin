@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import '../../styles/interfaces/RmhTavern.scss';
+
+import { type ReactNode, useState } from 'react';
 import {
   Box,
   Button,
   DmIcon,
   Icon,
-  LabeledList,
   NumberInput,
   Section,
-  Stack,
 } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
+import { Chip, Meter, Tier } from './parts';
 import type { KegData, KegDrink, Locale, StockData, StockEntry } from './types';
 import { useIconRefs } from './useIconRefs';
 
@@ -19,6 +20,20 @@ const ICON_SIZE = '32px';
 
 const getDrinkCost = (amount: number, price: number, share: number) =>
   price > 0 ? Math.max(Math.ceil((amount * price * share) / 100 - 0.01), 0) : 0;
+
+const Fact = (props: {
+  label: string;
+  value: ReactNode;
+  meter?: { value: number; max: number };
+}) => (
+  <div className="RmhTavern__fact">
+    <div className="RmhTavern__overline">{props.label}</div>
+    <div className="RmhTavern__factValue">{props.value}</div>
+    {!!props.meter && (
+      <Meter value={props.meter.value} max={props.meter.max} tone="gold" />
+    )}
+  </div>
+);
 
 type KegRowProps = {
   locale: Locale;
@@ -38,51 +53,48 @@ const KegRow = (props: KegRowProps) => {
   const cost = getDrinkCost(shown, drink.price, share);
 
   return (
-    <Stack align="center" mb={0.5}>
-      <Stack.Item grow>
+    <div className="RmhTavern__line">
+      <Icon name="wine-glass" color="label" />
+      <span className="RmhTavern__lineText">
         {drink.name}
         {!!drink.custom && (
-          <Box inline color="label" ml={1}>
-            ({locale.kegs.other})
+          <Box inline ml={0.5}>
+            <Chip tone="plum">{locale.kegs.other}</Chip>
           </Box>
         )}
-      </Stack.Item>
-      <Stack.Item color="label">{locale.formatUnits(drink.amount)}</Stack.Item>
+      </span>
+      <Box color="label">{locale.formatUnits(drink.amount)}</Box>
       {canDraw && (
         <>
-          <Stack.Item>
-            <NumberInput
-              value={shown}
-              minValue={1}
-              maxValue={limit}
-              step={1}
-              width="4.5em"
-              onChange={(value) => setAmount(value)}
-            />
-          </Stack.Item>
-          <Stack.Item>
-            <Button
-              icon={cost ? 'coins' : 'fill-drip'}
-              disabled={cost > funds}
-              onClick={() => onPour(drink.id, shown)}
-            >
-              {cost ? locale.formatDrinkCost(cost) : locale.kegs.fill}
-            </Button>
-          </Stack.Item>
+          <NumberInput
+            value={shown}
+            minValue={1}
+            maxValue={limit}
+            step={1}
+            width="4.5em"
+            onChange={(value) => setAmount(value)}
+          />
+          <Button
+            className={cost ? undefined : 'RmhTavern__cta'}
+            icon={cost ? 'coins' : 'fill-drip'}
+            disabled={cost > funds}
+            onClick={() => onPour(drink.id, shown)}
+          >
+            {cost ? locale.formatDrinkCost(cost) : locale.kegs.fill}
+          </Button>
         </>
       )}
-    </Stack>
+    </div>
   );
 };
 
 type KegSectionProps = {
   locale: Locale;
   kegs: KegData;
-  level: number;
 };
 
 const KegSection = (props: KegSectionProps) => {
-  const { locale, kegs, level } = props;
+  const { locale, kegs } = props;
   const { act } = useBackend<StockData>();
   const drinks = kegs.drinks || [];
   const staff = !!kegs.staff;
@@ -103,58 +115,60 @@ const KegSection = (props: KegSectionProps) => {
   };
 
   return (
-    <Section
-      fill
-      scrollable
-      title={locale.kegs.title}
-      buttons={
-        <>
-          <Button icon="arrow-down" onClick={() => act('store_keg')}>
-            {locale.kegs.store}
-          </Button>
-          <Button
-            icon="arrow-up"
-            disabled={!kegs.stored}
-            onClick={() => act('take_keg')}
-          >
-            {locale.kegs.takeEmpty}
-          </Button>
-        </>
-      }
-    >
-      <Box color="label" mb={1}>
-        {locale.kegs.hint}
-      </Box>
-      <LabeledList>
-        <LabeledList.Item label={locale.room.level}>
-          {locale.levelNames[level] || level}
-        </LabeledList.Item>
-        <LabeledList.Item label={locale.kegs.stored}>
-          {kegs.keg_cap
-            ? `${kegs.stored} / ${kegs.keg_cap}`
-            : locale.kegs.noKegs}
-        </LabeledList.Item>
-        <LabeledList.Item label={locale.kegs.volume}>
-          {`${kegs.volume} / ${kegs.volume_cap}`}
-        </LabeledList.Item>
-        <LabeledList.Item label={locale.kegs.custom}>
-          {`${kegs.custom} / ${kegs.custom_cap}`}
-        </LabeledList.Item>
-        <LabeledList.Item label={locale.kegs.water}>
-          {`${kegs.water} / ${kegs.water_cap}`}
-        </LabeledList.Item>
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__hint">{locale.kegs.hint}</div>
+      <div className="RmhTavern__facts">
+        <Fact
+          label={locale.kegs.stored}
+          value={
+            kegs.keg_cap
+              ? `${kegs.stored} / ${kegs.keg_cap}`
+              : locale.kegs.noKegs
+          }
+          meter={
+            kegs.keg_cap ? { value: kegs.stored, max: kegs.keg_cap } : undefined
+          }
+        />
+        <Fact
+          label={locale.kegs.volume}
+          value={`${kegs.volume} / ${kegs.volume_cap}`}
+          meter={{ value: kegs.volume, max: kegs.volume_cap }}
+        />
+        <Fact
+          label={locale.kegs.custom}
+          value={`${kegs.custom} / ${kegs.custom_cap}`}
+          meter={{ value: kegs.custom, max: kegs.custom_cap }}
+        />
+        <Fact
+          label={locale.kegs.water}
+          value={`${kegs.water} / ${kegs.water_cap}`}
+          meter={{ value: kegs.water, max: kegs.water_cap }}
+        />
         {staff && (
-          <LabeledList.Item label={locale.kegs.share}>
-            {locale.formatShare(kegs.share)}
-          </LabeledList.Item>
+          <Fact
+            label={locale.kegs.share}
+            value={locale.formatShare(kegs.share)}
+          />
         )}
-        {staff && (
-          <LabeledList.Item label={locale.kegs.funds}>
-            {kegs.funds}
-          </LabeledList.Item>
-        )}
-      </LabeledList>
-      <Box mt={1}>
+        {staff && <Fact label={locale.kegs.funds} value={kegs.funds} />}
+      </div>
+      <Section
+        title={locale.kegs.title}
+        buttons={
+          <>
+            <Button icon="arrow-down" onClick={() => act('store_keg')}>
+              {locale.kegs.store}
+            </Button>
+            <Button
+              icon="arrow-up"
+              disabled={!kegs.stored}
+              onClick={() => act('take_keg')}
+            >
+              {locale.kegs.takeEmpty}
+            </Button>
+          </>
+        }
+      >
         {!!kegs.water && (
           <KegRow key={water.id} drink={water} canDraw {...rowProps} />
         )}
@@ -162,8 +176,8 @@ const KegSection = (props: KegSectionProps) => {
         {drinks.map((drink) => (
           <KegRow key={drink.id} drink={drink} canDraw={staff} {...rowProps} />
         ))}
-      </Box>
-    </Section>
+      </Section>
+    </div>
   );
 };
 
@@ -178,49 +192,43 @@ type StockRowProps = {
 
 const StockRow = (props: StockRowProps) => {
   const { locale, entry, cap, canBuy, funds, onBuy } = props;
-  const fallback = <Icon name="cube" size={1.5} />;
+  const fallback = <Icon name="cube" size={1.3} color="label" />;
 
   return (
-    <Stack align="center" mb={0.5}>
-      <Stack.Item>
-        <Box
-          width={ICON_SIZE}
-          height={ICON_SIZE}
-          textAlign="center"
-          style={{ lineHeight: ICON_SIZE }}
-        >
-          {entry.icon ? (
-            <DmIcon
-              icon={entry.icon}
-              icon_state={entry.icon_state || ''}
-              width={ICON_SIZE}
-              height={ICON_SIZE}
-              fallback={fallback}
-            />
-          ) : (
-            fallback
-          )}
-        </Box>
-      </Stack.Item>
-      <Stack.Item grow>{entry.name}</Stack.Item>
-      <Stack.Item color="label">
+    <div className="RmhTavern__line">
+      <span className="RmhTavern__icon32">
+        {entry.icon ? (
+          <DmIcon
+            icon={entry.icon}
+            icon_state={entry.icon_state || ''}
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+            fallback={fallback}
+          />
+        ) : (
+          fallback
+        )}
+      </span>
+      <div className="RmhTavern__lineText">
+        <div>{entry.name}</div>
+        <Meter value={entry.amount} max={cap} />
+      </div>
+      <Box color="label" textAlign="right">
         {entry.amount} / {cap}
-      </Stack.Item>
-      <Stack.Item color="label">
-        {locale.stock.price}: {entry.price}
-      </Stack.Item>
+        <Box fontSize="0.85em">
+          {locale.stock.price}: {entry.price}
+        </Box>
+      </Box>
       {canBuy && (
-        <Stack.Item>
-          <Button
-            icon="coins"
-            disabled={funds < entry.buyout}
-            onClick={() => onBuy(entry.id)}
-          >
-            {locale.formatBuy(entry.buyout)}
-          </Button>
-        </Stack.Item>
+        <Button
+          icon="coins"
+          disabled={funds < entry.buyout}
+          onClick={() => onBuy(entry.id)}
+        >
+          {locale.formatBuy(entry.buyout)}
+        </Button>
       )}
-    </Stack>
+    </div>
   );
 };
 
@@ -231,44 +239,32 @@ const GoodsView = (props: { locale: Locale }) => {
   const buy = (id: string) => act('buy', { id });
 
   return (
-    <Stack vertical fill>
-      <Stack.Item>
-        <Section title={locale.stock.title}>
-          <Box color="label" mb={1}>
-            {locale.stock.hint}
-          </Box>
-          <LabeledList>
-            <LabeledList.Item label={locale.room.level}>
-              {locale.levelNames[data.level] || data.level}
-            </LabeledList.Item>
-            <LabeledList.Item label={locale.stock.capacity}>
-              {locale.formatCapacity(data.cap)}
-            </LabeledList.Item>
-            {!!data.can_buy && (
-              <LabeledList.Item label={locale.stock.funds}>
-                {data.funds}
-              </LabeledList.Item>
-            )}
-          </LabeledList>
-        </Section>
-      </Stack.Item>
-      <Stack.Item grow>
-        <Section fill scrollable>
-          {!entries.length && <Box color="label">{locale.stock.empty}</Box>}
-          {entries.map((entry) => (
-            <StockRow
-              key={entry.id}
-              locale={locale}
-              entry={entry}
-              cap={data.cap}
-              canBuy={!!data.can_buy}
-              funds={data.funds}
-              onBuy={buy}
-            />
-          ))}
-        </Section>
-      </Stack.Item>
-    </Stack>
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__hint">{locale.stock.hint}</div>
+      <div className="RmhTavern__facts">
+        <Fact
+          label={locale.stock.capacity}
+          value={locale.formatCapacity(data.cap)}
+        />
+        {!!data.can_buy && (
+          <Fact label={locale.stock.funds} value={data.funds} />
+        )}
+      </div>
+      <Section title={locale.stock.title}>
+        {!entries.length && <Box color="label">{locale.stock.empty}</Box>}
+        {entries.map((entry) => (
+          <StockRow
+            key={entry.id}
+            locale={locale}
+            entry={entry}
+            cap={data.cap}
+            canBuy={!!data.can_buy}
+            funds={data.funds}
+            onBuy={buy}
+          />
+        ))}
+      </Section>
+    </div>
   );
 };
 
@@ -279,19 +275,37 @@ export const EnterpriseStockView = (props: { locale: Locale }) => {
   const kegs = data.kegs;
   const enterpriseName =
     locale.enterpriseNames[data.enterprise] || data.enterprise;
+  const title = kegs ? locale.kegs.title : locale.stock.title;
 
   return (
     <Window
-      title={`${locale.stock.title}: ${enterpriseName}`}
-      width={560}
-      height={kegs ? 640 : 480}
+      title={`${title}: ${enterpriseName}`}
+      width={580}
+      height={kegs ? 660 : 520}
+      theme="rmh-tavern"
     >
       <Window.Content>
-        {kegs ? (
-          <KegSection locale={locale} kegs={kegs} level={data.level} />
-        ) : (
-          <GoodsView locale={locale} />
-        )}
+        <div className="RmhTavern RmhTavern--window">
+          <div className="RmhTavern__windowHead">
+            <span className="RmhTavern__sigil">
+              <Icon name={kegs ? 'wine-bottle' : 'box'} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="RmhTavern__overline">{enterpriseName}</div>
+              <div className="RmhTavern__brandName">{title}</div>
+            </div>
+            <Tier level={data.level}>
+              {locale.levelNames[data.level] || data.level}
+            </Tier>
+          </div>
+          <div className="RmhTavern__windowBody">
+            {kegs ? (
+              <KegSection locale={locale} kegs={kegs} />
+            ) : (
+              <GoodsView locale={locale} />
+            )}
+          </div>
+        </div>
       </Window.Content>
     </Window>
   );

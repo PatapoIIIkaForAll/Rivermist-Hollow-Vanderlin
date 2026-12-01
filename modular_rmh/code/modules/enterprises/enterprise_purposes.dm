@@ -90,6 +90,7 @@
 	if(due)
 		enterprise.earn(due)
 		enterprise.night_fees[who] = paid + due
+		enterprise.note_room_chronicle("night", room, list("paid" = due))
 		to_chat(sleeper, span_notice(russian ? "За ночлег со счёта списано [due]." : "The night has cost me [due] from my account."))
 	if(!room.is_in_order())
 		to_chat(sleeper, span_warning(russian ? "В комнате чего-то нет на месте или что-то сломано: отдых обычный. За эту ночь уже заплачено." : "Something in the room is gone or broken: this was an ordinary rest. The night is already paid for."))

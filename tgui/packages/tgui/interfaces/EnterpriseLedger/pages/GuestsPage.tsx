@@ -1,18 +1,33 @@
-import {
-  Box,
-  Button,
-  LabeledList,
-  NoticeBox,
-  Section,
-  Stack,
-  Table,
-  TimeDisplay,
-} from 'tgui-core/components';
+import type { ReactNode } from 'react';
+import { Button, Icon, NoticeBox, Section } from 'tgui-core/components';
+import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
-import type { Data, GuestInfo, GuestsData, Locale, PageProps } from '../types';
+import {
+  Avatar,
+  Chip,
+  Countdown,
+  Empty,
+  Kpi,
+  Meter,
+  Pips,
+  TimerMeter,
+} from '../parts';
+import { isWaiting, URGENT_ORDER } from '../tasks';
+import type {
+  Data,
+  GuestInfo,
+  GuestKindWeight,
+  GuestsData,
+  Locale,
+  LodgingData,
+  PageProps,
+} from '../types';
 
-const getOrderDoing = (locale: Locale, guest: GuestInfo) => {
+export const getGuestKind = (locale: Locale, guest: GuestInfo) =>
+  locale.guestKinds[guest.kind] || guest.name;
+
+const getOrderDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
   const text = locale.orders;
   const order = guest.order;
   const staying = guest.stage === 'stay';
@@ -31,18 +46,14 @@ const getOrderDoing = (locale: Locale, guest: GuestInfo) => {
   }
   return (
     <>
-      {text.wait} (
-      <TimeDisplay
-        auto="down"
-        value={order.time_left}
-        format={(value) => locale.formatOrderLeft(Math.ceil(value / 600))}
-      />
-      ){morning}
+      {text.wait}
+      {morning} ·{' '}
+      <Countdown left={order.time_left} format={locale.formatLeft} />
     </>
   );
 };
 
-const getDoing = (locale: Locale, guest: GuestInfo) => {
+export const getDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
   const text = locale.guests;
   const staying = guest.stage === 'stay';
   switch (guest.goal) {
@@ -61,17 +72,99 @@ const getDoing = (locale: Locale, guest: GuestInfo) => {
   }
 };
 
-const getMood = (locale: Locale, guest: GuestInfo) => {
+const getMoodText = (locale: Locale, guest: GuestInfo) => {
   if (guest.displeasure >= guest.max_displeasure) {
-    return { text: locale.guests.moodFedUp, color: 'bad' };
+    return locale.guests.moodFedUp;
   }
   if (guest.displeasure > 0) {
-    return {
-      text: locale.formatGrumbling(guest.displeasure, guest.max_displeasure),
-      color: 'average',
-    };
+    return locale.formatGrumbling(guest.displeasure, guest.max_displeasure);
   }
-  return { text: locale.guests.moodGood, color: 'good' };
+  return locale.guests.moodGood;
+};
+
+export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
+  const { locale, guest } = props;
+  const kind = getGuestKind(locale, guest);
+  const place = guest.goal !== 'leave' && guest.place;
+
+  return (
+    <div className="RmhTavern__guest">
+      <Avatar name={kind} />
+      <div className="RmhTavern__guestText">
+        <div className="RmhTavern__guestName">{kind}</div>
+        <div className="RmhTavern__guestDoing">
+          {getDoing(locale, guest)}
+          {!!place && <> · {place}</>}
+        </div>
+      </div>
+      <div className="RmhTavern__guestSide" title={getMoodText(locale, guest)}>
+        <Pips spent={guest.displeasure} total={guest.max_displeasure} />
+      </div>
+    </div>
+  );
+};
+
+const getStateText = (locale: Locale, guest: GuestInfo) => {
+  const order = guest.order;
+  if (!order) {
+    return '';
+  }
+  if (order.state === 'note') {
+    return locale.board.carrying;
+  }
+  if (order.state === 'meal') {
+    return locale.board.eating;
+  }
+  return guest.stage === 'stay' ? locale.orders.wait : locale.board.walking;
+};
+
+const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
+  const { locale, guest } = props;
+  const order = guest.order;
+  if (!order) {
+    return null;
+  }
+  const waiting = order.state === 'wait' && guest.stage === 'stay';
+  const urgent =
+    waiting && order.time_left !== null && order.time_left < URGENT_ORDER;
+  const drink = [
+    order.drink,
+    locale.formatPortion(order.portion),
+    order.wish ? locale.board.wish : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <div
+      className={classes([
+        'RmhTavern__order',
+        urgent && 'RmhTavern__order--urgent',
+      ])}
+    >
+      <div className="RmhTavern__orderHead">
+        <span className="RmhTavern__orderWho">
+          {getGuestKind(locale, guest)}
+        </span>
+        {!!guest.place && <Chip tone="dim">{guest.place}</Chip>}
+      </div>
+      <div className="RmhTavern__orderLine">
+        <Icon name="drumstick-bite" />
+        <span>{order.dish}</span>
+      </div>
+      <div className="RmhTavern__orderLine">
+        <Icon name="wine-glass" />
+        <span>{drink}</span>
+      </div>
+      <div className="RmhTavern__orderFoot">
+        <span>{getStateText(locale, guest)}</span>
+        {waiting && (
+          <Countdown left={order.time_left} format={locale.formatLeft} />
+        )}
+      </div>
+      {waiting && <TimerMeter left={order.time_left} total={order.wait} />}
+    </div>
+  );
 };
 
 const getCallBlock = (locale: Locale, guests: GuestsData) => {
@@ -90,119 +183,193 @@ const getCallBlock = (locale: Locale, guests: GuestsData) => {
 const getMorning = (locale: Locale, guests: GuestsData) => {
   if (guests.morning_kind) {
     const kind = locale.guestKinds[guests.morning_kind] || guests.morning_kind;
-    return guests.morning_locked
-      ? `${kind}: ${locale.guests.morningLocked}`
-      : locale.formatMorningCame(kind);
+    return {
+      value: kind,
+      sub: guests.morning_locked
+        ? locale.guests.morningLocked
+        : locale.formatMorningCame(kind),
+      tone: guests.morning_locked ? ('bad' as const) : ('good' as const),
+    };
   }
-  return guests.morning_due
-    ? locale.guests.morningDue
-    : locale.guests.morningNext;
+  return {
+    value: locale.dayParts.dawn,
+    sub: guests.morning_due
+      ? locale.guests.morningDue
+      : locale.guests.morningNext,
+    tone: undefined,
+  };
 };
 
-type GuestRowProps = {
-  locale: Locale;
-  guest: GuestInfo;
-};
-
-const GuestRow = (props: GuestRowProps) => {
-  const { locale, guest } = props;
-  const doing = getDoing(locale, guest);
-  const mood = getMood(locale, guest);
-  const place = guest.goal !== 'leave' && guest.place;
-
+const CallTile = (props: { locale: Locale; guests: GuestsData }) => {
+  const { locale, guests } = props;
+  const { act } = useBackend<Data>();
+  const block = getCallBlock(locale, guests);
   return (
-    <Table.Row className="candystripe">
-      <Table.Cell py={0.5}>
-        {locale.guestKinds[guest.kind] || guest.name}
-      </Table.Cell>
-      <Table.Cell py={0.5}>
-        {doing}
-        {place && (
-          <Box inline color="label" ml={1}>
-            {place}
-          </Box>
-        )}
-      </Table.Cell>
-      <Table.Cell py={0.5} color={mood.color}>
-        {mood.text}
-      </Table.Cell>
-    </Table.Row>
+    <div className="RmhTavern__kpi RmhTavern__kpi--action">
+      <div>
+        <div className="RmhTavern__overline">{locale.kpi.call}</div>
+        <div className="RmhTavern__kpiSub">
+          {locale.formatCalls(guests.calls_left, guests.calls_max)}
+        </div>
+      </div>
+      <Button
+        className="RmhTavern__cta"
+        fluid
+        icon="bell"
+        textAlign="center"
+        disabled={!!block}
+        tooltip={block}
+        onClick={() => act('call_guest')}
+      >
+        {locale.guests.call}
+      </Button>
+    </div>
+  );
+};
+
+const Lodging = (props: { locale: Locale; lodging: LodgingData }) => {
+  const { locale, lodging } = props;
+  const slots: ReactNode[] = [];
+  for (let index = 0; index < lodging.rooms; index++) {
+    const forPatrons = index < lodging.cap;
+    const taken = forPatrons && index < lodging.taken;
+    slots.push(
+      <span
+        key={index}
+        className={classes([
+          'RmhTavern__slot',
+          forPatrons && 'RmhTavern__slot--open',
+          taken && 'RmhTavern__slot--taken',
+        ])}
+      />,
+    );
+  }
+  return (
+    <>
+      <div className="RmhTavern__hint">
+        {locale.formatLodging(lodging.cap, lodging.rooms)}
+      </div>
+      <div className="RmhTavern__slots">{slots}</div>
+      <div>{locale.formatLodgingTaken(lodging.taken, lodging.cap)}</div>
+    </>
+  );
+};
+
+const Kinds = (props: { locale: Locale; kinds: GuestKindWeight[] }) => {
+  const { locale, kinds } = props;
+  const heaviest = Math.max(1, ...kinds.map((entry) => entry.weight));
+  return (
+    <>
+      <div className="RmhTavern__hint" style={{ marginBottom: '0.5rem' }}>
+        {locale.board.kindsHint}
+      </div>
+      {kinds.map((entry) => (
+        <div key={entry.kind} className="RmhTavern__kind">
+          <span>{locale.guestKinds[entry.kind] || entry.kind}</span>
+          <Meter value={entry.weight} max={heaviest} />
+          <span className="RmhTavern__kindWeight">{entry.weight}</span>
+        </div>
+      ))}
+    </>
   );
 };
 
 export const GuestsPage = (props: PageProps) => {
   const { locale } = props;
-  const { act, data } = useBackend<Data>();
+  const { data } = useBackend<Data>();
   const guests = data.guests;
-  const text = locale.guests;
 
   if (!guests) {
-    return (
-      <Section fill title={text.title}>
-        <NoticeBox>{locale.labels.sectionInProgress}</NoticeBox>
-      </Section>
-    );
+    return <NoticeBox>{locale.labels.sectionInProgress}</NoticeBox>;
   }
 
-  const callBlock = getCallBlock(locale, guests);
   const present = guests.present || [];
+  const orders = present
+    .filter((guest) => guest.goal === 'order' && !!guest.order)
+    .sort(
+      (a, b) =>
+        (a.order?.time_left ?? Infinity) - (b.order?.time_left ?? Infinity),
+    );
+  const waiting = present.filter(isWaiting);
+  const nearest = waiting
+    .map((guest) => guest.order?.time_left)
+    .filter((left): left is number => left !== null && left !== undefined)
+    .sort((a, b) => a - b)[0];
+  const morning = getMorning(locale, guests);
 
   return (
-    <Stack vertical fill>
-      <Stack.Item>
-        <Section
-          title={text.title}
-          buttons={
-            <Button
-              icon="bell"
-              disabled={!!callBlock}
-              tooltip={callBlock}
-              onClick={() => act('call_guest')}
-            >
-              {text.call}
-            </Button>
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__kpis">
+        <Kpi
+          icon="users"
+          label={locale.kpi.present}
+          value={present.length}
+          sub={
+            guests.lodging
+              ? locale.formatLodgingTaken(
+                  guests.lodging.taken,
+                  guests.lodging.cap,
+                )
+              : undefined
           }
-        >
-          <LabeledList>
-            <LabeledList.Item label={text.morning}>
-              {getMorning(locale, guests)}
-            </LabeledList.Item>
-            <LabeledList.Item
-              label={text.calls}
-              color={guests.calls_left > 0 ? undefined : 'average'}
-            >
-              {locale.formatCalls(guests.calls_left, guests.calls_max)}
-            </LabeledList.Item>
-            <LabeledList.Item
-              label={text.entrance}
-              color={guests.open ? 'good' : 'bad'}
-            >
-              {guests.open ? text.entranceOpen : text.entranceClosed}
-            </LabeledList.Item>
-          </LabeledList>
-          <Box color="label" mt={1}>
-            {text.hint}
-          </Box>
-        </Section>
-      </Stack.Item>
-      <Stack.Item grow>
-        <Section fill scrollable title={text.present}>
-          {present.length ? (
-            <Table>
-              <Table.Row header>
-                <Table.Cell>{text.who}</Table.Cell>
-                <Table.Cell>{text.doing}</Table.Cell>
-                <Table.Cell>{text.mood}</Table.Cell>
-              </Table.Row>
-              {present.map((guest) => (
-                <GuestRow key={guest.id} locale={locale} guest={guest} />
+        />
+        <Kpi
+          icon="utensils"
+          label={locale.kpi.waiting}
+          value={waiting.length}
+          tone={waiting.length ? 'warn' : undefined}
+          sub={
+            nearest !== undefined ? (
+              <Countdown left={nearest} format={locale.formatLeft} />
+            ) : (
+              locale.board.ordersNone
+            )
+          }
+        />
+        <Kpi
+          icon="sun"
+          label={locale.kpi.morning}
+          value={morning.value}
+          sub={morning.sub}
+          tone={morning.tone}
+        />
+        <CallTile locale={locale} guests={guests} />
+      </div>
+      <div className="RmhTavern__cols">
+        <Section title={locale.board.ordersTitle}>
+          {orders.length ? (
+            <div className="RmhTavern__orders">
+              {orders.map((guest) => (
+                <OrderCard key={guest.id} locale={locale} guest={guest} />
               ))}
-            </Table>
+            </div>
           ) : (
-            <NoticeBox>{text.presentNone}</NoticeBox>
+            <Empty icon="utensils">{locale.board.ordersNone}</Empty>
           )}
         </Section>
-      </Stack.Item>
-    </Stack>
+        <Section title={locale.board.guestsTitle}>
+          {present.length ? (
+            present.map((guest) => (
+              <GuestRow key={guest.id} locale={locale} guest={guest} />
+            ))
+          ) : (
+            <Empty icon="chair">{locale.guests.presentNone}</Empty>
+          )}
+        </Section>
+      </div>
+      <div className="RmhTavern__cols">
+        {!!guests.lodging && (
+          <Section title={locale.board.lodgingTitle}>
+            <Lodging locale={locale} lodging={guests.lodging} />
+          </Section>
+        )}
+        {!!data.guest_kinds?.length && (
+          <Section title={locale.board.kindsTitle}>
+            <Kinds locale={locale} kinds={data.guest_kinds} />
+          </Section>
+        )}
+      </div>
+      <div className="RmhTavern__hint">{locale.guests.hint}</div>
+    </div>
   );
 };

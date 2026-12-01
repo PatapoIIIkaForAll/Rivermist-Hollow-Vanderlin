@@ -1,19 +1,21 @@
-import { useState } from 'react';
+import '../../styles/interfaces/RmhTavern.scss';
+
+import { type ReactNode, useState } from 'react';
 import {
   Box,
   Button,
   DmIcon,
   Icon,
-  LabeledList,
+  NoticeBox,
   Section,
-  Stack,
   Tabs,
   TimeDisplay,
 } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
-import { getPurposeLabel } from './purposes';
+import { Chip, Tier } from './parts';
+import { getPurposeIcon, getPurposeLabel } from './purposes';
 import type {
   ContentLine,
   IconInfo,
@@ -33,20 +35,12 @@ type RoomPageProps = {
   locale: Locale;
 };
 
-const getLevelLabel = (locale: Locale, level: number) =>
-  `${level} · ${locale.levelNames[level] || level}`;
-
 const ItemIcon = (props: { item: IconInfo }) => {
   const { item } = props;
-  const fallback = <Icon name="cube" size={1.5} />;
+  const fallback = <Icon name="cube" size={1.3} color="label" />;
 
   return (
-    <Box
-      width={ICON_SIZE}
-      height={ICON_SIZE}
-      textAlign="center"
-      style={{ lineHeight: ICON_SIZE }}
-    >
+    <span className="RmhTavern__icon32">
       {item.icon ? (
         <DmIcon
           icon={item.icon}
@@ -58,32 +52,35 @@ const ItemIcon = (props: { item: IconInfo }) => {
       ) : (
         fallback
       )}
-    </Box>
+    </span>
   );
 };
+
+const Fact = (props: { label: string; children: ReactNode }) => (
+  <div className="RmhTavern__fact">
+    <div className="RmhTavern__overline">{props.label}</div>
+    <div className="RmhTavern__factValue">{props.children}</div>
+  </div>
+);
 
 const ContentRow = (props: { locale: Locale; line: ContentLine }) => {
   const { locale, line } = props;
 
   return (
-    <Stack align="center" mb={0.5}>
-      <Stack.Item>
-        <ItemIcon item={line} />
-      </Stack.Item>
-      <Stack.Item grow>{line.name}</Stack.Item>
+    <div className="RmhTavern__line">
+      <ItemIcon item={line} />
+      <span className="RmhTavern__lineText">{line.name}</span>
       {!!line.missing && (
-        <Stack.Item color="bad">{locale.formatGone(line.missing)}</Stack.Item>
+        <Chip tone="bad">{locale.formatGone(line.missing)}</Chip>
       )}
       {!!line.misplaced && (
-        <Stack.Item color="average">
-          {locale.formatMisplaced(line.misplaced)}
-        </Stack.Item>
+        <Chip tone="warn">{locale.formatMisplaced(line.misplaced)}</Chip>
       )}
       {!!line.broken && (
-        <Stack.Item color="bad">{locale.formatBroken(line.broken)}</Stack.Item>
+        <Chip tone="bad">{locale.formatBroken(line.broken)}</Chip>
       )}
-      <Stack.Item color="label">×{line.count}</Stack.Item>
-    </Stack>
+      <Box color="label">×{line.count}</Box>
+    </div>
   );
 };
 
@@ -91,26 +88,18 @@ const UpgradeRow = (props: { line: UpgradeLine }) => {
   const { line } = props;
 
   return (
-    <Stack align="center" mb={0.5}>
-      <Stack.Item>
-        <ItemIcon item={line.from} />
-      </Stack.Item>
-      <Stack.Item grow basis={0}>
+    <div className="RmhTavern__line">
+      <ItemIcon item={line.from} />
+      <span className="RmhTavern__lineText">
         {line.from.name}
-        <Box inline color="label" ml={1}>
+        <Box inline color="label" ml={0.5}>
           ×{line.count}
         </Box>
-      </Stack.Item>
-      <Stack.Item>
-        <Icon name="arrow-right" color="good" />
-      </Stack.Item>
-      <Stack.Item>
-        <ItemIcon item={line.to} />
-      </Stack.Item>
-      <Stack.Item grow basis={0}>
-        {line.to.name}
-      </Stack.Item>
-    </Stack>
+      </span>
+      <Icon name="arrow-right" color="good" />
+      <ItemIcon item={line.to} />
+      <span className="RmhTavern__lineText">{line.to.name}</span>
+    </div>
   );
 };
 
@@ -144,35 +133,33 @@ const TenantDetails = (props: { locale: Locale; tenant: TenantInfo }) => {
   const needs = tenant.needs || [];
 
   return (
-    <LabeledList>
-      <LabeledList.Item label={locale.room.tenantName}>
+    <div className="RmhTavern__facts">
+      <Fact label={locale.room.tenantName}>
         {tenant.name}
         {!!tenant.patron && (
-          <Box inline color="label" ml={1}>
-            ({locale.room.tenantPatron})
+          <Box color="label" fontSize="0.8em">
+            {locale.room.tenantPatron}
           </Box>
         )}
-      </LabeledList.Item>
-      <LabeledList.Item label={locale.room.tenantStay}>
+      </Fact>
+      <Fact label={locale.room.tenantStay}>
         <StayLeft locale={locale} timeLeft={tenant.time_left} />
-      </LabeledList.Item>
-      <LabeledList.Item label={locale.room.tenantRent}>
-        {tenant.rent}
-      </LabeledList.Item>
+      </Fact>
+      <Fact label={locale.room.tenantRent}>{tenant.rent}</Fact>
       {tenant.away !== null && tenant.away !== undefined && (
-        <LabeledList.Item label={locale.room.tenantAway} color="average">
-          {getStay(locale, tenant.away)}
+        <Fact label={locale.room.tenantAway}>
+          <Box color="average">{getStay(locale, tenant.away)}</Box>
           {!!tenant.half && (
-            <Box inline color="label" ml={1}>
-              ({locale.room.tenantHalf})
+            <Box color="label" fontSize="0.8em">
+              {locale.room.tenantHalf}
             </Box>
           )}
-        </LabeledList.Item>
+        </Fact>
       )}
-      <LabeledList.Item label={locale.room.tenantNeeds}>
+      <Fact label={locale.room.tenantNeeds}>
         {needs.length ? needs.join(', ') : locale.room.tenantNeedsNone}
-      </LabeledList.Item>
-    </LabeledList>
+      </Fact>
+    </div>
   );
 };
 
@@ -180,74 +167,60 @@ const InfoPage = (props: RoomPageProps) => {
   const { locale } = props;
   const { data } = useBackend<RoomData>();
   const contents = data.contents || [];
+  const floors = (data.floors || [])
+    .map((floor) =>
+      floor ? locale.formatFloor(floor) : locale.labels.basement,
+    )
+    .join(', ');
 
   return (
-    <Stack vertical fill>
-      <Stack.Item>
-        <Section title={locale.room.about}>
-          <LabeledList>
-            <LabeledList.Item label={locale.room.purpose}>
-              {getPurposeLabel(locale, data.enterprise, data.purpose)}
-            </LabeledList.Item>
-            <LabeledList.Item label={locale.room.floor}>
-              {(data.floors || [])
-                .map((floor) =>
-                  floor ? locale.formatFloor(floor) : locale.labels.basement,
-                )
-                .join(', ')}
-            </LabeledList.Item>
-            {!!data.grouped && (
-              <LabeledList.Item label={locale.room.parts}>
-                {(data.parts || []).join(', ')}
-              </LabeledList.Item>
-            )}
-            <LabeledList.Item label={locale.room.size}>
-              {locale.formatTiles(data.tiles)}
-            </LabeledList.Item>
-            {!!data.beds && (
-              <LabeledList.Item label={locale.room.beds}>
-                {data.beds}
-              </LabeledList.Item>
-            )}
-            {!!data.seatings && (
-              <LabeledList.Item label={locale.room.seatings}>
-                {data.seatings}
-              </LabeledList.Item>
-            )}
-            <LabeledList.Item label={locale.room.level}>
-              {getLevelLabel(locale, data.level)}
-            </LabeledList.Item>
-            {data.kind === 'guest' && (
-              <LabeledList.Item label={locale.room.rent}>
-                {data.rent || locale.room.rentNone}
-              </LabeledList.Item>
-            )}
-            <LabeledList.Item label={locale.room.effect}>
-              {data.effect || locale.room.effectNone}
-            </LabeledList.Item>
-          </LabeledList>
-        </Section>
-      </Stack.Item>
-      <Stack.Item>
-        <Section title={locale.room.tenant}>
-          {data.tenant ? (
-            <TenantDetails locale={locale} tenant={data.tenant} />
-          ) : (
-            <Box color="label">{locale.room.tenantNone}</Box>
-          )}
-        </Section>
-      </Stack.Item>
-      <Stack.Item grow>
-        <Section fill scrollable title={locale.room.contents}>
-          {!contents.length && (
-            <Box color="label">{locale.room.contentsNone}</Box>
-          )}
-          {contents.map((line) => (
-            <ContentRow key={line.id} locale={locale} line={line} />
-          ))}
-        </Section>
-      </Stack.Item>
-    </Stack>
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__facts">
+        <Fact label={locale.room.purpose}>
+          {getPurposeLabel(locale, data.enterprise, data.purpose)}
+        </Fact>
+        <Fact label={locale.room.level}>
+          <Tier level={data.level}>
+            {locale.levelNames[data.level] || data.level}
+          </Tier>
+        </Fact>
+        <Fact label={locale.room.floor}>{floors}</Fact>
+        <Fact label={locale.room.size}>{locale.formatTiles(data.tiles)}</Fact>
+        {!!data.beds && <Fact label={locale.room.beds}>{data.beds}</Fact>}
+        {!!data.seatings && (
+          <Fact label={locale.room.seatings}>{data.seatings}</Fact>
+        )}
+        {data.kind === 'guest' && (
+          <Fact label={locale.room.rent}>
+            {data.rent || locale.room.rentNone}
+          </Fact>
+        )}
+      </div>
+      {!!data.grouped && (
+        <div className="RmhTavern__hint">
+          {locale.room.parts}: {(data.parts || []).join(', ')}
+        </div>
+      )}
+      <div className="RmhTavern__effect">
+        <div className="RmhTavern__overline">{locale.room.effect}</div>
+        <div>{data.effect || locale.room.effectNone}</div>
+      </div>
+      <Section title={locale.room.tenant}>
+        {data.tenant ? (
+          <TenantDetails locale={locale} tenant={data.tenant} />
+        ) : (
+          <Box color="label">{locale.room.tenantNone}</Box>
+        )}
+      </Section>
+      <Section title={locale.room.contents}>
+        {!contents.length && (
+          <Box color="label">{locale.room.contentsNone}</Box>
+        )}
+        {contents.map((line) => (
+          <ContentRow key={line.id} locale={locale} line={line} />
+        ))}
+      </Section>
+    </div>
   );
 };
 
@@ -257,45 +230,41 @@ const UpgradeButtons = (props: RoomPageProps) => {
   const blocked = !!data.repair_cost;
 
   return (
-    <Stack vertical>
-      {blocked && (
-        <Stack.Item color="bad">{locale.room.upgradeBlocked}</Stack.Item>
-      )}
+    <div className="RmhTavern__stack">
+      {blocked && <NoticeBox danger>{locale.room.upgradeBlocked}</NoticeBox>}
       {!data.upgrade_cost && !data.can_grade && (
-        <Stack.Item color="label">{locale.room.upgradeNotForSale}</Stack.Item>
+        <Box color="label">{locale.room.upgradeNotForSale}</Box>
       )}
       {!!data.upgrade_cost && (
-        <Stack.Item>
+        <div>
           <Button
+            className="RmhTavern__cta"
             fluid
             icon="arrow-up"
             textAlign="center"
-            color="good"
             disabled={blocked || data.funds < data.upgrade_cost}
             onClick={() => act('upgrade')}
           >
             {locale.formatUpgrade(data.upgrade_cost)}
           </Button>
-          <Box color="label" mt={0.5}>
+          <Box color="label" mt={0.4}>
             {locale.room.upgradeFunds}: {data.funds}
           </Box>
-        </Stack.Item>
+        </div>
       )}
       {!!data.can_grade && (
-        <Stack.Item>
-          <Button
-            fluid
-            icon="crown"
-            textAlign="center"
-            disabled={blocked}
-            tooltip={locale.room.prestigeGradeHint}
-            onClick={() => act('prestige_grade')}
-          >
-            {locale.room.prestigeGrade}
-          </Button>
-        </Stack.Item>
+        <Button
+          fluid
+          icon="crown"
+          textAlign="center"
+          disabled={blocked}
+          tooltip={locale.room.prestigeGradeHint}
+          onClick={() => act('prestige_grade')}
+        >
+          {locale.room.prestigeGrade}
+        </Button>
       )}
-    </Stack>
+    </div>
   );
 };
 
@@ -306,53 +275,33 @@ const UpgradePage = (props: RoomPageProps) => {
   const canGoUp = data.level < data.max_level;
 
   return (
-    <Stack vertical fill>
-      <Stack.Item>
-        <Section
-          title={
-            canGoUp
-              ? locale.formatLevelUp(data.level, data.level + 1)
-              : locale.formatLevel(data.level, data.max_level)
-          }
-        >
-          <LabeledList>
-            <LabeledList.Item
-              label={`${locale.room.effectNow} (${locale.levelNames[data.level]})`}
-            >
-              {data.effect || locale.room.effectNone}
-            </LabeledList.Item>
-            {canGoUp && (
-              <LabeledList.Item
-                label={`${locale.room.effectNext} (${locale.levelNames[data.level + 1]})`}
-                color="good"
-              >
-                {data.next_effect || locale.room.effectNone}
-              </LabeledList.Item>
-            )}
-          </LabeledList>
-          {!canGoUp && (
-            <Box color="label" mt={1}>
-              {locale.room.upgradeMaxLevel}
-            </Box>
-          )}
-        </Section>
-      </Stack.Item>
-      <Stack.Item grow>
-        <Section fill scrollable title={locale.room.upgradeItems}>
-          {!upgrades.length && (
-            <Box color="label">{locale.room.upgradeItemsNone}</Box>
-          )}
-          {upgrades.map((line) => (
-            <UpgradeRow key={line.id} line={line} />
-          ))}
-        </Section>
-      </Stack.Item>
-      {canGoUp && (
-        <Stack.Item>
-          <UpgradeButtons locale={locale} />
-        </Stack.Item>
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__effect">
+        <div className="RmhTavern__overline">
+          {locale.room.effectNow} · {locale.levelNames[data.level]}
+        </div>
+        <div>{data.effect || locale.room.effectNone}</div>
+      </div>
+      {canGoUp ? (
+        <div className="RmhTavern__effect RmhTavern__effect--next">
+          <div className="RmhTavern__overline">
+            {locale.room.effectNext} · {locale.levelNames[data.level + 1]}
+          </div>
+          <div>{data.next_effect || locale.room.effectNone}</div>
+        </div>
+      ) : (
+        <Box color="label">{locale.room.upgradeMaxLevel}</Box>
       )}
-    </Stack>
+      <Section title={locale.room.upgradeItems}>
+        {!upgrades.length && (
+          <Box color="label">{locale.room.upgradeItemsNone}</Box>
+        )}
+        {upgrades.map((line) => (
+          <UpgradeRow key={line.id} line={line} />
+        ))}
+      </Section>
+      {canGoUp && <UpgradeButtons locale={locale} />}
+    </div>
   );
 };
 
@@ -373,56 +322,66 @@ export const EnterpriseRoomView = (props: { locale: Locale }) => {
     setChosen({ room: data.name, page: next, seq: data.page_seq });
     act('set_page', { page: next });
   };
+  const title = data.grouped ? purpose : data.name;
 
   return (
     <Window
       title={data.grouped ? purpose : `${data.name} — ${purpose}`}
-      width={540}
-      height={660}
+      width={560}
+      height={680}
+      theme="rmh-tavern"
     >
       <Window.Content>
-        <Stack vertical fill>
-          <Stack.Item>
-            <Stack align="center">
-              <Stack.Item grow>
-                <Tabs>
-                  <Tabs.Tab
-                    icon="circle-info"
-                    selected={page !== 'upgrade'}
-                    onClick={() => choose('info')}
-                  >
-                    {locale.room.info}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    icon="arrow-up"
-                    selected={page === 'upgrade'}
-                    onClick={() => choose('upgrade')}
-                  >
-                    {locale.room.upgrade}
-                  </Tabs.Tab>
-                </Tabs>
-              </Stack.Item>
-              {!!data.repair_cost && (
-                <Stack.Item>
-                  <Button
-                    icon="hammer"
-                    color="average"
-                    tooltip={locale.formatRepairHint(
-                      data.repair_cost,
-                      data.repair_account_cost,
-                    )}
-                    onClick={() => act('repair')}
-                  >
-                    {locale.formatRepair(data.repair_cost)}
-                  </Button>
-                </Stack.Item>
-              )}
-            </Stack>
-          </Stack.Item>
-          <Stack.Item grow>
+        <div className="RmhTavern RmhTavern--window">
+          <div className="RmhTavern__windowHead">
+            <span className="RmhTavern__sigil">
+              <Icon name={getPurposeIcon(data.purpose)} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="RmhTavern__overline">
+                {data.grouped ? locale.room.about : purpose}
+              </div>
+              <div className="RmhTavern__brandName">{title}</div>
+            </div>
+            <Tier level={data.level}>
+              {locale.roman[data.level] || data.level}
+            </Tier>
+            {!!data.repair_cost && (
+              <Button
+                icon="hammer"
+                color="average"
+                tooltip={locale.formatRepairHint(
+                  data.repair_cost,
+                  data.repair_account_cost,
+                )}
+                onClick={() => act('repair')}
+              >
+                {locale.formatRepair(data.repair_cost)}
+              </Button>
+            )}
+          </div>
+          <Box px={0.9} pt={0.4}>
+            <Tabs>
+              <Tabs.Tab
+                icon="circle-info"
+                selected={page !== 'upgrade'}
+                onClick={() => choose('info')}
+              >
+                {locale.room.info}
+              </Tabs.Tab>
+              <Tabs.Tab
+                icon="arrow-up"
+                selected={page === 'upgrade'}
+                onClick={() => choose('upgrade')}
+              >
+                {locale.room.upgrade}
+              </Tabs.Tab>
+            </Tabs>
+          </Box>
+          <div className="RmhTavern__windowBody">
             <Page locale={locale} />
-          </Stack.Item>
-        </Stack>
+          </div>
+        </div>
       </Window.Content>
     </Window>
   );

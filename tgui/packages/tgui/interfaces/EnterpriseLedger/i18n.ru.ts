@@ -7,13 +7,13 @@ const locale: Locale = {
     tavern: 'Таверна',
   },
   pages: {
-    overview: 'Обзор',
-    guests: 'Гости',
+    overview: 'Сводка',
+    guests: 'Гости и заказы',
     premises: 'Помещения',
-    prestige: 'Престиж',
+    prestige: 'Развитие',
     menu: 'Меню',
-    staff: 'Работники',
-    commissions: 'Заказы',
+    staff: 'Персонал',
+    commissions: 'Поручения',
     debug: 'Дебаг',
   },
   purposes: {
@@ -60,7 +60,7 @@ const locale: Locale = {
     guestRoomsNone: 'Не найдены',
     surveyAgain: 'Осмотреть заново',
     resetView: 'Вернуть как было',
-    legend: 'Легенда',
+    legend: 'Комнаты этажа',
     legendHint:
       'Наведите на комнату, чтобы подсветить её. Щелчок по ней на карте откроет меню, щелчок здесь — сведения. Колесо мыши над картой приближает и отдаляет.',
     legendEmpty: 'На этом этаже комнат нет.',
@@ -235,6 +235,149 @@ const locale: Locale = {
     debugMorning: 'Утро: постояльцы заказывают',
   },
   formatOrderLeft: (minutes) => `ещё ${minutes} мин`,
+  nav: {
+    manage: 'Управление',
+    soon: 'Скоро',
+    soonTag: 'скоро',
+    soonHint: 'Этот раздел ещё в работе.',
+  },
+  subtitles: {
+    overview: 'Что требует внимания и что случилось за день.',
+    guests: 'Кто в зале, что заказано и сколько ещё ждут.',
+    premises: 'Карта этажей, уровни комнат и что не на месте.',
+    prestige: 'Уровень владельца и что даёт следующий.',
+    debug: 'Только в тестовой сборке.',
+  },
+  roman: ['0', 'I', 'II', 'III', 'IV'],
+  dayParts: {
+    dawn: 'Рассвет',
+    day: 'День',
+    dusk: 'Закат',
+    night: 'Ночь',
+  },
+  dayNext: {
+    dawn: 'рассвет',
+    day: 'день',
+    dusk: 'закат',
+    night: 'ночь',
+  },
+  dayHints: {
+    dawn: 'На рассвете начинается новый день: приходит утренний гость, и снова можно звать гостей.',
+    day: '',
+    dusk: 'На закате постояльцы-NPC и жильцы, которых нет в игре, платят за ночь.',
+    night: '',
+  },
+  formatDayLeft: (next, clock) => `${next} через ${clock}`,
+  kpi: {
+    book: 'В книге',
+    guests: 'Гости',
+    premises: 'Помещения',
+    intact: 'В порядке',
+    owner: 'Уровень владельца',
+    maxed: 'Высший уровень',
+    present: 'В заведении',
+    waiting: 'Ждут заказ',
+    morning: 'Утренний гость',
+    call: 'Позвать гостя',
+    damaged: 'не в порядке',
+  },
+  formatToday: (amount) => `сегодня +${amount}`,
+  formatWaiting: (count) => (count ? `ждут заказ: ${count}` : 'заказов нет'),
+  formatToNext: (amount) => `до следующего ${amount}`,
+  tasks: {
+    title: 'Дела',
+    quiet: 'Всё спокойно: срочных дел нет.',
+    locked: 'Все входные двери заперты',
+    lockedMorning: 'Утренний гость не сможет войти.',
+    lockedLater: 'Новые гости не войдут.',
+    damagedHint: 'Пока вещи не на месте, нет ни улучшений, ни баффов.',
+    call: 'Позвать',
+    open: 'Открыть',
+  },
+  formatTaskWait: (guest, dish) => `${guest} ждёт: ${dish}`,
+  formatTaskNote: (guest) => `${guest} несёт записку к стойке`,
+  formatTaskGrumble: (guest, displeasure, max) =>
+    `${guest} ворчит: ${displeasure} из ${max}`,
+  formatTaskDamaged: (room, count) => `${room}: не в порядке ${count}`,
+  formatTaskCalls: (left) => `Можно позвать гостей: ещё ${left}`,
+  formatTaskUpgrade: (room, level) =>
+    `«${room}» можно поднять до уровня ${level}`,
+  formatTaskUpgradeCost: (cost, funds) =>
+    `Стоит ${cost}, в книге и на счёте ${funds}`,
+  formatLeft: (clock) => `осталось ${clock}`,
+  chronicle: {
+    title: 'Летопись',
+    empty: 'Пока ничего не случилось.',
+  },
+  formatChronicle: (entry, guest, room) => {
+    switch (entry.kind) {
+      case 'order_served':
+        return `${guest}: подан заказ «${entry.dish}», +${entry.paid}`;
+      case 'order_failed':
+        return `${guest}: заказ «${entry.dish}» так и не подали`;
+      case 'guest_came':
+        return `Пришёл гость: ${guest}`;
+      case 'guest_fed_up':
+        return `${guest}: терпение лопнуло, гость ушёл`;
+      case 'guest_offended':
+        return `${guest}: гостя обидели, гость ушёл`;
+      case 'rent':
+        return `Постояльцы заплатили за ночь: +${entry.paid}`;
+      case 'night':
+        return `Ночлег в «${room}»: +${entry.paid}`;
+      case 'upgrade':
+        return `«${room}»: новый уровень ${entry.level}`;
+      case 'repair':
+        return `«${room}»: починка за ${entry.paid}`;
+      case 'damage':
+        return `«${room}»: не в порядке ${entry.count}`;
+      default:
+        return entry.kind;
+    }
+  },
+  hall: {
+    title: 'Сейчас в зале',
+    all: 'Все гости',
+    none: 'В зале пусто.',
+  },
+  board: {
+    ordersTitle: 'Заказы на столах',
+    ordersNone: 'Заказов нет',
+    guestsTitle: 'Гости в заведении',
+    lodgingTitle: 'Постояльцы NPC',
+    kindsTitle: 'Кто к нам ходит',
+    kindsHint:
+      'Вес прихода по видам гостей: чем он больше, тем чаще приходит такой гость.',
+    wish: 'по желанию',
+    eating: 'Ест',
+    carrying: 'Несёт записку к стойке',
+    walking: 'Идёт за свой стол',
+  },
+  formatPortion: (portion) => `от ${portion} ед.`,
+  formatLodging: (cap, rooms) =>
+    `NPC занимают не больше половины жилых комнат: ${cap} из ${rooms}. Остальные остаются игрокам.`,
+  formatLodgingTaken: (taken, cap) => `занято NPC: ${taken} из ${cap}`,
+  perks: {
+    title: 'Что даёт уровень владельца',
+    hint: 'Столбец «сейчас» — ваш уровень. Он растёт от всего, что заработано за все раунды.',
+    now: 'сейчас',
+    next: 'далее',
+    threshold: 'Нужно заработать всего',
+    rentShare: 'Плата NPC за ночь',
+    eviction: 'Жилец вне игры выселяется через',
+    evictionNever: 'никогда',
+    orderTier: 'Заказы NPC',
+    orderWait: 'Гость ждёт заказ',
+    morning: 'Постоялец заказывает утром',
+    leave: 'Уходит, если утром не обслужили',
+    water: 'Вода на складе при входе',
+    waterNone: '—',
+  },
+  formatPercent: (value) => `${value}%`,
+  formatHours: (hours) => `${hours} ч`,
+  formatMinutes: (minutes) => `${minutes} мин`,
+  formatTiers: (tier) => `тиры 0–${tier}`,
+  formatOwnerLevel: (numeral, max) => `Уровень ${numeral} из ${max}`,
 };
 
 export default locale;

@@ -88,6 +88,10 @@
 		"floors" = get_floors_data(),
 		"rooms" = get_rooms_data(),
 		"frame" = list(frame_width, frame_height),
+		"perks" = get_level_perks(),
+		"upgrade_costs" = upgrade_costs,
+		"guest_kinds" = get_guest_kinds_data(),
+		"soon_pages" = soon_pages,
 	)
 
 /datum/enterprise/ui_data(mob/user)
@@ -112,6 +116,9 @@
 		"guests" = get_guests_data(user),
 		"occupants" = get_occupants_data(),
 		"damaged" = get_damaged_data(),
+		"chronicle" = chronicle,
+		"day" = get_day_data(),
+		"funds" = is_manager(user) ? book_balance + get_bank_balance(user) : null,
 	)
 
 /datum/enterprise/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -153,7 +160,7 @@
 		if("open_room")
 			var/datum/enterprise_room/room = get_room_by_id(params["room"])
 			if(room)
-				room_action(ui.user, room, ENTERPRISE_ROOM_ACTION_INFO)
+				room_action(ui.user, room, params["page"] == "upgrade" ? ENTERPRISE_ROOM_ACTION_UPGRADE : ENTERPRISE_ROOM_ACTION_INFO)
 			return FALSE
 		if("survey_again")
 			if(press(ui.user, action))
@@ -269,7 +276,8 @@
 		/datum/job/tavern_wench,
 		/datum/job/advclass/tavern_wench,
 	)
-	ledger_pages = list("overview", "guests", "premises", "prestige", "menu", "staff", "commissions")
+	ledger_pages = list("overview", "guests", "premises", "prestige")
+	soon_pages = list("menu", "staff", "commissions")
 	owner_pages = list("premises", "prestige")
 	guest_kinds = list(
 		/mob/living/simple_animal/enterprise_patron = 30,
@@ -431,6 +439,7 @@ SUBSYSTEM_DEF(enterprises)
 	SIGNAL_HANDLER
 	for(var/enterprise_type in enterprises)
 		var/datum/enterprise/enterprise = enterprises[enterprise_type]
+		SStgui.update_uis(enterprise)
 		switch(new_tod)
 			if("dawn")
 				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, new_day))

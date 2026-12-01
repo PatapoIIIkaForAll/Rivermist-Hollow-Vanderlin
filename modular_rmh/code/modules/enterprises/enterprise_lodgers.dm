@@ -73,12 +73,14 @@
 		return 0
 	return world.time - who.last_client_interact
 
-/datum/enterprise/proc/get_eviction_time()
-	return eviction_times[clamp(owner_level + 1, 1, length(eviction_times))]
+/datum/enterprise/proc/get_eviction_time(level = owner_level)
+	return eviction_times[clamp(level + 1, 1, length(eviction_times))]
+
+/datum/enterprise/proc/get_patron_rent_percent(level = owner_level)
+	return patron_rent_percents[clamp(level + 1, 1, length(patron_rent_percents))]
 
 /datum/enterprise/proc/get_patron_rent(datum/enterprise_room/room)
-	var/percent = patron_rent_percents[clamp(owner_level + 1, 1, length(patron_rent_percents))]
-	return round(get_rest_price(room) * percent / 100)
+	return round(get_rest_price(room) * get_patron_rent_percent() / 100)
 
 /datum/enterprise/proc/upkeep()
 	check_tenants()
@@ -146,6 +148,8 @@
 			total += due
 		else
 			evict(room, TRUE)
+	if(total)
+		note_chronicle("rent", list("paid" = total))
 	return earn(total)
 
 /datum/enterprise_room/proc/get_tenant()

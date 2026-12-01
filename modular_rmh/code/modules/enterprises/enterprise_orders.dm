@@ -338,6 +338,11 @@
 		"state" = meal_order.state,
 		"time_left" = meal_order.deadline ? max(meal_order.deadline - world.time, 0) : null,
 		"morning" = meal_order.morning,
+		"dish" = meal_order.dish_name,
+		"drink" = meal_order.drink_name,
+		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"wish" = meal_order.wish,
+		"wait" = enterprise?.get_order_wait(),
 	)
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/order
@@ -395,26 +400,21 @@
 	var/list/order_drinks
 	var/list/order_drink_families
 
-/datum/enterprise/proc/get_order_max_tier()
-	return clamp(owner_level, 1, ENTERPRISE_ORDER_TOP_TIER)
+/datum/enterprise/proc/get_order_max_tier(level = owner_level)
+	return clamp(level, 1, ENTERPRISE_ORDER_TOP_TIER)
 
-/datum/enterprise/proc/get_order_wait()
-	return max(owner_level, 1) * ENTERPRISE_ORDER_WAIT_PER_LEVEL
+/datum/enterprise/proc/get_order_wait(level = owner_level)
+	return max(level, 1) * ENTERPRISE_ORDER_WAIT_PER_LEVEL
 
-/datum/enterprise/proc/get_order_leave_chance()
-	return clamp(ENTERPRISE_ORDER_MORNING_LEAVE_BASE - ENTERPRISE_ORDER_MORNING_LEAVE_STEP * owner_level, 0, 100)
+/datum/enterprise/proc/get_order_leave_chance(level = owner_level)
+	return clamp(ENTERPRISE_ORDER_MORNING_LEAVE_BASE - ENTERPRISE_ORDER_MORNING_LEAVE_STEP * level, 0, 100)
+
+/datum/enterprise/proc/get_order_morning_chance(level = owner_level)
+	return level * ENTERPRISE_ORDER_MORNING_CHANCE
 
 /datum/enterprise/proc/has_patron_room_left()
-	var/total = 0
-	var/taken = 0
-	for(var/lock_id in guest_rooms)
-		var/datum/enterprise_room/room = guest_rooms[lock_id]
-		if(!room.template?.lodges_patrons)
-			continue
-		total++
-		if(room.get_patron())
-			taken++
-	return (taken + 1) * 2 <= total
+	var/list/lodging = get_lodging_data()
+	return (lodging["taken"] + 1) * 2 <= lodging["rooms"]
 
 /datum/enterprise/proc/is_order_dish(obj/item/reagent_containers/food/snacks/dish)
 	var/static/list/unfinished = list(
@@ -573,7 +573,7 @@
 	return order
 
 /datum/enterprise/proc/send_lodgers_to_order()
-	return call_lodgers_to_order(owner_level * ENTERPRISE_ORDER_MORNING_CHANCE)
+	return call_lodgers_to_order(get_order_morning_chance())
 
 /datum/enterprise/proc/call_lodgers_to_order(chance)
 	if(chance <= 0)

@@ -1,0 +1,1226 @@
+@use 'sass:color';
+@use 'sass:list';
+
+$serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+
+$well: #0b0808;
+$window: #0f0b0b;
+$side: #130e0d;
+$panel: #1c1514;
+$card: #241b19;
+$hover: #2f241e;
+$line: #3f312a;
+$edge: #6b5236;
+$edge-hi: #8f6d42;
+$text: #e7dcc3;
+$dim: #ab9b80;
+$faint: #786b5c;
+$gold: #d9b46b;
+$gold-hi: #f3d58f;
+$gold-lo: #8f6b2c;
+$good: #93a865;
+$good-deep: #2c3519;
+$warn: #d48b3c;
+$warn-deep: #44290f;
+$bad: #d66b55;
+$bad-deep: #4a1914;
+$info: #93a6bd;
+$info-deep: #1f2833;
+$plum: #9b7bb0;
+$plum-deep: #2d2238;
+
+$tones: (
+  'good': ($good, $good-deep),
+  'warn': ($warn, $warn-deep),
+  'bad': ($bad, $bad-deep),
+  'info': ($info, $info-deep),
+  'gold': ($gold, #3a2c14),
+  'plum': ($plum, $plum-deep),
+  'dim': ($dim, #221a17),
+);
+
+$tiers: (
+  0: #8a7d6e,
+  1: #b88552,
+  2: #a3a893,
+  3: #aeb9cf,
+  4: #e3bf6c,
+);
+
+.theme-rmh-tavern:root {
+  --color-base: #{$window};
+  --color-section: #{$panel};
+  --color-primary: #{$gold-lo};
+  --color-text: #{$text};
+  --color-label: #{$dim};
+  --color-good: #{$good};
+  --color-average: #{$warn};
+  --color-bad: #{$bad};
+  --color-hover: #{$hover};
+  --color-selected: #{$edge};
+  --color-border-primary: #{$edge};
+  --border-radius-unit: 0.4rem;
+  --font-family: Verdana, Geneva, sans-serif;
+  --font-size: 12px;
+  --line-height: 1.45;
+  --titlebar-background: #{$side};
+  --titlebar-text: #{$gold};
+  --section-background: #{$panel};
+  --section-title-color: #{$gold};
+  --section-separator-color: #{$line};
+  --button-color: #f0dcae;
+  --button-color-transparent: #{$gold};
+  --button-background-default: #3a2b1f;
+  --button-background-selected: #{$gold};
+  --button-background-caution: #b97a30;
+  --button-background-danger: #6e2a20;
+  --button-background-disabled: #261d19;
+  --button-disabled-opacity: 1;
+  --tab-color: #{$dim};
+  --tab-color-selected: #{$gold-hi};
+  --tab-background-hover: #{$hover};
+  --tab-background-selected: #33261f;
+  --tabs-container-background: transparent;
+  --progress-bar-background: #{$well};
+  --progress-bar-fill: #{$gold-lo};
+  --notice-box-background: #2b211c;
+  --notice-box-color: #{$text};
+  --notice-box-stripes: transparent;
+  --tooltip-background: #120d0c;
+  --tooltip-color: #{$text};
+  --color-scrollbar-base: #{$side};
+  --color-scrollbar-thumb: #4d3b2b;
+  --input-background: #{$well};
+  --input-color: #{$text};
+  --input-color-placeholder: #{$faint};
+  --input-border-color: #{$edge};
+  --input-border-color-focus: #{$gold};
+
+  .Window__contentPadding {
+    margin: 0;
+    height: 100%;
+  }
+
+  .Layout__content {
+    background: $window;
+  }
+
+  .TitleBar {
+    background: $side;
+    border-bottom: 1px solid $line;
+    box-shadow: none;
+  }
+
+  .TitleBar__title {
+    color: $gold;
+    font-family: $serif;
+    letter-spacing: 0.04em;
+  }
+
+  .Section {
+    background: linear-gradient(#211918, $panel 3rem);
+    border: 1px solid #4a3a2c;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 1px 0 rgba(243, 213, 143, 0.06),
+      inset 0 0 0 1px $well;
+  }
+
+  .Section__title {
+    border-bottom: 1px solid $line;
+  }
+
+  .Section__titleText {
+    color: $gold;
+    font-family: $serif;
+    font-size: 1.2em;
+    font-weight: normal;
+    letter-spacing: 0.03em;
+  }
+
+  .Button {
+    border: 1px solid #5c4733;
+    border-radius: 2px;
+  }
+
+  .Button--color--default {
+    background: linear-gradient(#45332a, #30231b);
+    color: #f0dcae;
+
+    &:hover {
+      background: linear-gradient(#574032, #3e2d22);
+      color: #fff0c8;
+    }
+  }
+
+  .Button--selected,
+  .Button--color--transparent.Button--selected {
+    background: linear-gradient($gold-hi, $gold);
+    border-color: $gold-hi;
+    color: #1a120c;
+
+    &:hover {
+      background: linear-gradient(#f8e2a8, #e2c07a);
+      color: #1a120c;
+    }
+  }
+
+  .Button--color--good,
+  .Button--color--green {
+    background: linear-gradient(#a8bd77, #87994f);
+    border-color: #c1d48f;
+    color: #1b2010;
+
+    &:hover {
+      background: linear-gradient(#b7cb86, #96a85e);
+      color: #1b2010;
+    }
+  }
+
+  .Button--color--average,
+  .Button--color--yellow,
+  .Button--color--caution {
+    background: linear-gradient(#e0a45a, #b97a30);
+    border-color: #f0bd78;
+    color: #1d1206;
+
+    &:hover {
+      background: linear-gradient(#ebb36a, #c88a3e);
+      color: #1d1206;
+    }
+  }
+
+  .Button--color--bad,
+  .Button--color--red,
+  .Button--color--danger {
+    background: linear-gradient(#843829, #632419);
+    border-color: #9b4433;
+    color: #f4dcd2;
+
+    &:hover {
+      background: linear-gradient(#97422f, #712b1f);
+      color: #fde9e0;
+    }
+  }
+
+  .Button--color--transparent {
+    background: transparent;
+    border-color: transparent;
+    color: $gold;
+
+    &:hover {
+      background: $hover;
+      color: $gold-hi;
+    }
+  }
+
+  .Button--disabled,
+  .Button--disabled:hover {
+    background: #261d19 !important;
+    border-color: $line !important;
+    color: $faint !important;
+  }
+
+  .Tabs__Tab {
+    color: $dim;
+    font-family: $serif;
+    font-size: 1.05em;
+  }
+
+  .Tabs__Tab--selected {
+    color: $gold-hi;
+  }
+
+  .ProgressBar {
+    border: 1px solid $line;
+    border-radius: 1px;
+  }
+
+  .ProgressBar__fill {
+    background: linear-gradient(#e0bf78, #a7812f);
+  }
+
+  .NoticeBox {
+    border-left: 3px solid $gold;
+    border-radius: 2px;
+  }
+
+  .NoticeBox--type--danger {
+    color: #f0cfc5;
+    background: $bad-deep;
+    border-left-color: $bad;
+  }
+
+  .NoticeBox--type--warning {
+    color: #f3dcc0;
+    background: $warn-deep;
+    border-left-color: $warn;
+  }
+
+  .NoticeBox--type--success {
+    color: #dfe8cc;
+    background: $good-deep;
+    border-left-color: $good;
+  }
+
+  .NoticeBox--type--info {
+    color: #d6dfea;
+    background: $info-deep;
+    border-left-color: $info;
+  }
+
+  .LabeledList__label {
+    color: $dim;
+  }
+
+  .Tooltip {
+    border: 1px solid $edge;
+    border-radius: 2px;
+  }
+}
+
+@mixin overline {
+  color: $dim;
+  font-size: 0.78em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@mixin frame($background: $panel) {
+  background: linear-gradient(color.adjust($background, $lightness: 2%), $background 3rem);
+  border: 1px solid #4a3a2c;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(243, 213, 143, 0.06),
+    inset 0 0 0 1px $well;
+}
+
+.RmhTavern {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  color: $text;
+  background:
+    radial-gradient(ellipse at 75% -15%, rgba(217, 180, 107, 0.08), transparent 55%),
+    radial-gradient(ellipse at 0% 110%, rgba(110, 42, 32, 0.12), transparent 50%),
+    $window;
+}
+
+.RmhTavern--window {
+  flex-direction: column;
+}
+
+.RmhTavern__side {
+  display: flex;
+  flex: 0 0 14rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 0;
+  padding: 0.9rem 0.6rem 0.7rem;
+  background: linear-gradient($side, #100b0b);
+  border-right: 1px solid $line;
+  box-shadow: inset -1px 0 0 $well;
+}
+
+.RmhTavern__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0.35rem 0.75rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid $line;
+}
+
+.RmhTavern__sigil {
+  display: flex;
+  flex: 0 0 2.2rem;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: $gold-hi;
+  background: radial-gradient(circle at 35% 30%, #4a3720, #1d1510 70%);
+  border: 1px solid $edge-hi;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px $well,
+    0 0 12px rgba(217, 180, 107, 0.12);
+  transform: rotate(45deg);
+
+  .Icon {
+    transform: rotate(-45deg);
+  }
+}
+
+.RmhTavern__brandName {
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.3em;
+  line-height: 1.15;
+}
+
+.RmhTavern__brandSub {
+  @include overline;
+  margin-top: 0.15rem;
+  font-size: 0.7em;
+}
+
+.RmhTavern__navLabel {
+  @include overline;
+  padding: 0.6rem 0.5rem 0.25rem;
+  color: $faint;
+  font-size: 0.7em;
+}
+
+.RmhTavern__navItem.Button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.15rem;
+  padding: 0 0.55rem;
+  margin: 0;
+  color: $dim;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  text-align: left;
+
+  .Button__content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .Icon {
+    width: 1.2em;
+    color: $faint;
+    text-align: center;
+  }
+
+  &:hover {
+    color: $text;
+    background: $hover;
+  }
+}
+
+.RmhTavern__navItem--active.Button,
+.RmhTavern__navItem--active.Button:hover {
+  color: $gold-hi;
+  background: linear-gradient(90deg, rgba(217, 180, 107, 0.18), rgba(217, 180, 107, 0.04));
+  border-color: #4a3a2c;
+  box-shadow: inset 2px 0 0 $gold;
+
+  .Icon {
+    color: $gold;
+  }
+}
+
+.RmhTavern .RmhTavern__navItem--soon.Button,
+.RmhTavern .RmhTavern__navItem--soon.Button:hover {
+  color: $faint !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  cursor: default;
+}
+
+.RmhTavern .RmhTavern__cta.Button {
+  color: #1a120c;
+  font-weight: bold;
+  background: linear-gradient($gold-hi, #c9a052);
+  border-color: $gold-hi;
+  box-shadow: 0 0 10px rgba(217, 180, 107, 0.18);
+
+  &:hover {
+    color: #1a120c;
+    background: linear-gradient(#f8e2a8, #d7b066);
+  }
+}
+
+.RmhTavern__navText {
+  flex: 1;
+  font-family: $serif;
+  font-size: 1.08em;
+}
+
+.RmhTavern__badge {
+  min-width: 1.35rem;
+  padding: 0 0.35rem;
+  color: #1a120c;
+  font-size: 0.8em;
+  font-weight: bold;
+  line-height: 1.35rem;
+  text-align: center;
+  background: $gold;
+  border-radius: 0.7rem;
+
+  @each $name, $pair in $tones {
+    &--#{$name} {
+      background: list.nth($pair, 1);
+    }
+  }
+}
+
+.RmhTavern__soonTag {
+  padding: 0 0.35rem;
+  color: $faint;
+  font-size: 0.7em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid $line;
+  border-radius: 2px;
+}
+
+.RmhTavern__sideFooter {
+  margin-top: auto;
+  padding: 0.7rem 0.45rem 0;
+  border-top: 1px solid $line;
+}
+
+.RmhTavern__purse {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.RmhTavern__purseLabel {
+  @include overline;
+  font-size: 0.7em;
+}
+
+.RmhTavern__purseValue {
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.25em;
+}
+
+.RmhTavern__shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.RmhTavern__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem 0.7rem;
+  border-bottom: 1px solid $line;
+  box-shadow: 0 1px 0 $well;
+}
+
+.RmhTavern__overline {
+  @include overline;
+}
+
+.RmhTavern__title {
+  margin: 0.1rem 0 0;
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.85em;
+  font-weight: normal;
+  line-height: 1.15;
+  text-shadow: 0 1px 0 $well;
+}
+
+.RmhTavern__subtitle {
+  margin-top: 0.2rem;
+  color: $dim;
+}
+
+.RmhTavern__headerSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.RmhTavern__day {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.7rem;
+  background: rgba(11, 8, 8, 0.6);
+  border: 1px solid #4a3a2c;
+  border-radius: 2px;
+
+  .Icon {
+    color: $gold;
+    font-size: 1.25em;
+  }
+}
+
+.RmhTavern__dayPart {
+  color: $text;
+  font-family: $serif;
+  font-size: 1.1em;
+  line-height: 1.1;
+}
+
+.RmhTavern__dayNext {
+  color: $dim;
+  font-size: 0.88em;
+}
+
+.RmhTavern__page {
+  flex: 1;
+  min-height: 0;
+  padding: 0.85rem 1.1rem 1rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.RmhTavern__page--fixed {
+  display: flex;
+  overflow: hidden;
+}
+
+.RmhTavern__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.RmhTavern__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.RmhTavern__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.RmhTavern__kpi {
+  @include frame;
+  position: relative;
+  min-height: 5.4rem;
+  padding: 0.6rem 0.75rem;
+  overflow: hidden;
+
+  @each $name, $pair in $tones {
+    &--#{$name} {
+      box-shadow:
+        inset 0 2px 0 list.nth($pair, 1),
+        inset 0 0 0 1px $well;
+    }
+
+    &--#{$name} .RmhTavern__kpiValue {
+      color: list.nth($pair, 1);
+    }
+  }
+}
+
+.RmhTavern__kpi--action {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(#2c2117, #1d1512);
+  border-color: $edge;
+}
+
+.RmhTavern__kpiIcon {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  color: rgba(217, 180, 107, 0.35);
+  font-size: 1.35em;
+}
+
+.RmhTavern__kpiValue {
+  margin-top: 0.2rem;
+  color: $text;
+  font-family: $serif;
+  font-size: 1.9em;
+  line-height: 1.1;
+}
+
+.RmhTavern__kpiValue--long {
+  font-size: 1.35em;
+}
+
+.RmhTavern__kpiValue small {
+  margin-left: 0.25rem;
+  color: $dim;
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 0.45em;
+}
+
+.RmhTavern__kpiSub {
+  margin-top: 0.3rem;
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__meter {
+  position: relative;
+  height: 0.42rem;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  background: $well;
+  border: 1px solid $line;
+  border-radius: 1px;
+}
+
+.RmhTavern__meterFill {
+  height: 100%;
+  background: linear-gradient(90deg, $gold-lo, $gold);
+  transition: width 0.4s ease;
+
+  @each $name, $pair in $tones {
+    .RmhTavern__meter--#{$name} & {
+      background: linear-gradient(90deg, list.nth($pair, 2), list.nth($pair, 1));
+    }
+  }
+}
+
+.RmhTavern__pips {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.RmhTavern__pip {
+  width: 0.7rem;
+  height: 0.42rem;
+  background: $good;
+  border-radius: 1px;
+}
+
+.RmhTavern__pip--spent {
+  background: #3a2d26;
+}
+
+.RmhTavern__pips--warn .RmhTavern__pip:not(.RmhTavern__pip--spent) {
+  background: $warn;
+}
+
+.RmhTavern__pips--bad .RmhTavern__pip:not(.RmhTavern__pip--spent) {
+  background: $bad;
+}
+
+.RmhTavern__chip {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  color: $dim;
+  font-size: 0.85em;
+  white-space: nowrap;
+  background: #221a17;
+  border: 1px solid $line;
+  border-radius: 2px;
+
+  @each $name, $pair in $tones {
+    &--#{$name} {
+      color: list.nth($pair, 1);
+      background: list.nth($pair, 2);
+      border-color: color.change(list.nth($pair, 1), $alpha: 0.35);
+    }
+  }
+}
+
+.RmhTavern__tier {
+  display: inline-block;
+  min-width: 1.6rem;
+  padding: 0.05rem 0.45rem;
+  font-family: $serif;
+  text-align: center;
+  white-space: nowrap;
+  background: #1a1412;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+
+  @each $level, $color in $tiers {
+    &--#{$level} {
+      color: $color;
+    }
+  }
+}
+
+.RmhTavern__task {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.4rem;
+  background: $card;
+  border: 1px solid $line;
+  border-left-width: 3px;
+  border-radius: 2px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  @each $name, $pair in $tones {
+    &--#{$name} {
+      border-left-color: list.nth($pair, 1);
+    }
+
+    &--#{$name} .RmhTavern__taskIcon {
+      color: list.nth($pair, 1);
+      background: list.nth($pair, 2);
+    }
+  }
+}
+
+.RmhTavern__taskIcon {
+  display: flex;
+  flex: 0 0 1.9rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 2px;
+}
+
+.RmhTavern__taskText {
+  flex: 1;
+  min-width: 0;
+}
+
+.RmhTavern__taskTitle {
+  color: $text;
+}
+
+.RmhTavern__taskDetail {
+  margin-top: 0.1rem;
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__empty {
+  padding: 1.2rem 0.5rem;
+  color: $dim;
+  font-family: $serif;
+  font-size: 1.05em;
+  text-align: center;
+
+  .Icon {
+    display: block;
+    margin: 0 auto 0.45rem;
+    color: $gold-lo;
+    font-size: 1.6em;
+  }
+}
+
+.RmhTavern__events {
+  position: relative;
+}
+
+.RmhTavern__event {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed #2f241e;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.RmhTavern__eventTime {
+  flex: 0 0 2.8rem;
+  color: $faint;
+  font-family: $serif;
+}
+
+.RmhTavern__eventDot {
+  flex: 0 0 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.35rem;
+  background: $dim;
+  border-radius: 50%;
+
+  @each $name, $pair in $tones {
+    &--#{$name} {
+      background: list.nth($pair, 1);
+      box-shadow: 0 0 6px color.change(list.nth($pair, 1), $alpha: 0.45);
+    }
+  }
+}
+
+.RmhTavern__eventText {
+  flex: 1;
+  min-width: 0;
+}
+
+.RmhTavern__orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.55rem;
+}
+
+.RmhTavern__order {
+  @include frame($card);
+  padding: 0.55rem 0.65rem;
+}
+
+.RmhTavern__order--urgent {
+  border-color: color.change($bad, $alpha: 0.6);
+}
+
+.RmhTavern__orderHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.RmhTavern__orderWho {
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.08em;
+}
+
+.RmhTavern__orderLine {
+  display: flex;
+  gap: 0.45rem;
+  margin-bottom: 0.15rem;
+
+  .Icon {
+    width: 1em;
+    margin-top: 0.15rem;
+    color: $gold-lo;
+  }
+}
+
+.RmhTavern__orderFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__guest {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.2rem;
+  border-bottom: 1px solid #2a201b;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.RmhTavern__avatar {
+  display: flex;
+  flex: 0 0 1.9rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.05em;
+  background: radial-gradient(circle at 35% 30%, #3b2c1f, #1a1310 75%);
+  border: 1px solid $edge;
+  border-radius: 50%;
+}
+
+.RmhTavern__guestText {
+  flex: 1;
+  min-width: 0;
+}
+
+.RmhTavern__guestName {
+  color: $text;
+}
+
+.RmhTavern__guestDoing {
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__guestSide {
+  text-align: right;
+}
+
+.RmhTavern__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0.35rem;
+}
+
+.RmhTavern__slot {
+  width: 2.1rem;
+  height: 0.9rem;
+  background: $well;
+  border: 1px solid $line;
+  border-radius: 1px;
+}
+
+.RmhTavern__slot--open {
+  background: rgba(147, 168, 101, 0.15);
+  border-color: rgba(147, 168, 101, 0.45);
+}
+
+.RmhTavern__slot--taken {
+  background: linear-gradient(#a8bd77, #6f8040);
+  border-color: #c1d48f;
+}
+
+.RmhTavern__kind {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) 2rem;
+  gap: 0.55rem;
+  align-items: center;
+  margin-bottom: 0.3rem;
+
+  .RmhTavern__meter {
+    margin-top: 0;
+  }
+}
+
+.RmhTavern__kindWeight {
+  color: $dim;
+  text-align: right;
+}
+
+.RmhTavern__hero {
+  @include frame(#211915);
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+}
+
+.RmhTavern__numeral {
+  display: flex;
+  flex: 0 0 4.4rem;
+  align-items: center;
+  justify-content: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  color: $gold-hi;
+  font-family: $serif;
+  font-size: 2.1em;
+  background: radial-gradient(circle at 35% 30%, #4a3720, #1a120d 72%);
+  border: 1px solid $edge-hi;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px $well,
+    0 0 0 4px $edge,
+    0 0 22px rgba(217, 180, 107, 0.15);
+}
+
+.RmhTavern__heroText {
+  flex: 1;
+  min-width: 0;
+}
+
+.RmhTavern__heroTitle {
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.5em;
+}
+
+.RmhTavern__perks {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.4rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid #2a201b;
+  }
+
+  th {
+    color: $dim;
+    font-family: $serif;
+    font-size: 1.05em;
+    font-weight: normal;
+  }
+
+  th:first-child,
+  td:first-child {
+    color: $dim;
+    text-align: left;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.RmhTavern__perks .RmhTavern__perkNow {
+  color: $gold-hi;
+  background: rgba(217, 180, 107, 0.08);
+  box-shadow:
+    inset 1px 0 0 rgba(217, 180, 107, 0.35),
+    inset -1px 0 0 rgba(217, 180, 107, 0.35);
+}
+
+.RmhTavern__perks .RmhTavern__perkNext {
+  color: $good;
+}
+
+.RmhTavern__perkMark {
+  display: block;
+  color: $faint;
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 0.7em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.RmhTavern__roomRow.Button {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.3rem;
+  padding: 0.45rem 0.55rem;
+  color: $text;
+  white-space: normal;
+  background: $card;
+  border: 1px solid $line;
+  border-radius: 2px;
+  text-align: left;
+
+  &:hover {
+    background: $hover;
+    border-color: $edge;
+  }
+}
+
+.RmhTavern__roomRow--damaged.Button {
+  border-left: 3px solid $bad;
+}
+
+.RmhTavern__roomName {
+  color: $text;
+  font-family: $serif;
+  font-size: 1.05em;
+}
+
+.RmhTavern__roomMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  margin-top: 0.25rem;
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__mapBox {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  border: 1px solid #4a3a2c;
+  box-shadow: inset 0 0 0 1px $well;
+}
+
+.RmhTavern__hint {
+  color: $dim;
+  font-size: 0.9em;
+}
+
+.RmhTavern__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.45rem;
+}
+
+.RmhTavern__fact {
+  padding: 0.4rem 0.55rem;
+  background: $card;
+  border: 1px solid $line;
+  border-radius: 2px;
+}
+
+.RmhTavern__factValue {
+  margin-top: 0.1rem;
+  color: $text;
+  font-family: $serif;
+  font-size: 1.12em;
+}
+
+.RmhTavern__line {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #2a201b;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.RmhTavern__lineText {
+  flex: 1;
+  min-width: 0;
+}
+
+.RmhTavern__icon32 {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: $well;
+  border: 1px solid $line;
+  border-radius: 2px;
+}
+
+.RmhTavern__effect {
+  padding: 0.55rem 0.65rem;
+  background: $card;
+  border: 1px solid $line;
+  border-radius: 2px;
+}
+
+.RmhTavern__effect--next {
+  border-color: color.change($good, $alpha: 0.45);
+  box-shadow: inset 2px 0 0 $good;
+}
+
+.RmhTavern__windowHead {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem 0.6rem;
+  border-bottom: 1px solid $line;
+}
+
+.RmhTavern__windowBody {
+  flex: 1;
+  min-height: 0;
+  padding: 0.7rem 0.9rem 0.85rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.RmhTavern__windowBody--fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}

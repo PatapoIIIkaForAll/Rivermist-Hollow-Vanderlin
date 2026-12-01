@@ -40,6 +40,17 @@ export type GuestOrder = {
   state: 'note' | 'wait' | 'meal';
   time_left: number | null;
   morning: BooleanLike;
+  dish: string;
+  drink: string;
+  portion: number;
+  wish: BooleanLike;
+  wait: number | null;
+};
+
+export type LodgingData = {
+  rooms: number;
+  taken: number;
+  cap: number;
 };
 
 export type GuestsData = {
@@ -51,6 +62,59 @@ export type GuestsData = {
   morning_kind: string | null;
   morning_locked: BooleanLike;
   present: GuestInfo[];
+  lodging: LodgingData;
+};
+
+export type ChronicleKind =
+  | 'order_served'
+  | 'order_failed'
+  | 'guest_came'
+  | 'guest_fed_up'
+  | 'guest_offended'
+  | 'rent'
+  | 'night'
+  | 'upgrade'
+  | 'repair'
+  | 'damage';
+
+export type ChronicleEntry = {
+  id: number;
+  kind: ChronicleKind;
+  time: string;
+  guest?: string;
+  dish?: string;
+  paid?: number;
+  room?: number;
+  room_name?: string;
+  purpose?: string | null;
+  grouped?: BooleanLike;
+  level?: number;
+  count?: number;
+};
+
+export type DayPart = 'dawn' | 'day' | 'dusk' | 'night';
+
+export type DayData = {
+  part: DayPart;
+  next: DayPart;
+  left: number | null;
+};
+
+export type LevelPerk = {
+  level: number;
+  threshold: number;
+  rent_share: number;
+  eviction: number;
+  order_tier: number;
+  order_wait: number;
+  morning_chance: number;
+  leave_chance: number;
+  water: BooleanLike;
+};
+
+export type GuestKindWeight = {
+  kind: string;
+  weight: number;
 };
 
 export type Data = {
@@ -58,6 +122,10 @@ export type Data = {
   map: string | null;
   floors: FloorInfo[];
   rooms: RoomInfo[];
+  perks: LevelPerk[];
+  upgrade_costs: number[];
+  guest_kinds: GuestKindWeight[];
+  soon_pages: string[];
 
   pages: string[];
   can_manage: BooleanLike;
@@ -73,6 +141,9 @@ export type Data = {
   occupants: Record<string, string> | null;
   damaged: Record<string, number> | null;
   debug: DebugData | null;
+  chronicle: ChronicleEntry[];
+  day: DayData | null;
+  funds: number | null;
 };
 
 export type RoomKind = 'guest' | 'service' | 'common';
@@ -391,9 +462,110 @@ export type Locale = {
     debugMorning: string;
   };
   formatOrderLeft: (minutes: number) => string;
+  nav: {
+    manage: string;
+    soon: string;
+    soonTag: string;
+    soonHint: string;
+  };
+  subtitles: Record<string, string>;
+  roman: string[];
+  dayParts: Record<DayPart, string>;
+  dayNext: Record<DayPart, string>;
+  dayHints: Record<DayPart, string>;
+  formatDayLeft: (next: string, clock: string) => string;
+  kpi: {
+    book: string;
+    guests: string;
+    premises: string;
+    intact: string;
+    owner: string;
+    maxed: string;
+    present: string;
+    waiting: string;
+    morning: string;
+    call: string;
+    damaged: string;
+  };
+  formatToday: (amount: number) => string;
+  formatWaiting: (count: number) => string;
+  formatToNext: (amount: number) => string;
+  tasks: {
+    title: string;
+    quiet: string;
+    locked: string;
+    lockedMorning: string;
+    lockedLater: string;
+    damagedHint: string;
+    call: string;
+    open: string;
+  };
+  formatTaskWait: (guest: string, dish: string) => string;
+  formatTaskNote: (guest: string) => string;
+  formatTaskGrumble: (
+    guest: string,
+    displeasure: number,
+    max: number,
+  ) => string;
+  formatTaskDamaged: (room: string, count: number) => string;
+  formatTaskCalls: (left: number) => string;
+  formatTaskUpgrade: (room: string, level: number) => string;
+  formatTaskUpgradeCost: (cost: number, funds: number) => string;
+  formatLeft: (clock: string) => string;
+  chronicle: {
+    title: string;
+    empty: string;
+  };
+  formatChronicle: (
+    entry: ChronicleEntry,
+    guest: string,
+    room: string,
+  ) => string;
+  hall: {
+    title: string;
+    all: string;
+    none: string;
+  };
+  board: {
+    ordersTitle: string;
+    ordersNone: string;
+    guestsTitle: string;
+    lodgingTitle: string;
+    kindsTitle: string;
+    kindsHint: string;
+    wish: string;
+    eating: string;
+    carrying: string;
+    walking: string;
+  };
+  formatPortion: (portion: number) => string;
+  formatLodging: (cap: number, rooms: number) => string;
+  formatLodgingTaken: (taken: number, cap: number) => string;
+  perks: {
+    title: string;
+    hint: string;
+    now: string;
+    next: string;
+    threshold: string;
+    rentShare: string;
+    eviction: string;
+    evictionNever: string;
+    orderTier: string;
+    orderWait: string;
+    morning: string;
+    leave: string;
+    water: string;
+    waterNone: string;
+  };
+  formatPercent: (value: number) => string;
+  formatHours: (hours: number) => string;
+  formatMinutes: (minutes: number) => string;
+  formatTiers: (tier: number) => string;
+  formatOwnerLevel: (numeral: string, max: string) => string;
 };
 
 export type PageProps = {
   locale: Locale;
   pageId: string;
+  onNavigate: (pageId: string) => void;
 };

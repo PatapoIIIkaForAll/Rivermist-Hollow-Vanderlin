@@ -373,13 +373,18 @@
 	var/list/datum/enterprise_room/heads = list()
 	for(var/datum/enterprise_room/room as anything in checked)
 		heads |= room.get_leader()
+	var/list/damaged_before = list()
 	for(var/datum/enterprise_room/head as anything in heads)
 		head.loose_cache = null
+		damaged_before[head] = head.get_team_damaged()
 	for(var/datum/enterprise_room/room as anything in checked)
 		if(room.check_inventory(TRUE))
 			changed += room
 	for(var/datum/enterprise_room/head as anything in heads)
 		head.loose_cache = null
+		var/damaged_now = head.get_team_damaged()
+		if(damaged_now > damaged_before[head])
+			note_room_chronicle("damage", head, list("count" = damaged_now))
 	if(!length(changed))
 		return FALSE
 	for(var/datum/enterprise_room/room as anything in changed)

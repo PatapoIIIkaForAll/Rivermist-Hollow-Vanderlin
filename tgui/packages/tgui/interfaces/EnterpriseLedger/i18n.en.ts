@@ -7,12 +7,12 @@ const locale: Locale = {
     tavern: 'Tavern',
   },
   pages: {
-    overview: 'Overview',
-    guests: 'Guests',
+    overview: 'Summary',
+    guests: 'Guests and orders',
     premises: 'Premises',
-    prestige: 'Prestige',
+    prestige: 'Standing',
     menu: 'Menu',
-    staff: 'Workers',
+    staff: 'Staff',
     commissions: 'Commissions',
     debug: 'Debug',
   },
@@ -60,7 +60,7 @@ const locale: Locale = {
     guestRoomsNone: 'None found',
     surveyAgain: 'Survey again',
     resetView: 'Reset view',
-    legend: 'Legend',
+    legend: 'Rooms on this floor',
     legendHint:
       'Point at a room to light it up. Click it on the map for its menu, or here for its details. The mouse wheel over the map zooms in and out.',
     legendEmpty: 'No rooms on this floor.',
@@ -236,6 +236,149 @@ const locale: Locale = {
     debugMorning: 'Morning: lodgers order',
   },
   formatOrderLeft: (minutes) => `${minutes} min left`,
+  nav: {
+    manage: 'The house',
+    soon: 'Coming',
+    soonTag: 'soon',
+    soonHint: 'This part of the ledger is still being written.',
+  },
+  subtitles: {
+    overview: 'What needs doing and what happened today.',
+    guests: 'Who is in, what they ordered and how long they will wait.',
+    premises: 'The floor map, room levels and what is out of place.',
+    prestige: 'Your owner level and what the next one brings.',
+    debug: 'Test builds only.',
+  },
+  roman: ['0', 'I', 'II', 'III', 'IV'],
+  dayParts: {
+    dawn: 'Dawn',
+    day: 'Day',
+    dusk: 'Dusk',
+    night: 'Night',
+  },
+  dayNext: {
+    dawn: 'dawn',
+    day: 'day',
+    dusk: 'dusk',
+    night: 'night',
+  },
+  dayHints: {
+    dawn: 'A new day starts at dawn: the morning guest comes, and guests can be sent for again.',
+    day: '',
+    dusk: 'At dusk the NPC lodgers, and tenants who are out of the game, pay for the night.',
+    night: '',
+  },
+  formatDayLeft: (next, clock) => `${next} in ${clock}`,
+  kpi: {
+    book: 'In the ledger',
+    guests: 'Guests',
+    premises: 'Premises',
+    intact: 'In order',
+    owner: 'Owner level',
+    maxed: 'Top level',
+    present: 'In the house',
+    waiting: 'Waiting for orders',
+    morning: 'Morning guest',
+    call: 'Send for a guest',
+    damaged: 'out of order',
+  },
+  formatToday: (amount) => `today +${amount}`,
+  formatWaiting: (count) =>
+    count ? `${count} waiting for orders` : 'no orders',
+  formatToNext: (amount) => `${amount} to the next`,
+  tasks: {
+    title: 'To do',
+    quiet: 'All quiet: nothing needs you right now.',
+    locked: 'Every way in is locked',
+    lockedMorning: 'The morning guest will not get in.',
+    lockedLater: 'No new guest can come in.',
+    damagedHint: 'Until things are back, no upgrades and no buffs.',
+    call: 'Send for one',
+    open: 'Open',
+  },
+  formatTaskWait: (guest, dish) => `${guest} is waiting for ${dish}`,
+  formatTaskNote: (guest) => `${guest} is taking an order note to the bar`,
+  formatTaskGrumble: (guest, displeasure, max) =>
+    `${guest} is grumbling: ${displeasure} of ${max}`,
+  formatTaskDamaged: (room, count) => `${room}: ${count} out of order`,
+  formatTaskCalls: (left) => `You can send for ${left} more guests`,
+  formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
+  formatTaskUpgradeCost: (cost, funds) =>
+    `It costs ${cost}; the ledger and your account hold ${funds}`,
+  formatLeft: (clock) => `${clock} left`,
+  chronicle: {
+    title: 'Chronicle',
+    empty: 'Nothing has happened yet.',
+  },
+  formatChronicle: (entry, guest, room) => {
+    switch (entry.kind) {
+      case 'order_served':
+        return `${guest}: ${entry.dish} served, +${entry.paid}`;
+      case 'order_failed':
+        return `${guest}: ${entry.dish} never came`;
+      case 'guest_came':
+        return `A guest came in: ${guest}`;
+      case 'guest_fed_up':
+        return `${guest} ran out of patience and left`;
+      case 'guest_offended':
+        return `${guest} was offended and left`;
+      case 'rent':
+        return `Lodgers paid for the night: +${entry.paid}`;
+      case 'night':
+        return `A night in ${room}: +${entry.paid}`;
+      case 'upgrade':
+        return `${room} is now level ${entry.level}`;
+      case 'repair':
+        return `${room} put in order for ${entry.paid}`;
+      case 'damage':
+        return `${room}: ${entry.count} out of order`;
+      default:
+        return entry.kind;
+    }
+  },
+  hall: {
+    title: 'In the hall now',
+    all: 'All guests',
+    none: 'The hall is empty.',
+  },
+  board: {
+    ordersTitle: 'Orders at the tables',
+    ordersNone: 'No orders',
+    guestsTitle: 'Guests in the house',
+    lodgingTitle: 'NPC lodgers',
+    kindsTitle: 'Who comes here',
+    kindsHint:
+      'How often each kind of guest comes: the larger the weight, the more often.',
+    wish: 'if there is any',
+    eating: 'Eating',
+    carrying: 'Taking the note to the bar',
+    walking: 'Going to the table',
+  },
+  formatPortion: (portion) => `${portion} units or more`,
+  formatLodging: (cap, rooms) =>
+    `NPCs take at most half of the guest rooms: ${cap} of ${rooms}. The rest stay for players.`,
+  formatLodgingTaken: (taken, cap) => `${taken} of ${cap} taken by NPCs`,
+  perks: {
+    title: 'What each owner level brings',
+    hint: 'The "now" column is your level. It grows with everything earned over all rounds.',
+    now: 'now',
+    next: 'next',
+    threshold: 'Earned in total',
+    rentShare: 'NPC rent for a night',
+    eviction: 'A tenant out of the game is put out after',
+    evictionNever: 'never',
+    orderTier: 'NPC orders',
+    orderWait: 'A guest waits for an order',
+    morning: 'A lodger orders in the morning',
+    leave: 'Leaves if not served in the morning',
+    water: 'Water in the store on joining',
+    waterNone: '—',
+  },
+  formatPercent: (value) => `${value}%`,
+  formatHours: (hours) => `${hours} h`,
+  formatMinutes: (minutes) => `${minutes} min`,
+  formatTiers: (tier) => `tiers 0–${tier}`,
+  formatOwnerLevel: (numeral, max) => `Level ${numeral} of ${max}`,
 };
 
 export default locale;

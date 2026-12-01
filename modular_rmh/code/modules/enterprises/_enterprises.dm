@@ -1,5 +1,6 @@
 #include "enterprise.dm"
 #include "enterprise_board.dm"
+#include "enterprise_chronicle.dm"
 #include "enterprise_decor.dm"
 #include "enterprise_economy.dm"
 #include "enterprise_furnishing.dm"

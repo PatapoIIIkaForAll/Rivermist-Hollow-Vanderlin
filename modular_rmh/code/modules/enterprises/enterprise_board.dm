@@ -66,6 +66,7 @@
 	)))
 	if(length(order_log) > ENTERPRISE_ORDER_LOG_MAX)
 		order_log.Cut(ENTERPRISE_ORDER_LOG_MAX + 1)
+	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.dish_name, "paid" = paid))
 
 /datum/enterprise_order/proc/get_board_data(russian)
 	return list(

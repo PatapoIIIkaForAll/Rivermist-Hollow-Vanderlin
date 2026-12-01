@@ -260,6 +260,7 @@
 	displeasure += weight
 	if(displeasure >= max_displeasure && !leaving)
 		remark(ENTERPRISE_PATRON_LINE_FED_UP)
+		enterprise?.note_chronicle("guest_fed_up", list("guest" = guest_kind))
 		start_leaving()
 
 /mob/living/simple_animal/enterprise_patron/proc/depart()
@@ -286,6 +287,7 @@
 		return
 	remark(ENTERPRISE_PATRON_LINE_OFFENDED)
 	displeasure = max_displeasure
+	enterprise?.note_chronicle("guest_offended", list("guest" = guest_kind))
 	start_leaving()
 
 /mob/living/simple_animal/enterprise_patron/proc/leave()
@@ -440,4 +442,5 @@
 		return null
 	var/mob/living/simple_animal/enterprise_patron/patron = new patron_type(entrance)
 	patron.visit(src)
+	note_chronicle("guest_came", list("guest" = patron.guest_kind))
 	return patron

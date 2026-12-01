@@ -362,4 +362,5 @@
 		"morning_kind" = morning_guest_kind,
 		"morning_locked" = morning_guest_locked,
 		"present" = present,
+		"lodging" = get_lodging_data(),
 	)

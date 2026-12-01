@@ -9,9 +9,11 @@ import {
   Stack,
   Tabs,
 } from 'tgui-core/components';
+import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
 import { UI_INTERACTIVE } from '../../../constants';
+import { Chip, Tier } from '../parts';
 import { getPurposeIcon, getPurposeLabel } from '../purposes';
 import type { Data, FloorInfo, Locale, PageProps, RoomInfo } from '../types';
 
@@ -116,35 +118,39 @@ const LegendRow = (props: LegendRowProps) => {
   const { locale, enterprise, entry, occupant, onHover, onOpen } = props;
   const { room, grouped, beds, damaged } = entry;
   const purpose = getPurposeLabel(locale, enterprise, room.purpose);
-  const details = grouped ? [] : [purpose];
-  details.push(locale.levelNames[room.level] || `${room.level}`);
-  if (beds) {
-    details.push(locale.formatBeds(beds));
-  }
-  if (occupant) {
-    details.push(occupant);
-  }
 
   return (
     <Button
-      fluid
+      className={classes([
+        'RmhTavern__roomRow',
+        !!damaged && 'RmhTavern__roomRow--damaged',
+      ])}
       color="transparent"
-      px={1}
-      py={0.8}
-      lineHeight={1.25}
-      style={{ whiteSpace: 'normal' }}
       onMouseOver={() => onHover(room.id)}
       onMouseLeave={() => onHover(0)}
       onClick={() => onOpen(room.id)}
     >
       <Stack align="center">
         <Stack.Item width="1.75em" textAlign="center">
-          <Icon name={getPurposeIcon(room.purpose)} />
+          <Icon name={getPurposeIcon(room.purpose)} color="label" />
         </Stack.Item>
         <Stack.Item grow>
-          <Box bold>{grouped ? purpose : room.name}</Box>
-          <Box color="label">{details.join(' · ')}</Box>
-          {!!damaged && <Box color="bad">{locale.formatDamaged(damaged)}</Box>}
+          <div className="RmhTavern__roomName">
+            {grouped ? purpose : room.name}
+          </div>
+          <div className="RmhTavern__roomMeta">
+            <Tier level={room.level}>
+              {locale.levelNames[room.level] || room.level}
+            </Tier>
+            {!grouped && <span>{purpose}</span>}
+            {!!beds && <Chip icon="bed">{beds}</Chip>}
+            {!!occupant && <Chip tone="info">{occupant}</Chip>}
+            {!!damaged && (
+              <Chip tone="bad" icon="house-crack">
+                {locale.formatDamaged(damaged)}
+              </Chip>
+            )}
+          </div>
         </Stack.Item>
       </Stack>
     </Button>
@@ -224,7 +230,7 @@ const MapView = (props: MapViewProps) => {
   }, [mapId, frameWidth, frameHeight]);
 
   return (
-    <div ref={box} style={{ width: '100%', height: '100%' }}>
+    <div ref={box} className="RmhTavern__mapBox">
       <ByondUi
         width="100%"
         height="100%"
@@ -261,14 +267,14 @@ export const PremisesPage = (props: PageProps) => {
 
   if (!floors.length) {
     return (
-      <Section fill title={locale.labels.premises}>
+      <Box width="100%">
         <NoticeBox>{locale.labels.premisesMissing}</NoticeBox>
-      </Section>
+      </Box>
     );
   }
 
   return (
-    <Stack fill>
+    <Stack fill width="100%">
       <Stack.Item grow basis={0}>
         <Section
           fill
