@@ -226,6 +226,7 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 		/datum/action/cooldown/spell/mask/anastasis,
 		/datum/action/cooldown/spell/mask/churn,
 		/datum/action/cooldown/spell/mask/raze,
+		/datum/action/cooldown/spell/mask/masquerade,
 		/datum/action/cooldown/spell/mending,
 	)
 
