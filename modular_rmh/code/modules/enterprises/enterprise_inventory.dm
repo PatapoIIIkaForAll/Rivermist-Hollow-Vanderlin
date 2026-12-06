@@ -23,6 +23,8 @@
 	var/datum/lock/key/key_lock = source.lock
 	if(istype(key_lock) && length(key_lock.lockid_list))
 		lock_ids = key_lock.lockid_list.Copy()
+	if(istype(source, /obj/structure/table))
+		table_use = judge_table(source)
 
 /datum/enterprise_fixture/Destroy()
 	thing = null

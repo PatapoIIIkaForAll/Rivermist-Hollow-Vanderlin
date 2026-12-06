@@ -81,6 +81,7 @@
 	return ..()
 
 /mob/living/simple_animal/enterprise_patron/death(gibbed)
+	enterprise?.report_death(src)
 	leave_seat()
 	vacate()
 	forget_enterprise()
@@ -246,6 +247,9 @@
 	goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
 	stay_until = 0
 	walk_until = 0
+	slip_stay = 0
+	avoided_seating = null
+	stop_slipping()
 	stop_walking()
 	leave_seat()
 	enterprise?.guests_changed()
@@ -277,6 +281,7 @@
 	goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
 	stay_until = 0
 	walk_until = 0
+	stop_slipping()
 	stop_walking()
 	leave_seat()
 	free_table()
@@ -305,13 +310,16 @@
 	if(seat && !sit_down())
 		goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
 		return
+	stop_slipping()
+	avoided_seating = null
 	goal_stage = ENTERPRISE_PATRON_STAGE_STAY
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
 			remark(ENTERPRISE_PATRON_LINE_ORDER)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
-			stay_until = world.time + table_time
+			stay_until = world.time + (slip_stay || table_time)
+			slip_stay = 0
 		if(ENTERPRISE_PATRON_GOAL_ROOM)
 			stay_until = leaves_at
 	enterprise?.guests_changed()
@@ -355,24 +363,6 @@
 		if(taken)
 			claimed += taken
 	return claimed
-
-/datum/enterprise/proc/find_seating(bar, list/claimed, mob/living/asking)
-	var/list/datum/enterprise_seating/found = list()
-	var/turf/bar_turf = find_note_table()
-	for(var/datum/enterprise_room/room as anything in rooms)
-		if(!room.template?.seats_patrons)
-			continue
-		for(var/datum/enterprise_seating/seating as anything in room.seatings)
-			if(seating.has_table_at(bar_turf) != bar || !seating.get_free_chair(claimed, asking))
-				continue
-			if(bar || seating.is_free())
-				found += seating
-	var/mob/living/simple_animal/enterprise_patron/walker = asking
-	for(var/attempt in 1 to min(length(found), ENTERPRISE_PATRON_SEAT_TRIES))
-		var/datum/enterprise_seating/seating = pick_n_take(found)
-		if(!istype(walker) || walker.can_walk_to(seating.get_free_chair(claimed, asking)))
-			return seating
-	return null
 
 /datum/enterprise/proc/find_free_room()
 	if(!has_patron_room_left())

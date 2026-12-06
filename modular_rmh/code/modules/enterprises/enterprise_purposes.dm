@@ -39,6 +39,9 @@
 /datum/enterprise_room_template/proc/on_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
 	return FALSE
 
+/datum/enterprise_room_template/proc/on_house_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
+	return FALSE
+
 /datum/enterprise_room_template/guest_room
 	id = ENTERPRISE_PURPOSE_GUEST_ROOM
 	name = "Guest room"
@@ -515,4 +518,7 @@
 		return FALSE
 	if(!first_bite)
 		return FALSE
+	for(var/datum/enterprise_room/head as anything in rooms)
+		if(head.get_leader() == head)
+			head.template?.on_house_meal(head, eater, seating)
 	return room.template.on_meal(room, eater, seating)

@@ -436,11 +436,13 @@
 			seating.chairs += seat
 			break
 	var/turf/bar_turf = enterprise.find_note_table()
+	var/list/turf/bar_turfs = bar_turf ? enterprise.get_table_group(bar_turf) : list()
 	for(var/datum/enterprise_seating/seating as anything in seatings)
 		if(!length(seating.chairs))
 			seatings -= seating
 			qdel(seating)
 			continue
+		seating.judge(bar_turfs)
 		seating.reseat(bar_turf)
 
 /datum/enterprise_room/proc/get_seating(obj/structure/chair/seat)
@@ -504,6 +506,7 @@
 	room = null
 	tables = null
 	chairs = null
+	staff_chairs = null
 	patron = null
 	return ..()
 
@@ -537,6 +540,8 @@
 /datum/enterprise_seating/proc/get_free_chair(list/claimed, mob/living/asking)
 	var/list/obj/structure/chair/free = list()
 	for(var/datum/enterprise_fixture/fixture as anything in chairs)
+		if(fixture in staff_chairs)
+			continue
 		var/obj/structure/chair/seat = fixture.get_present(room)
 		if(!seat || !seat.can_buckle || length(seat.buckled_mobs) || (seat in claimed) || is_stood_on(seat, asking))
 			continue

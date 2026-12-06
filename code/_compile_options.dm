@@ -96,7 +96,7 @@
 //#define ABSOLUTE_MINIMUM_MODE //uncomment this to skip as many resource intensive ops as possible to load in for testing the fastest while preserving most gameplay features.
 
 //RMH EDITED START - the tavern cut out of Rivermist Hollow, for work on the enterprises module
-//#define TAVERN_TEST //uncomment this to load centcom and Tavern_test and thats it.
+#define TAVERN_TEST //uncomment this to load centcom and Tavern_test and thats it.
 #ifdef TAVERN_TEST
 #ifndef LOWMEMORYMODE
 #define LOWMEMORYMODE

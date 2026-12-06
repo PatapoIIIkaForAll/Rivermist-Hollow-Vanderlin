@@ -322,6 +322,12 @@ const locale: Locale = {
         return `${guest} ran out of patience and left`;
       case 'guest_offended':
         return `${guest} was offended and left`;
+      case 'guest_killed':
+        return entry.killer
+          ? `${guest} was killed; ${entry.killer} is wanted as a murderer`
+          : `${guest} was found dead`;
+      case 'guest_scared':
+        return `${guest} took fright at a sneaker and went off`;
       case 'rent':
         return `Lodgers paid for the night: +${entry.paid}`;
       case 'night':

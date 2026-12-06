@@ -71,6 +71,8 @@ export type ChronicleKind =
   | 'guest_came'
   | 'guest_fed_up'
   | 'guest_offended'
+  | 'guest_killed'
+  | 'guest_scared'
   | 'rent'
   | 'night'
   | 'upgrade'
@@ -82,6 +84,7 @@ export type ChronicleEntry = {
   kind: ChronicleKind;
   time: string;
   guest?: string;
+  killer?: string;
   dish?: string;
   paid?: number;
   room?: number;

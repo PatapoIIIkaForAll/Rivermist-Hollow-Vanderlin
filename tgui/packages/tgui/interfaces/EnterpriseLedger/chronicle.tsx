@@ -7,6 +7,8 @@ const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
   guest_came: 'info',
   guest_fed_up: 'warn',
   guest_offended: 'warn',
+  guest_killed: 'bad',
+  guest_scared: 'warn',
   rent: 'gold',
   night: 'gold',
   upgrade: 'plum',
