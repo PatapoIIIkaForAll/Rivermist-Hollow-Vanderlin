@@ -41,7 +41,7 @@ GLOBAL_LIST_EMPTY(fluid_scent_marks)
 		sniffer.smell_fluid_waft(kind)
 
 /mob/living/carbon/human/proc/smell_fluid_waft(kind)
-	if(stat != CONSCIOUS || !can_smell() || smelled_recently("fluid_waft_[kind]"))
+	if(stat != CONSCIOUS || !can_smell() || (findtext(kind, "urine") && !sees_watersports_text()) || smelled_recently("fluid_waft_[kind]"))
 		return FALSE
 	to_chat(src, span_info(fluid_waft_text(src, kind)))
 	return TRUE
@@ -124,6 +124,8 @@ GLOBAL_LIST_EMPTY(fluid_scent_marks)
 		if(mark.turf.z != here.z || get_dist(mark.turf, here) > FLUID_SCENT_RANGE)
 			continue
 		if(mark.source_ref?.resolve() == src)
+			continue
+		if(findtext(mark.kind, "urine") && !sees_watersports_text())
 			continue
 		var/image/wisp = image('modular_rmh/icons/effect/fluid_scent.dmi', mark.turf, "scent", ABOVE_ALL_MOB_LAYER)
 		wisp.plane = GAME_PLANE_UPPER

@@ -1,4 +1,4 @@
-/datum/component/musk/proc/set_scent(quality, list/notes, hidden, conceives)
+/datum/component/musk/proc/set_scent(quality, notes, hidden, conceives)
 	scent_quality = quality
 	scent_notes = notes
 	hidden_under_clothes = hidden

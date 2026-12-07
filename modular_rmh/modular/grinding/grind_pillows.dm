@@ -120,7 +120,7 @@
 	if(!volume)
 		return
 	var/kind = get_fluid_scent_kind(pillow.reagents.get_master_reagent())
-	var/smell = kind ? " [pillow.p_they(TRUE)] smell of [kind]." : ""
+	var/smell = kind && !(findtext(kind, "urine") && !user?.sees_watersports_text()) ? " [pillow.p_they(TRUE)] smell of [kind]." : ""
 	if(volume >= pillow.reagents.maximum_volume * PILLOW_SOAKED_RATIO)
 		examine_list += span_notice("[pillow.p_theyre(TRUE)] soaked through.[smell]")
 	else

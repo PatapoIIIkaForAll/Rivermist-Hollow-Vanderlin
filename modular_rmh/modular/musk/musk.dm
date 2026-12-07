@@ -5,9 +5,7 @@
 	preview_render = FALSE
 	extra_customization_fields = list(
 		list("key" = "scent", "label" = "Scent", "type" = QUIRK_SELECT, "default" = MUSK_SCENT_NEUTRAL, "options" = MUSK_SCENT_QUALITIES),
-		list("key" = "first_note", "label" = "First Note", "type" = QUIRK_SELECT, "default" = MUSK_NOTE_NONE, "options" = MUSK_NOTES),
-		list("key" = "second_note", "label" = "Second Note", "type" = QUIRK_SELECT, "default" = MUSK_NOTE_NONE, "options" = MUSK_NOTES),
-		list("key" = "third_note", "label" = "Third Note", "type" = QUIRK_SELECT, "default" = MUSK_NOTE_NONE, "options" = MUSK_NOTES),
+		list("key" = "notes", "label" = "Scent Notes", "type" = QUIRK_TEXT, "default" = "", "placeholder" = "What else is in it, e.g. pine resin and old books", "max_length" = MUSK_NOTES_MAX_LENGTH),
 		list("key" = "hidden", "label" = "Hide Under Clothes", "type" = QUIRK_SELECT, "default" = "No", "options" = list("No", "Yes")),
 		list("key" = "conceives", "label" = "Conceive From Devoted", "type" = QUIRK_SELECT, "default" = "No", "options" = list("No", "Yes")),
 	)
@@ -15,7 +13,7 @@
 /datum/quirk/neutral/smell_and_musk/on_spawn()
 	. = ..()
 	var/datum/component/musk/musk = owner?.LoadComponent(/datum/component/musk)
-	musk?.set_scent(get_extra_value("scent"), get_chosen_notes(), get_extra_value("hidden") == "Yes", get_extra_value("conceives") == "Yes")
+	musk?.set_scent(get_extra_value("scent"), get_written_notes(), get_extra_value("hidden") == "Yes", get_extra_value("conceives") == "Yes")
 
 /datum/quirk/neutral/smell_and_musk/on_remove()
 	if(!QDELETED(owner))
@@ -23,12 +21,14 @@
 		qdel(owner.get_musk())
 	return ..()
 
-/datum/quirk/neutral/smell_and_musk/proc/get_chosen_notes()
-	. = list()
-	for(var/field in list("first_note", "second_note", "third_note"))
-		var/note = get_extra_value(field)
-		if(note != MUSK_NOTE_NONE)
-			. |= note
+/datum/quirk/neutral/smell_and_musk/proc/get_written_notes()
+	var/raw = get_extra_value("notes")
+	if(!istext(raw))
+		return null
+	var/notes = trim(STRIP_HTML_SIMPLE(raw, MUSK_NOTES_MAX_LENGTH))
+	while(length(notes) && findtext(".,;:!", copytext(notes, -1)))
+		notes = trim(copytext(notes, 1, -1))
+	return length(notes) ? notes : null
 
 /datum/erp_preference/boolean/musk_susceptibility
 	name = "Musk Susceptibility"
@@ -42,7 +42,7 @@
 	var/energy_spent = 0
 	var/next_level_cost = 0
 	var/scent_quality = MUSK_SCENT_NEUTRAL
-	var/list/scent_notes
+	var/scent_notes
 	var/hidden_under_clothes = FALSE
 	var/conceives_from_devoted = FALSE
 	var/list/datum/musk_bond/bonds_in_reach

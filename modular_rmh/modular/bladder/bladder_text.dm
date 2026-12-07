@@ -63,19 +63,6 @@
 	)
 	return bladder_localized(reader, pick(english[level]), pick(russian[level]))
 
-/proc/bladder_stress_text(mob/reader, level)
-	var/static/list/english = list(
-		"I need to relieve myself.",
-		"I really have to go. Where is a privy?",
-		"My bladder is bursting. It hurts to hold it in!",
-	)
-	var/static/list/russian = list(
-		"Мне нужно справить нужду.",
-		"Мне очень надо. Где тут уборная?",
-		"Пузырь вот-вот лопнет. Терпеть больно!",
-	)
-	return bladder_localized(reader, english[level], russian[level])
-
 /proc/bladder_relief_text(mob/reader, was_urgent)
 	if(was_urgent)
 		return bladder_localized(reader, "Ahh... The ache melts away, and I sag with relief.", "Ах... Боль тает, и меня накрывает облегчение.")
@@ -96,12 +83,6 @@
 	)
 	var/index = clamp(urge + 1, 1, length(english))
 	return bladder_localized(reader, english[index], russian[index])
-
-/proc/bladder_leak_text(mob/reader)
-	return bladder_localized(reader, "A hot spurt escapes me before I can clench it back.", "Горячая струйка вырывается прежде, чем я успеваю сжаться.")
-
-/proc/bladder_flood_text(mob/reader)
-	return bladder_localized(reader, "I can't hold it. Everything gives way at once, and hot piss floods out of me, soaking my crotch and running down my legs.", "Я не выдерживаю. Всё сдаётся разом: горячая моча хлещет из меня, заливая пах и стекая по ногам.")
 
 /proc/bladder_drink_text(mob/reader)
 	var/static/list/english = list(

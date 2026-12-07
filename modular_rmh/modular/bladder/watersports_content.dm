@@ -40,17 +40,25 @@
 	var/datum/preferences/prefs = client?.prefs || (ckey && GLOB.preferences_datums[ckey])
 	return !prefs || prefs.shows_watersports()
 
-/// visible_message() that leaves out everyone who hides watersports.
-/atom/proc/watersports_message(message, self_message, blind_message, vision_distance = DEFAULT_MESSAGE_RANGE, list/ignored_mobs)
+/mob/proc/sees_watersports_text(pref_type = /datum/erp_preference/boolean/watersports)
+	return sees_watersports() && get_erp_pref(pref_type) == TRUE
+
+/mob/proc/sees_all_kink_text(list/pref_types)
+	for(var/pref_type in pref_types)
+		if(!sees_watersports_text(pref_type))
+			return FALSE
+	return TRUE
+
+/atom/proc/watersports_message(message, self_message, blind_message, vision_distance = DEFAULT_MESSAGE_RANGE, list/ignored_mobs, list/pref_types = list(/datum/erp_preference/boolean/watersports))
 	var/list/skipped = islist(ignored_mobs) ? ignored_mobs.Copy() : list()
 	for(var/mob/viewer in get_hearers_in_view(vision_distance, src) | GLOB.sense_relay_mobs)
-		if(viewer.client && !viewer.sees_watersports())
+		if(viewer != src && !viewer.sees_all_kink_text(pref_types))
 			skipped |= viewer
 	visible_message(message, self_message, blind_message, vision_distance, skipped)
 
 /// TRUE when this viewer should not learn that a fluid of fluid_type is urine.
 /proc/is_fluid_hidden_from(fluid_type, mob/viewer)
-	return ispath(fluid_type, /datum/reagent/consumable/urine) && viewer && !viewer.sees_watersports()
+	return ispath(fluid_type, /datum/reagent/consumable/urine) && viewer && !viewer.sees_watersports_text()
 
 /datum/quirk/neutral/bladder/is_available(datum/preferences/prefs)
 	if(!watersports_enabled() || (prefs && !prefs.shows_watersports()))
@@ -89,5 +97,6 @@
 	if(!grants_holy_urine || !ishuman(spawned) || !watersports_enabled())
 		return
 	var/datum/preferences/prefs = player_client?.prefs || spawned.client?.prefs
-	if(!prefs || prefs.shows_watersports())
+	var/static/datum/erp_preference/boolean/watersports/watersports_pref = new
+	if(prefs?.shows_watersports() && watersports_pref.get_value(prefs))
 		ADD_TRAIT(spawned, TRAIT_HOLY_URINE, JOB_TRAIT)

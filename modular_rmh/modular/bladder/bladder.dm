@@ -1,7 +1,7 @@
 /datum/quirk/neutral/bladder
 	name = "Bladder"
 	desc = "Whatever I drink does not stay with me for long. It gathers low in my belly, and sooner or later my bladder makes its wishes known."
-	desc_hint = "Drink fills my bladder. Half full, I start to think of the privy; nearly full, I squirm; past full, it aches until I relieve myself, from the IC tab or my holes window. A toilet takes it all without a drop astray, and while I sleep or drift away my bladder leaves me be. Those who enjoy it, with Watersports in their ERP preferences, can share it with me."
+	desc_hint = "Drink fills my bladder. Half full, I start to think of the privy; full, I squirm. It never sours my mood, but relieving myself when I am desperate feels good, from the IC tab or my holes window. A toilet takes it all without a drop astray, the bare floor keeps only a few drops, and while I sleep or drift away my bladder leaves me be. Those who enjoy it, with Watersports in their ERP preferences, can share it with me."
 	preview_render = FALSE
 
 /datum/quirk/neutral/bladder/on_spawn()
@@ -15,7 +15,7 @@
 
 /datum/erp_preference/boolean/watersports
 	name = "Watersports"
-	description = "Piss play: being pissed on or into, drinking it, pressing on a full bladder until it gives, and squirting at the peak. Both partners need it on. Piss takes the Bladder quirk; squirting takes only a pussy, though a full bladder makes it likelier and wetter."
+	description = "Piss play: being pissed on or into, drinking it, and pressing on a full bladder. Both partners need it on, and only those with the Bladder quirk have anything to give. With Squirting on as well, a full bladder makes a squirt likelier and brings a little piss along."
 	default_value = FALSE
 	category = "General"
 
@@ -140,11 +140,11 @@
 	. = contents.trans_to(target, amount, transfered_by = transfered_by, method = method, show_message = FALSE) || 0
 	update_urge()
 
-/datum/component/bladder/proc/release_onto_turf(turf/target_turf, amount, as_drops = FALSE)
+/datum/component/bladder/proc/release_onto_turf(turf/target_turf, amount)
 	amount = min(amount, contents.total_volume)
 	if(amount <= 0 || !target_turf)
 		return 0
-	spill_relief(target_turf, contents, amount, as_drops)
+	spill_relief(target_turf, contents, amount)
 	update_urge()
 	return amount
 
@@ -154,7 +154,7 @@
 		return 0
 	var/left = target.coat_with_fluid(coat_zone, contents, amount)
 	if(left > 0)
-		spill_relief(get_turf(target), contents, left, TRUE)
+		spill_relief(get_turf(target), contents, left)
 	update_urge()
 	return amount
 
@@ -169,11 +169,16 @@
 /turf/open/water/drains_relief()
 	return water_volume >= 10 || ..()
 
-/proc/spill_relief(turf/target_turf, datum/reagents/source, amount, as_drops)
-	if(target_turf?.drains_relief())
+/proc/spill_relief(turf/target_turf, datum/reagents/source, amount)
+	if(!target_turf || target_turf.drains_relief())
 		source.remove_all(amount)
-	else
-		spill_fluid_to_turf(target_turf, source, amount, as_drops)
+		return
+	var/obj/effect/decal/cleanable/liquid_drip/drop = locate() in target_turf
+	var/kept = clamp(BLADDER_FLOOR_MAX_UNITS - (drop?.reagents?.total_volume || 0), 0, amount)
+	if(kept > 0)
+		spill_fluid_to_turf(target_turf, source, kept, TRUE)
+	if(amount > kept)
+		source.remove_all(amount - kept)
 
 /datum/status_effect/bladder_urge
 	id = "bladder_urge"
@@ -191,21 +196,12 @@
 		return
 	announce()
 
-/datum/status_effect/bladder_urge/on_apply()
-	. = ..()
-	refresh_stress()
-
-/datum/status_effect/bladder_urge/on_remove()
-	clear_stress()
-	return ..()
-
 /datum/status_effect/bladder_urge/tick()
-	refresh_stress()
 	if(COOLDOWN_FINISHED(src, next_reminder))
 		remind()
 
 /datum/status_effect/bladder_urge/get_examine_text(mob/user, list/P)
-	if(owner.is_bladder_at_rest() || !user?.sees_watersports())
+	if(owner.is_bladder_at_rest() || !user?.sees_watersports_text())
 		return null
 	switch(level)
 		if(BLADDER_URGE_URGENT)
@@ -216,7 +212,6 @@
 
 /datum/status_effect/bladder_urge/proc/set_level(new_level, rising)
 	level = clamp(new_level, BLADDER_URGE_NEED, BLADDER_URGE_BURSTING)
-	refresh_stress()
 	update_alert()
 	if(rising)
 		announce()
@@ -229,12 +224,10 @@
 	to_chat(owner, span_warning(bladder_urge_text(owner, level)))
 
 /datum/status_effect/bladder_urge/proc/remind()
-	if(owner.is_bladder_at_rest())
+	if(owner.is_bladder_at_rest() || level < BLADDER_URGE_URGENT)
 		return
 	COOLDOWN_START(src, next_reminder, rand(BLADDER_REMINDER_MIN, BLADDER_REMINDER_MAX))
 	to_chat(owner, span_warning(bladder_reminder_text(owner, level)))
-	if(level < BLADDER_URGE_URGENT)
-		return
 	var/static/list/fidgets = list(
 		"%NAME shifts from foot to foot.",
 		"%NAME presses %THEIR thighs together.",
@@ -242,24 +235,6 @@
 	)
 	var/fidget = replacetext(replacetext(pick(fidgets), "%NAME", "[owner]"), "%THEIR", owner.p_their())
 	owner.watersports_message(span_notice(fidget), vision_distance = 3, ignored_mobs = list(owner))
-
-/datum/status_effect/bladder_urge/proc/get_stresses()
-	var/static/list/stresses = list(/datum/stress_event/bladder_need, /datum/stress_event/bladder_urgent, /datum/stress_event/bladder_bursting)
-	return stresses
-
-/datum/status_effect/bladder_urge/proc/clear_stress()
-	owner.remove_stress(get_stresses())
-
-/datum/status_effect/bladder_urge/proc/refresh_stress()
-	if(owner.is_bladder_at_rest())
-		clear_stress()
-		return
-	var/list/stresses = get_stresses()
-	for(var/index in 1 to length(stresses))
-		if(index == level)
-			owner.add_stress(stresses[index])
-		else
-			owner.remove_stress(stresses[index])
 
 /datum/status_effect/bladder_urge/proc/update_alert()
 	if(!linked_alert)
@@ -272,32 +247,8 @@
 	desc = "A familiar weight sits low in my belly."
 	icon_state = "debuff"
 
-/datum/stress_event/bladder_need/get_desc(mob/living/user)
-	return span_red(bladder_stress_text(user, BLADDER_URGE_NEED))
-
-/datum/stress_event/bladder_urgent/get_desc(mob/living/user)
-	return span_red(bladder_stress_text(user, BLADDER_URGE_URGENT))
-
-/datum/stress_event/bladder_bursting/get_desc(mob/living/user)
-	return span_red(bladder_stress_text(user, BLADDER_URGE_BURSTING))
-
 /datum/stress_event/bladder_relief/get_desc(mob/living/user)
 	return span_green(bladder_localized(user, "Sweet relief at last.", "Наконец-то облегчение."))
-
-/datum/stress_event/bladder_need
-	stress_change = 1
-	desc = span_red("I need to relieve myself.")
-	timer = 1 MINUTES
-
-/datum/stress_event/bladder_urgent
-	stress_change = 2
-	desc = span_red("I really have to go. Where is a privy?")
-	timer = 1 MINUTES
-
-/datum/stress_event/bladder_bursting
-	stress_change = 4
-	desc = span_red("My bladder is bursting. It hurts to hold it in!")
-	timer = 1 MINUTES
 
 /datum/stress_event/bladder_relief
 	stress_change = -2

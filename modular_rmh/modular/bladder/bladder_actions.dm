@@ -283,28 +283,8 @@
 		user.watersports_message(spanify_force("[user] [get_generic_force_adjective()] presses on [target]'s bladder..."))
 		to_chat(target, span_love(bladder_press_text(target, urge)))
 	perform_sex_action(target, user, 0.4 + 0.3 * urge, urge >= BLADDER_URGE_URGENT ? 1 : 0, 0.2)
-	try_leak(user, target, bladder)
 
 /datum/sex_action/bladder/press/on_finish(mob/living/user, mob/living/target)
 	. = ..()
 	user.watersports_message(span_warning("[user] takes [user.p_their()] hand off [target]'s belly."))
 
-/datum/sex_action/bladder/press/proc/try_leak(mob/living/user, mob/living/target, datum/component/bladder/bladder)
-	var/chance = 0
-	switch(bladder.urge)
-		if(BLADDER_URGE_URGENT)
-			chance = BLADDER_PRESS_LEAK_CHANCE_URGENT
-		if(BLADDER_URGE_BURSTING)
-			chance = BLADDER_PRESS_LEAK_CHANCE_BURSTING
-	if(!prob(chance))
-		return
-	var/mob/living/carbon/human/leaker = target
-	if(bladder.urge >= BLADDER_URGE_BURSTING && prob(BLADDER_PRESS_FLOOD_CHANCE))
-		var/half = bladder.get_volume() / 2
-		bladder.release_onto_body(leaker, FLUID_COAT_GROIN, half)
-		bladder.release_onto_body(leaker, FLUID_COAT_THIGHS, bladder.get_volume())
-		leaker.watersports_message(span_love("[leaker] loses control under [user]'s hand; piss gushes out of [leaker.p_them()], soaking [leaker.p_their()] crotch and running down [leaker.p_their()] legs!"), span_love(bladder_flood_text(leaker)))
-		play_stream_sound(leaker)
-		return
-	bladder.release_onto_body(leaker, FLUID_COAT_GROIN, BLADDER_PRESS_LEAK_UNITS)
-	leaker.watersports_message(span_love("A warm spurt escapes [leaker] under [user]'s pressing hand."), span_love(bladder_leak_text(leaker)))

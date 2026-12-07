@@ -1,3 +1,35 @@
+/datum/erp_preference/boolean/squirting
+	name = "Squirting"
+	description = "Squirting at the peak, for those with a pussy. It never happens while this is off, and a partner played by someone needs it on too. With Watersports and the Bladder quirk as well, a full bladder makes it likelier and brings a little piss along."
+	default_value = FALSE
+	category = "General"
+
+/datum/erp_preference/boolean/squirting/is_listed(datum/preferences/prefs)
+	return !prefs || prefs.shows_watersports()
+
+/datum/erp_preference/boolean/squirting/get_edit_lock_reason(mob/user, datum/preferences/prefs)
+	if(!watersports_enabled())
+		return "Squirting is turned off on this server."
+	if(prefs && !prefs.shows_watersports())
+		return "Turn on Watersports content in the Toggles window first."
+	return ..()
+
+/datum/erp_preference/boolean/squirting/set_value(datum/preferences/prefs, value)
+	if(value && !prefs?.shows_watersports())
+		return
+	return ..()
+
+/mob/living/proc/squirting_allowed()
+	return sees_watersports() && get_erp_pref(/datum/erp_preference/boolean/squirting) == TRUE
+
+/mob/living/carbon/human/proc/squirt_carries_piss(mob/living/partner)
+	if(!watersports_allowed())
+		return FALSE
+	return !(partner?.client || partner?.mind) || partner.watersports_allowed()
+
+/mob/living/carbon/human/proc/squirts_holy(mob/living/partner)
+	return HAS_TRAIT(src, TRAIT_HOLY_URINE) && squirt_carries_piss(partner)
+
 /datum/component/arousal
 	COOLDOWN_DECLARE(next_squirt)
 
@@ -20,11 +52,12 @@
 	. = SQUIRT_BASE_CHANCE
 	. += SQUIRT_AROUSAL_CHANCE * min(arousal / MAX_AROUSAL, 1)
 	. += SQUIRT_EDGING_CHANCE * min(edging_charge / MAX_EDGING, 1)
-	var/datum/component/bladder/bladder = squirter.get_bladder()
-	if(bladder)
-		. += urge_chances[bladder.urge + 1]
-	if(squirter.is_bladder_pressed())
-		. += SQUIRT_PRESS_CHANCE
+	if(squirter.watersports_allowed())
+		var/datum/component/bladder/bladder = squirter.get_bladder()
+		if(bladder)
+			. += urge_chances[bladder.urge + 1]
+		if(squirter.is_bladder_pressed())
+			. += SQUIRT_PRESS_CHANCE
 	return min(., SQUIRT_MAX_CHANCE)
 
 /mob/living/proc/is_bladder_pressed()
@@ -34,22 +67,24 @@
 	return FALSE
 
 /mob/living/carbon/human/proc/can_squirt(mob/living/partner)
-	if(!watersports_allowed() || is_bladder_at_rest() || climaxes_dry())
+	if(!squirting_allowed() || is_bladder_at_rest() || climaxes_dry())
 		return FALSE
-	if((partner?.client || partner?.mind) && !partner.watersports_allowed())
+	if((partner?.client || partner?.mind) && !partner.squirting_allowed())
 		return FALSE
 	return !!get_real_organ(src, ORGAN_SLOT_VAGINA)
 
 /mob/living/carbon/human/proc/squirt(mob/living/partner, datum/sex_action/action)
-	var/datum/component/bladder/bladder = get_bladder()
+	var/with_piss = squirt_carries_piss(partner)
+	var/datum/component/bladder/bladder = with_piss ? get_bladder() : null
 	var/urge_before = bladder?.urge
-	var/datum/reagents/gush = gather_squirt(bladder)
+	var/datum/reagents/gush = gather_squirt(bladder, with_piss)
 	if(gush.total_volume < SQUIRT_MIN_UNITS)
 		qdel(gush)
 		return FALSE
 	var/atom/catcher = get_squirt_catcher(partner, action)
 	var/zone = catcher ? null : get_squirt_zone(partner, action)
-	watersports_message(span_love(squirt_room_text(src, partner, zone, catcher)), span_love(squirt_own_text(src)))
+	var/list/needed_prefs = with_piss ? list(/datum/erp_preference/boolean/squirting, /datum/erp_preference/boolean/watersports) : list(/datum/erp_preference/boolean/squirting)
+	watersports_message(span_love(squirt_room_text(src, partner, zone, catcher)), span_love(squirt_own_text(src)), pref_types = needed_prefs)
 	if(bladder && bladder.urge < urge_before)
 		to_chat(src, span_notice(squirt_eased_text(src)))
 	if(zone)
@@ -63,14 +98,14 @@
 	qdel(gush)
 	return TRUE
 
-/mob/living/carbon/human/proc/gather_squirt(datum/component/bladder/bladder)
+/mob/living/carbon/human/proc/gather_squirt(datum/component/bladder/bladder, with_piss)
 	RETURN_TYPE(/datum/reagents)
 	var/datum/reagents/gush = new(SQUIRT_MAX_UNITS, NO_REACT)
 	var/obj/item/organ/genitals/filling_organ/vagina/vagina = get_real_organ(src, ORGAN_SLOT_VAGINA)
 	vagina?.squirt_into(gush)
 	if(bladder)
 		bladder.release_into(gush, min(bladder.get_volume() * SQUIRT_BLADDER_SHARE, SQUIRT_BLADDER_MAX_UNITS))
-	if(HAS_TRAIT(src, TRAIT_HOLY_URINE))
+	if(with_piss && HAS_TRAIT(src, TRAIT_HOLY_URINE))
 		hallow_fluid(gush)
 	return gush
 
@@ -125,7 +160,7 @@
 		return
 	if(!below.drains_relief())
 		leave_fluid_scent(below, src, get_fluid_scent_kind(gush.get_master_reagent()))
-	spill_relief(below, gush, left, TRUE)
+	spill_relief(below, gush, left)
 
 /datum/sex_action/proc/uses_vagina_of(mob/living/holder)
 	if(!holder)

@@ -1,5 +1,5 @@
 /proc/squirt_room_text(mob/living/carbon/human/squirter, mob/living/partner, zone, atom/catcher)
-	var/bursts = HAS_TRAIT(squirter, TRAIT_HOLY_URINE) ? "hot, golden bursts" : "hard, hot bursts"
+	var/bursts = squirter.squirts_holy(partner) ? "hot, golden bursts" : "hard, hot bursts"
 	if(catcher)
 		return "[squirter] squirts in [bursts] into \the [catcher]!"
 	switch(zone)

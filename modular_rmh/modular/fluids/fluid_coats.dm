@@ -43,6 +43,11 @@
 		return "nectar"
 	return LOWER_TEXT(main?.name)
 
+/datum/fluid_coat/proc/is_urine()
+	if(is_wet())
+		return istype(fluids.get_master_reagent(), /datum/reagent/consumable/urine)
+	return !!findtext(dried_kind, "urine")
+
 /datum/fluid_coat/proc/get_level()
 	if(!is_wet())
 		return dried_level
@@ -201,8 +206,11 @@
 	var/mob/living/carbon/human/owner = parent
 	var/list/visible = list()
 	for(var/zone in coats)
+		var/datum/fluid_coat/zone_coat = coats[zone]
+		if(zone_coat.is_urine() && !user?.sees_watersports_text())
+			continue
 		if(isobserver(user) || !owner.get_coat_zone_cover(zone))
-			visible += coats[zone]
+			visible += zone_coat
 	if(!length(visible))
 		return
 	var/mob/living/viewer = user

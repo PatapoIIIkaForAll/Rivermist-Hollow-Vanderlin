@@ -6,7 +6,7 @@
 
 /// Bladder units added per point of hydration a drink gives.
 /datum/config_entry/number/bladder_fill_rate
-	config_entry_value = 0.03
+	config_entry_value = 0.01
 	integer = FALSE
 	min_val = 0
 	max_val = 1

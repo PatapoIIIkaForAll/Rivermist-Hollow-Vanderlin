@@ -7,14 +7,14 @@
 
 /datum/unit_test/watersports_bladder_fills_slowly/Run()
 	var/old_rate = CONFIG_GET(number/bladder_fill_rate)
-	CONFIG_SET(number/bladder_fill_rate, 0.03)
+	CONFIG_SET(number/bladder_fill_rate, 0.01)
 	var/mob/living/carbon/human/bladder_probe/drinker = allocate(/mob/living/carbon/human/bladder_probe)
 	var/datum/component/bladder/bladder = drinker.AddComponent(/datum/component/bladder)
 
 	drinker.set_hydration(HYDRATION_LEVEL_THIRSTY)
-	drinker.adjust_hydration(300)
+	drinker.adjust_hydration(900)
 	TEST_ASSERT_EQUAL(bladder.get_volume(), 0, "Drinking filled the bladder at once")
-	TEST_ASSERT_EQUAL(round(bladder.pending, 0.01), 9, "300 hydration at a rate of 0.03 should wait as 9 units")
+	TEST_ASSERT_EQUAL(round(bladder.pending, 0.01), 9, "900 hydration at a rate of 0.01 should wait as 9 units")
 	TEST_ASSERT_NOTNULL(bladder.flow_timer, "Nothing is moving the drink into the bladder")
 
 	deltimer(bladder.flow_timer)
@@ -27,7 +27,8 @@
 	bladder.pending = 0
 	drinker.set_hydration(HYDRATION_LEVEL_FULL - 100)
 	drinker.adjust_hydration(1000)
-	TEST_ASSERT_EQUAL(round(bladder.pending, 0.01), 3, "Hydration past full should not fill the bladder")
+	TEST_ASSERT_EQUAL(round(bladder.pending, 0.01), 1, "Hydration past full should not fill the bladder")
+	TEST_ASSERT_EQUAL(bladder.get_urge_for_volume(15), BLADDER_URGE_NEED, "Fifteen units should be where the urge starts")
 
 	CONFIG_SET(number/bladder_fill_rate, old_rate)
 
