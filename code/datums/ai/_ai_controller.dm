@@ -352,7 +352,8 @@ have ways of interacting with a specific atom and control it. They posses a blac
 	if(attacker == pawn || QDELETED(attacker))
 		return
 	set_blackboard_key(BB_LAST_ATTACKED_AT, world.time)
-	if(isliving(attacker) && isliving(pawn))
+	// A pacifist's blow never lands, so the swing alone earns no grudge.
+	if(isliving(attacker) && isliving(pawn) && !HAS_TRAIT(attacker, TRAIT_PACIFISM))
 		record_mob_grudge(pawn, attacker)
 	enter_alert_mode(AI_ALERT_ON_ATTACK_TIME)
 	if(ai_status == AI_STATUS_IDLE)

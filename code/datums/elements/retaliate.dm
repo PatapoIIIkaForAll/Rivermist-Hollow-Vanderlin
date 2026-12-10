@@ -75,6 +75,8 @@
 		return
 	if(victim.ai_targeting_ally_check(src))
 		return
+	if(rescind_surrender())
+		to_chat(src, span_warning("I break my yield."))
 	record_mob_grudge(victim, src)
 
 /// One chat line, at most once a minute, when src falls while a mob is after them.
