@@ -38,24 +38,22 @@
 	return GLOB.always_state
 
 /datum/calendar_ui/ui_static_data(mob/user)
-	// Names are placed by weekday so an admin date offset does not shift the header.
-	var/list/weekday_names = new /list(CALENDAR_DAYS_IN_WEEK)
-	for(var/day in 1 to CALENDAR_DAYS_IN_WEEK)
-		weekday_names[get_ic_day_of_week(day)] = get_ic_day_of_week_name(day)
-
 	var/list/months = list()
 	for(var/month in 1 to CALENDAR_MONTHS_PER_YEAR)
 		months += list(list(
 			"number" = month,
 			"name" = get_month_number_to_text(month),
+			"common_name" = get_month_common_name(month),
+			"festival" = get_festival_day_name(month),
 			"season" = get_season_from_month(month),
 			"phase" = get_season_phase_from_month(month),
 		))
 
 	return list(
-		"weekday_names" = weekday_names,
 		"days_in_month" = CALENDAR_DAYS_IN_MONTH,
-		"days_in_week" = CALENDAR_DAYS_IN_WEEK,
+		"days_in_tenday" = CALENDAR_DAYS_IN_TENDAY,
+		"festival_day" = CALENDAR_FESTIVAL_DAY,
+		"year_name" = CALENDAR_YEAR_NAME,
 		"months" = months,
 		"era" = CALENDAR_ERA_SUFFIX,
 	)
@@ -73,7 +71,7 @@
 		"today_day" = today_day,
 		"today_month" = parts[2],
 		"today_year" = parts[3],
-		"today_week" = CEILING(today_day / CALENDAR_DAYS_IN_WEEK, 1),
+		"today_tenday" = get_tenday_of_month(today_day),
 		"view_month" = view_month,
 		"view_year" = view_year,
 		"events" = events,

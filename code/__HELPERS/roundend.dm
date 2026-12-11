@@ -224,7 +224,7 @@
 	if(end_reason)
 		to_chat(world, "<span class='big bold'>[end_reason].</span>")
 	else
-		to_chat(world, "<span class='big bold'>The town has managed to survive another week.</span>")
+		to_chat(world, "<span class='big bold'>The town has managed to survive another tenday.</span>") //RMH EDITED
 
 /datum/controller/subsystem/ticker/proc/gamemode_report()
 	//TODO: This is a copypaste of antag_report(), this should be deleted

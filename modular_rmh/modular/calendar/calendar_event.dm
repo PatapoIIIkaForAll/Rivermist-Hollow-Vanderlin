@@ -1,7 +1,7 @@
-/// A festival that recurs on the same days of the same month every year.
+/// A festival that recurs on the same days of the same month every year. A festival day between months is day 31 of the month before it.
 /datum/calendar_event
 	var/id
-	var/calendar_system = "rivermist"
+	var/calendar_system = "harptos"
 	var/recur_month
 	var/recur_day
 	var/duration_days = 1
@@ -34,17 +34,17 @@
 		color_tag = entry["color_tag"]
 	return is_valid()
 
-/// The festival needs an id and a title, and all its days must fall inside its month.
+/// The festival needs an id and a title, and all its days must fall inside its month or on the festival day after it.
 /datum/calendar_event/proc/is_valid()
 	if(!istext(id) || !length(id) || !istext(title) || !length(title))
 		return FALSE
 	if(!isnum(recur_month) || recur_month != round(recur_month) || recur_month < 1 || recur_month > CALENDAR_MONTHS_PER_YEAR)
 		return FALSE
-	if(!isnum(recur_day) || recur_day != round(recur_day) || recur_day < 1 || recur_day > CALENDAR_DAYS_IN_MONTH)
+	if(!isnum(recur_day) || recur_day != round(recur_day) || recur_day < 1 || recur_day > get_days_in_month(recur_month))
 		return FALSE
 	if(!isnum(duration_days) || duration_days != round(duration_days) || duration_days < 1)
 		return FALSE
-	if(recur_day + duration_days - 1 > CALENDAR_DAYS_IN_MONTH)
+	if(recur_day + duration_days - 1 > get_days_in_month(recur_month))
 		return FALSE
 	return TRUE
 

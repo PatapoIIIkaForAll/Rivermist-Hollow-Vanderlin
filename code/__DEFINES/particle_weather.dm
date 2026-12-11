@@ -36,11 +36,11 @@
 #define MAX_LAYER_SNOW_LEVELS 3
 //RMH EDITED START
 /// Snow piles in the world at which no new pile is placed; existing piles may still deepen.
-#define MAX_SNOW_PILES 20000
+#define MAX_SNOW_PILES 60000
 /// Turfs a running weather special effect tries each subsystem fire.
 #define SNOW_PLACE_ATTEMPTS_PER_FIRE 300
 /// Snow piles one subsystem fire may create; the last drift of a fire may run past it.
-#define SNOW_PILES_PER_FIRE 40
+#define SNOW_PILES_PER_FIRE 120
 /// Percent chance that a weather hit on a snow pile adds a layer.
 #define SNOW_DEEPEN_CHANCE 25
 /// Crossings after which a snow pile stops slowing movement, until it gains a layer.

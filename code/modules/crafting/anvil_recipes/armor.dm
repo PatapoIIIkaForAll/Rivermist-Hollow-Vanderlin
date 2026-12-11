@@ -551,7 +551,7 @@
 
 /datum/anvil_recipe/armor/steel/templar/helmet_noc
 	name = "Mystra Helmet (+Silver Bar)"
-	recipe_name = "a noc helmet"
+	recipe_name = "a mystra helmet" //RMH EDITED
 	created_item = /obj/item/clothing/head/helmet/heavy/necked/noc
 	additional_items = list(/obj/item/ingot/silver)
 
@@ -1333,7 +1333,7 @@
 	craftdiff = 3
 
 /datum/anvil_recipe/armor/nochelm
-	name = "noc helmet"
+	name = "mystra helmet" //RMH EDITED
 	req_bar = /obj/item/ingot/steel
 	created_item = /obj/item/clothing/head/helmet/heavy/nochelm
 	craftdiff = 3

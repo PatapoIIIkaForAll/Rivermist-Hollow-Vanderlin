@@ -452,23 +452,7 @@
 /obj/structure/fluff/clock/examine(mob/user)
 	. = ..()
 	if(!obj_broken)
-		var/day = "... actually, WHAT dae is it?"
-		switch(GLOB.dayspassed)
-			if(1)
-				day = "Moon's dae"
-			if(2)
-				day = "Tiw's dae"
-			if(3)
-				day = "Wedding's dae"
-			if(4)
-				day = "Thule's dae"
-			if(5)
-				day = "Freyja's dae"
-			if(6)
-				day = "Saturn's dae"
-			if(7)
-				day = "Sun's dae"
-		. += "Oh no, it's [station_time_timestamp("hh:mm")] on a [day]."
+		. += "Oh no, it's [station_time_timestamp("hh:mm")] on [get_current_tenday_day_name()]." //RMH EDITED
 		. += "And the date dial says [get_ic_date_short_as_string()]. Where does the time go?" //RMH EDITED
 		// . += span_info("(Round Time: [gameTimestamp("hh:mm:ss", REALTIMEOFDAY - SSticker.round_start_irl)].)")
 
@@ -527,23 +511,7 @@
 /obj/structure/fluff/wallclock/examine(mob/user)
 	. = ..()
 	if(!obj_broken)
-		var/day = "... actually, WHAT dae is it?"
-		switch(GLOB.dayspassed)
-			if(1)
-				day = "Moon's dae"
-			if(2)
-				day = "Tiw's dae"
-			if(3)
-				day = "Wedding's dae"
-			if(4)
-				day = "Thule's dae"
-			if(5)
-				day = "Freyja's dae"
-			if(6)
-				day = "Saturn's dae"
-			if(7)
-				day = "Sun's dae"
-		. += "Oh no, it's [station_time_timestamp("hh:mm")] on a [day]."
+		. += "Oh no, it's [station_time_timestamp("hh:mm")] on [get_current_tenday_day_name()]." //RMH EDITED
 		. += "And the date dial says [get_ic_date_short_as_string()]. Where does the time go?" //RMH EDITED
 		// . += span_info("(Round Time: [gameTimestamp("hh:mm:ss", REALTIMEOFDAY - SSticker.round_start_irl)].)")
 
@@ -757,8 +725,8 @@
 	SET_BASE_PIXEL(-16, 0)
 
 /obj/structure/fluff/statue/noc
-	name = "statue of Noc"
-	desc = "Noc, the Moon Prince, reigns over magic. Scholars bow to their command of the weave."
+	name = "statue of Mystra" //RMH EDITED
+	desc = "Mystra, the Lady of Mysteries, reigns over magic. Scholars bow to her command of the Weave." //RMH EDITED
 	icon = 'icons/roguetown/misc/tallandwide.dmi'
 	icon_state = "noc"
 	max_integrity = 100 // You wanted descructible statues, you'll get them.
@@ -768,8 +736,8 @@
 	SET_BASE_PIXEL(-16, 0)
 
 /obj/structure/fluff/statue/noc/tall
-	name = "standing statue of Noc"
-	desc = "Noc, the Moon Prince, reigns over magic. Scholars bow to their command of the weave."
+	name = "standing statue of Mystra" //RMH EDITED
+	desc = "Mystra, the Lady of Mysteries, reigns over magic. Scholars bow to her command of the Weave." //RMH EDITED
 	icon = 'icons/roguetown/misc/64x128.dmi'
 	icon_state = "noc"
 	max_integrity = 100 // You wanted descructible statues, you'll get them.
@@ -969,13 +937,13 @@
 	var/random_message = rand(1,5)
 	switch(random_message)
 		if(1)
-			to_chat(H,  span_notice("You can see Noc rotating."))
+			to_chat(H,  span_notice("You can see Selune rotating.")) //RMH EDITED
 			if(do_after(H, 1 SECONDS, target = src))
-				to_chat(H, span_good("Noc's glow seems to help clear your thoughts."))
+				to_chat(H, span_good("Selune's glow seems to help clear your thoughts.")) //RMH EDITED
 				H.apply_status_effect(/datum/status_effect/buff/nocblessing)
 				H.playsound_local(H, 'sound/misc/notice (2).ogg', 100, FALSE)
 		if(2)
-			to_chat(H, span_warning("Looking at Astrata blinds you"))
+			to_chat(H, span_warning("Looking at Lathander's sun blinds you")) //RMH EDITED
 			if(do_after(H, 1 SECONDS, src)) // QUICK LOOK AWAY !!
 				var/obj/item/bodypart/affecting = H.get_bodypart("head")
 				to_chat(H, span_userdanger("The blinding light causes you intense pain!"))

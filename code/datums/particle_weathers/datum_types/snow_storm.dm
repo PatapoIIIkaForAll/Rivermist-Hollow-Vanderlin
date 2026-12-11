@@ -133,8 +133,6 @@
 	var/turf/snowed_turf
 	var/list/snows_connections = list(list("0", "0", "0", "0"), list("0", "0", "0", "0"), list("0", "0", "0", "0"))
 	var/list/diged = list("2" = 0, "1" = 0, "8" = 0, "4" = 0)
-	/// Arguments the mob_overlay_effect element was last added with. The element is told apart by them, so it comes off with the same ones. //RMH EDITED
-	var/list/overlay_effect_args
 
 /obj/structure/snow/Initialize(mapload, bleed_layers)
 	. = ..()
@@ -159,15 +157,7 @@
 		update_appearance(UPDATE_OVERLAYS)
 	//RMH EDITED END
 
-	update_visuals_effects(first = TRUE)
-
 /obj/structure/snow/Destroy(force)
-	update_visuals_effects(src, FALSE)
-
-	for(var/atom/movable/movable in get_turf(src))
-		if(movable.get_filter("mob_moving_effect_mask"))
-			animate(movable.get_filter("mob_moving_effect_mask"), y = -32, time = 0)
-
 	STOP_PROCESSING(SSslowobj, src)
 	SSParticleWeather.snow_pile_count-- //RMH EDITED
 	var/turf/old_turf = get_turf(src) //RMH EDITED - the parent moves us to nullspace
@@ -203,69 +193,7 @@
 	//RMH EDITED END
 	return 1.5 * bleed_layer
 
-/obj/structure/snow/proc/update_visuals_effects(datum/source, replace = TRUE, first = FALSE)
-	SIGNAL_HANDLER
-
-	var/list/contained_mobs = list()
-	var/turf/turf = get_turf(src)
-	for(var/mob/living/contained_mob in contents)
-		contained_mobs += contained_mob
-		SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_mob)
-
-	for(var/obj/structure/contained_structure in contents)
-		if(istype(contained_structure, /obj/structure/snow) || istype(contained_structure, /obj/structure/flora/grass/bush/wall))
-			continue
-		contained_mobs += contained_structure
-		SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_structure)
-
-	for(var/obj/item/contained_item in contents)
-		contained_mobs += contained_item
-		SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_item)
-
-	for(var/obj/machinery/contained_machinery in contents)
-		contained_mobs += contained_machinery
-		SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_machinery)
-
-
-	if(first)
-		for(var/mob/living/contained_mob in turf.contents)
-			contained_mobs += contained_mob
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_mob)
-
-		for(var/obj/structure/contained_structure in turf.contents)
-			if(istype(contained_structure, /obj/structure/snow) || istype(contained_structure, /obj/structure/flora/grass/bush/wall))
-				continue
-			contained_mobs += contained_structure
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_structure)
-
-		for(var/obj/item/contained_item in turf.contents)
-			contained_mobs += contained_item
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_item)
-
-		for(var/obj/machinery/contained_machinery in turf.contents)
-			contained_mobs += contained_machinery
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_REMOVE, contained_machinery)
-
-	//RMH EDITED START
-	if(overlay_effect_args)
-		_RemoveElement(list(/datum/element/mob_overlay_effect) + overlay_effect_args)
-		overlay_effect_args = null
-	if(replace)
-		overlay_effect_args = list(bleed_layer * 2.4, -6 + (bleed_layer * 3.5), 100)
-		_AddElement(list(/datum/element/mob_overlay_effect) + overlay_effect_args)
-	//RMH EDITED END
-		for(var/mob/living/contained_mob as anything in contained_mobs)
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_UPDATE, contained_mob)
-		for(var/obj/structure/contained_structure in contained_mobs)
-			contained_mobs += contained_structure
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_UPDATE, contained_structure)
-		for(var/obj/item/contained_item in contained_mobs)
-			contained_mobs += contained_item
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_UPDATE, contained_item)
-
-		for(var/obj/machinery/contained_machinery in contained_mobs)
-			contained_mobs += contained_machinery
-			SEND_SIGNAL(src, COMSIG_MOB_OVERLAY_FORCE_UPDATE, contained_machinery)
+//RMH EDITED - update_visuals_effects() is gone: deep snow no longer hides the legs of whoever stands in it.
 
 /obj/structure/snow/proc/update_corners(propagate = FALSE, obj/structure/ignored)
 	var/list/snow_dirs = list(list(), list(), list())
@@ -369,7 +297,6 @@
 	update_corners(TRUE)
 	update_appearance(UPDATE_OVERLAYS)
 
-	update_visuals_effects()
 
 /obj/structure/snow/ex_act(severity)
 	damage_act(severity)

@@ -14,16 +14,15 @@ import {
   titleStyle,
 } from './Calendar/parchment';
 import { type CalendarData, eventsForDay } from './Calendar/shared';
-import { WeekdayHeader } from './Calendar/WeekdayHeader';
 
-const getWrapNotes = (era: string): string[] => [
-  'Huh. Could have sworn this was the same yil.',
-  'The pages turn, and the yil does not.',
-  'Surely the wheel must move, and yet the yil remains still.',
-  `In the yil 1493 ${era}. There is a Grand Duchy built on-`,
-  `In the yil 1493 ${era}. In the yil 1493 ${era}. In the yil 1493 ${era}.`,
-  'Ao? Where art thee, Ao? The yil remains the same, but the world is not as it was.',
-  "Haven't we been here before? So many familiar sights, familiar faces, heart broken and mended, men killed and resurrected. The yil is the same?",
+const getWrapNotes = (nextYear: number, era: string): string[] => [
+  'Huh. Could have sworn this was the same year.',
+  'The pages turn, and the year does not.',
+  'Surely the wheel must move, and yet the year remains still.',
+  `In the year ${nextYear} ${era}. There is a duchy built on-`,
+  `In the year ${nextYear} ${era}. In the year ${nextYear} ${era}. In the year ${nextYear} ${era}.`,
+  'Ao? Where art thou, Ao? The year remains the same, but the world is not as it was.',
+  "Haven't we been here before? So many familiar sights, familiar faces, hearts broken and mended, men killed and resurrected. The year is the same?",
   'What',
   'Time has folded back upon itself once more.',
 ];
@@ -43,27 +42,31 @@ export const Calendar = () => {
     today_day,
     today_month,
     today_year,
-    today_week,
+    today_tenday,
     view_month,
     view_year,
-    weekday_names,
     days_in_month,
-    days_in_week,
+    days_in_tenday,
+    festival_day,
+    year_name,
     months,
     events,
     wrap_count,
     era,
   } = data;
 
-  const wrapNotes = getWrapNotes(era);
+  const wrapNotes = getWrapNotes(today_year + 1, era);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const viewingToday = view_month === today_month && view_year === today_year;
   const currentMeta = months.find((m) => m.number === view_month);
   const monthName = currentMeta?.name ?? `Month ${view_month}`;
   const seasonLine = currentMeta
-    ? `${currentMeta.phase} ${currentMeta.season}`
+    ? `${currentMeta.common_name}, ${currentMeta.phase} ${currentMeta.season}`
     : '';
+  const festivalName = currentMeta?.festival ?? null;
+  const formatDay = (day: number): string =>
+    day >= festival_day && festivalName ? festivalName : `${day} ${monthName}`;
 
   const detailDay = selectedDay ?? (viewingToday ? today_day : null);
   const detailEvents =
@@ -83,12 +86,12 @@ export const Calendar = () => {
   };
 
   return (
-    <Window width={620} height={680} title="Calendar" theme="parchment">
+    <Window width={760} height={640} title="Calendar" theme="parchment">
       <Window.Content scrollable>
         <div style={pageStyle}>
-          <div style={titleStyle}>The Calendar of the Duchy</div>
+          <div style={titleStyle}>The Calendar of Harptos</div>
           <div style={subtitleStyle}>
-            Year {view_year} {era}
+            {view_year} {era}, {year_name}
           </div>
           <hr style={rulerStyle} />
 
@@ -107,21 +110,21 @@ export const Calendar = () => {
             </div>
           )}
 
-          <WeekdayHeader names={weekday_names} />
-
           <MonthGrid
             events={events}
             daysInMonth={days_in_month}
-            daysInWeek={days_in_week}
+            daysInTenday={days_in_tenday}
+            festivalDay={festival_day}
+            festivalName={festivalName}
             selectedDay={selectedDay}
             todayDay={today_day}
-            todayWeek={today_week}
+            todayTenday={today_tenday}
             viewingToday={viewingToday}
             onSelectDay={setSelectedDay}
           />
 
           <DayDetail
-            monthName={monthName}
+            formatDay={formatDay}
             year={view_year}
             era={era}
             selectedDay={detailDay}

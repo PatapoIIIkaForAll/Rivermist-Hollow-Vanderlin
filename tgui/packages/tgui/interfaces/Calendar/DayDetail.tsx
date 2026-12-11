@@ -39,7 +39,8 @@ const eventRowStyle: CSSProperties = {
 };
 
 type DayDetailProps = {
-  monthName: string;
+  /** A day of the shown month as it is said: "11 Nightal", or the festival day's name. */
+  formatDay: (day: number) => string;
   year: number;
   era: string;
   selectedDay: number | null;
@@ -47,7 +48,7 @@ type DayDetailProps = {
 };
 
 export const DayDetail = (props: DayDetailProps) => {
-  const { monthName, year, era, selectedDay, events } = props;
+  const { formatDay, year, era, selectedDay, events } = props;
   return (
     <div style={detailPanelStyle}>
       {selectedDay === null ? (
@@ -55,7 +56,7 @@ export const DayDetail = (props: DayDetailProps) => {
       ) : (
         <>
           <div style={dashedHeaderStyle}>
-            {monthName} {selectedDay}, {year} {era}
+            {formatDay(selectedDay)}, {year} {era}
           </div>
           {events.length === 0 ? (
             <div style={emptyHintStyle}>No events on this date.</div>
@@ -71,9 +72,9 @@ export const DayDetail = (props: DayDetailProps) => {
                   ))}
                 {e.duration_days > 1 && (
                   <div style={eventSpanStyle}>
-                    {monthName} {e.day}
+                    {formatDay(e.day)}
                     {' - '}
-                    {monthName} {e.day + e.duration_days - 1}
+                    {formatDay(e.day + e.duration_days - 1)}
                   </div>
                 )}
               </div>

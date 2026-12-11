@@ -25,8 +25,10 @@
 GLOBAL_VAR_INIT(tod, FALSE)
 GLOBAL_VAR_INIT(forecast, FALSE)
 GLOBAL_VAR_INIT(todoverride, FALSE)
-/// The current day of the week, range from 1-7 (Moon's Dae - Sun's Dae)
+//RMH EDITED START
+/// Dawns counted this session, 1 to 10. Starts over after the tenth.
 GLOBAL_VAR_INIT(dayspassed, FALSE)
+//RMH EDITED END
 /// Monotonically increasing in-game day number used for payroll idempotency.
 GLOBAL_VAR_INIT(payroll_day_number, 0)
 
@@ -56,7 +58,7 @@ GLOBAL_VAR_INIT(payroll_day_number, 0)
 		// Daily events execute exactly once, on dawn.
 		if(GLOB.tod == "dawn")
 			GLOB.dayspassed++
-			if(GLOB.dayspassed == 8)
+			if(GLOB.dayspassed > CALENDAR_DAYS_IN_TENDAY) //RMH EDITED
 				GLOB.dayspassed = 1
 			SStreasury.distribute_estate_incomes()
 			GLOB.payroll_day_number++
@@ -84,19 +86,27 @@ GLOBAL_VAR_INIT(payroll_day_number, 0)
 		var/text_to_show
 		switch(GLOB.dayspassed)
 			if(1)
-				text_to_show = "DAWN OF THE FIRST DAE\nMOON'S DAE"
+				text_to_show = "DAWN OF THE FIRST DAY" //RMH EDITED
 			if(2)
-				text_to_show = "DAWN OF THE SECOND DAE\nTIW'S DAE"
+				text_to_show = "DAWN OF THE SECOND DAY" //RMH EDITED
 			if(3)
-				text_to_show = "DAWN OF THE THIRD DAE\nWEDDING'S DAE"
+				text_to_show = "DAWN OF THE THIRD DAY" //RMH EDITED
 			if(4)
-				text_to_show = "DAWN OF THE FOURTH DAE\nTHULE'S DAE"
+				text_to_show = "DAWN OF THE FOURTH DAY" //RMH EDITED
 			if(5)
-				text_to_show = "DAWN OF THE FIFTH DAE\nFREYJA'S DAE"
+				text_to_show = "DAWN OF THE FIFTH DAY" //RMH EDITED
 			if(6)
-				text_to_show = "DAWN OF THE SIXTH DAE\nSATURN'S DAE"
+				text_to_show = "DAWN OF THE SIXTH DAY" //RMH EDITED
 			if(7)
-				text_to_show = "DAWN OF THE SEVENTH DAE\nSUN'S DAE"
+				text_to_show = "DAWN OF THE SEVENTH DAY" //RMH EDITED
+			//RMH EDITED START
+			if(8)
+				text_to_show = "DAWN OF THE EIGHTH DAY"
+			if(9)
+				text_to_show = "DAWN OF THE NINTH DAY"
+			if(10)
+				text_to_show = "DAWN OF THE TENTH DAY"
+			//RMH EDITED END
 		//RMH EDITED START
 		if(text_to_show)
 			text_to_show += "\n[uppertext(get_ic_date_short_as_string())]"

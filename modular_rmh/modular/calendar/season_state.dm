@@ -21,17 +21,14 @@
 /proc/get_real_day()
 	return text2num(time2text(world.timeofday, "DD"))
 
-/// Maps a real-world month to the calendar month of the same season and phase: March is month 1.
-/proc/real_month_to_calendar_month(real_month)
-	return MODULUS(real_month - 3, CALENDAR_MONTHS_PER_YEAR) + 1
-
 /proc/get_current_season()
 	var/mode = get_season_mode()
 	switch(mode)
 		if(SEASON_MODE_ROLLING)
 			return get_season_from_month(get_current_month())
 		if(SEASON_MODE_REAL)
-			return get_season_from_month(real_month_to_calendar_month(get_real_month()))
+			// The months of Harptos lie where the real ones do: Hammer is January.
+			return get_season_from_month(get_real_month())
 	return mode
 
 /proc/get_current_season_phase()
@@ -39,5 +36,5 @@
 		if(SEASON_MODE_ROLLING)
 			return get_season_phase_from_month(get_current_month())
 		if(SEASON_MODE_REAL)
-			return get_season_phase_from_month(real_month_to_calendar_month(get_real_month()))
+			return get_season_phase_from_month(get_real_month())
 	return SEASON_PHASE_MID

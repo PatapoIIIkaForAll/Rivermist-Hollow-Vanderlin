@@ -1,6 +1,9 @@
 export type MonthMeta = {
   number: number;
   name: string;
+  common_name: string;
+  /** Name of the festival day that follows the month, if one does. */
+  festival: string | null;
   season: string;
   phase: string;
 };
@@ -20,12 +23,14 @@ export type CalendarData = {
   today_day: number;
   today_month: number;
   today_year: number;
-  today_week: number;
+  today_tenday: number;
   view_month: number;
   view_year: number;
-  weekday_names: string[];
   days_in_month: number;
-  days_in_week: number;
+  days_in_tenday: number;
+  /** Day number a festival day carries: one past the last day of its month. */
+  festival_day: number;
+  year_name: string;
   months: MonthMeta[];
   events: CalendarEvent[];
   wrap_count: number;
@@ -81,18 +86,18 @@ export const assignBarSlots = (events: CalendarEvent[]): BarSlotMap => {
   return slotByEventId;
 };
 
-export const buildWeekRows = (
+export const buildTendayRows = (
   daysInMonth: number,
-  daysInWeek: number,
+  daysInTenday: number,
 ): number[][] => {
-  const weeks: number[][] = [];
-  const total = Math.ceil(daysInMonth / daysInWeek);
-  for (let w = 0; w < total; w++) {
+  const tendays: number[][] = [];
+  const total = Math.ceil(daysInMonth / daysInTenday);
+  for (let t = 0; t < total; t++) {
     const row: number[] = [];
-    for (let d = 1; d <= daysInWeek; d++) {
-      row.push(w * daysInWeek + d);
+    for (let d = 1; d <= daysInTenday; d++) {
+      row.push(t * daysInTenday + d);
     }
-    weeks.push(row);
+    tendays.push(row);
   }
-  return weeks;
+  return tendays;
 };

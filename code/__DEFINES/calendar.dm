@@ -1,11 +1,15 @@
-// Calendar: 12 months of 28 days, 4 weeks of 7 days each. One session advances the date by one week.
-#define CALENDAR_EPOCH_YEAR 1492
+// The Calendar of Harptos: 12 months of 30 days in three tendays each, and 5 festival days between months.
+// One session advances the date by one tenday. See modular_rmh/modular/calendar/calendar_date.dm.
+#define CALENDAR_EPOCH_YEAR 1502
+/// The name the Roll of Years gives CALENDAR_EPOCH_YEAR. Change both together.
+#define CALENDAR_YEAR_NAME "Year of the Pox Plague"
 #define CALENDAR_ERA_SUFFIX "DR"
 #define CALENDAR_MONTHS_PER_YEAR 12
-#define CALENDAR_DAYS_IN_MONTH 28
-#define CALENDAR_DAYS_IN_WEEK 7
-#define CALENDAR_DAYS_IN_YEAR (CALENDAR_MONTHS_PER_YEAR * CALENDAR_DAYS_IN_MONTH)
-#define CALENDAR_WEEKS_IN_YEAR (CALENDAR_DAYS_IN_YEAR / CALENDAR_DAYS_IN_WEEK)
+#define CALENDAR_DAYS_IN_MONTH 30
+#define CALENDAR_DAYS_IN_TENDAY 10
+/// Day of the month a festival day is kept as: it follows day 30 of the month before it.
+#define CALENDAR_FESTIVAL_DAY 31
+#define CALENDAR_DAYS_IN_YEAR 365
 #define CALENDAR_MONTHS_PER_SEASON 3
 
 // Calendar season names, as returned by get_season_from_month()/get_current_season().

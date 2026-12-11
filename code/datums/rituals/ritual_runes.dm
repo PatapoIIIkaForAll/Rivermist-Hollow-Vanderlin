@@ -835,8 +835,8 @@ GLOBAL_LIST(teleport_runes)
 	can_be_scribed = TRUE
 
 /obj/effect/decal/cleanable/roguerune/arcyne/summoning/max	//224x224 rune t3(7x7 tile)
-	name = "noc's eye warded sealate confinement matrix"
-	desc = "A thoroughly-warded confinement matrix improved with a Noc's eye sealing measure and the addition of a sealate matrix; used to hold the largest, most dangerous things summonable."
+	name = "mystra's eye warded sealate confinement matrix" //RMH EDITED
+	desc = "A thoroughly-warded confinement matrix improved with a Mystra's eye sealing measure and the addition of a sealate matrix; used to hold the largest, most dangerous things summonable." //RMH EDITED
 	icon = 'icons/effects/224x224.dmi'
 	icon_state = "huge_runeblued"
 	runesize = 3

@@ -8,6 +8,8 @@ type SlottedEvent = { event: CalendarEvent; slot: number };
 
 type DayCellProps = {
   day: number;
+  /** Shown in place of the day number, for a festival day. */
+  label?: string;
   isToday: boolean;
   isSelected: boolean;
   events: CalendarEvent[];
@@ -55,15 +57,23 @@ const overflowStyle: CSSProperties = {
 };
 
 export const DayCell = (props: DayCellProps) => {
-  const { day, isToday, isSelected, events, visible, overflow, onClick } =
-    props;
+  const {
+    day,
+    label,
+    isToday,
+    isSelected,
+    events,
+    visible,
+    overflow,
+    onClick,
+  } = props;
   return (
     <div
       style={cellStyle(isSelected, isToday)}
       onClick={onClick}
       title={events.map((e) => e.title).join(', ')}
     >
-      <div style={dayNumberStyle(isToday)}>{day}</div>
+      <div style={dayNumberStyle(isToday)}>{label ?? day}</div>
       <div style={barsContainerStyle}>
         {visible.map(({ event: e }) => (
           <EventBar
