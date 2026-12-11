@@ -1580,6 +1580,10 @@
 /obj/item/kitchen/fork/pewter,
 /turf/open/floor/dirt/snowy,
 /area/under/town/basement)
+"pc" = (
+/obj/structure/flora/grass,
+/turf/open/floor/dirt/road/snowy,
+/area/outdoors/rmh_bog/north)
 "pf" = (
 /obj/item/natural/wood/plank,
 /turf/open/floor/dirt/road/snowy,
@@ -1980,6 +1984,10 @@
 /mob/living/carbon/human/species/goblin/npc/cave,
 /turf/open/floor/naturalstone,
 /area/under/rmh_dungeon/goblindungeon)
+"ta" = (
+/obj/structure/fluff/traveltile/rmh_cc/gnollhub,
+/turf/open/floor/naturalstone,
+/area/outdoors/rmh_air)
 "td" = (
 /obj/structure/flora/tree/pine/dead{
 	icon_state = "dead2"
@@ -4599,6 +4607,10 @@
 /mob/living/carbon/human/species/goblin/npc/ambush/cave,
 /turf/open/floor/grass/cold/winter,
 /area/outdoors/rmh_darkforest/goblincampfire)
+"RS" = (
+/obj/machinery/light/fueled/firebowl/blackfire,
+/turf/open/floor/naturalstone,
+/area/outdoors/rmh_air)
 "Sa" = (
 /turf/open/floor/ruinedwood,
 /area/indoors/rmh_darkforestbog/bog/swampvillage)
@@ -80579,10 +80591,10 @@ QH
 QH
 QH
 Pf
-Pf
+PL
 Vb
 Pf
-Pf
+PL
 PL
 PL
 PL
@@ -80781,8 +80793,8 @@ QH
 QH
 QH
 QH
-Pf
-Vb
+PL
+pc
 Vb
 Pf
 Pf
@@ -80984,8 +80996,8 @@ QH
 QH
 QH
 QH
-Pf
-Pf
+PL
+PL
 Pf
 wM
 PL
@@ -81187,7 +81199,7 @@ QH
 QH
 QH
 QH
-Pf
+PL
 Vb
 Pf
 Pf
@@ -121382,9 +121394,9 @@ Pe
 Pe
 Pe
 Pe
-Pe
-Pe
-Pe
+iy
+iy
+fr
 Pe
 Pe
 Pe
@@ -121583,11 +121595,11 @@ OK
 Pe
 Pe
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+iy
+fr
+fr
+fr
 Pe
 Pe
 Pe
@@ -121783,13 +121795,13 @@ OK
 "}
 (177,1,3) = {"
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+iy
+iy
+fr
+fr
+fr
+iy
 Pe
 Pe
 Pe
@@ -121985,13 +121997,13 @@ OK
 "}
 (178,1,3) = {"
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+ta
+fr
+fr
+fr
+iy
+iy
 Pe
 Pe
 Pe
@@ -122187,12 +122199,12 @@ OK
 "}
 (179,1,3) = {"
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+ta
+fr
+fr
+fr
+iy
 Pe
 Pe
 Pe
@@ -122389,12 +122401,12 @@ OK
 "}
 (180,1,3) = {"
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+ta
+fr
+RS
+iy
+iy
 Pe
 Pe
 Pe
@@ -122591,11 +122603,11 @@ OK
 "}
 (181,1,3) = {"
 Pe
-Pe
-Pe
-Pe
-Pe
-Pe
+iy
+iy
+iy
+iy
+iy
 Pe
 Pe
 Pe
