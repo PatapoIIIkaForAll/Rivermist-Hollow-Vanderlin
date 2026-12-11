@@ -679,8 +679,6 @@
 		/datum/action/cooldown/spell/mimicry,
 		/datum/action/cooldown/spell/undirected/ooze_reshape,
 		/datum/action/cooldown/spell/undirected/shapeshift,
-		/datum/action/cooldown/spell/undirected/succubus_shed_disguise,
-		/datum/action/cooldown/spell/undirected/succubus_weave_disguise,
 		/datum/action/cooldown/spell/undirected/werewolf_form,
 	))
 	if(!is_type_in_typecache(spell, changing_spells))
