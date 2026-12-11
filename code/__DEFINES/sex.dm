@@ -6,6 +6,9 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define ERP_PREFERENCE_EDIT_GRACE_PERIOD (ERP_PREFERENCE_EDIT_GRACE_MINUTES MINUTES)
 #define KINK_NOTES_MAX_LENGTH 256
 
+/// Sex action sounds are multiplied by this while the actor sneaks.
+#define SEX_SNEAK_VOLUME_MULTIPLIER 0.3
+
 #define MAGE_HAND_ACTION_MESSAGE_START "start"
 #define MAGE_HAND_ACTION_MESSAGE_PERFORM "perform"
 #define MAGE_HAND_ACTION_MESSAGE_FINISH "finish"
@@ -18,6 +21,7 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define COMSIG_SEX_GET_AROUSAL "sex_get_arousal"                        // () - Get current arousal info
 #define COMSIG_SEX_GET_AROUSAL_FLOOR "sex_get_arousal_floor"            // (list/floor_data) - Raise floor_data["floor"]; cooling stops there
 #define COMSIG_SEX_CLIMAX "sex_climax"                                  // (sex_action, action_receiver, action_partner, action_performer) - Handle climax event
+#define COMSIG_SEX_ACTION_TICK "sex_action_tick"                        // (sex_action, action_user, action_target) - to both, once per performed beat
 #define COMSIG_SEX_RECEIVE_ACTION "sex_receive_action"                  // (sex_action, action_receiver, action_partner, arousal_amt, pain_amt, orgasm_prog_amt, giving, force, speed, resist, action_performer) - Receive action effects
 #define COMSIG_SEX_GENERIC_ACTION "sex_receive_gen_action"					// ... - for generic actions without the sex session panel
 #define COMSIG_SEX_ADJUST_EDGING "sex_adjust_edging"                 	// (amount) - Adjust edging level
@@ -30,6 +34,7 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define COMSIG_SEX_HOLE_AFTER_REMOVE "sex_hole_after_remove"						// fires when we remove an object from a *hole*
 #define COMSIG_SEX_ADJUST_ORGASM_PROG "sex_adjust_orgasm_prog"                  // (amount) - Adjust orgasm prog level
 #define COMSIG_SEX_SET_ORGASM_PROG "sex_set_orgasm_prog"                        // (amount) - Set orgasm prog to specific value
+#define COMSIG_SEX_ORGASM_PROG_CHANGED "sex_orgasm_prog_changed"				// (new_progress) - fires to the parent when orgasm progress changes
 #define COMSIG_SEX_EDGED_BY_OTHER_STATE "sex_set_edged_state"                        // (amount) - Set orgasm prog to specific value
 #define COMSIG_SET_ERECT_STATE "sex_set_erectness"						// when we set manual arousal
 #define COMSIG_SEX_ORGASM "sex_orgasm"									// manual orgasm
@@ -120,25 +125,64 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define SEX_SPEED_MID 2
 #define SEX_SPEED_HIGH 3
 #define SEX_SPEED_EXTREME 4
+/// Fifth and highest speed; the panel names it Furious, since level four is already Unrelenting.
+#define SEX_SPEED_UNRELENTING 5
 
-#define SEX_SPEEDS list(SEX_SPEED_LOW, SEX_SPEED_MID, SEX_SPEED_HIGH, SEX_SPEED_EXTREME)
+#define SEX_SPEEDS list(SEX_SPEED_LOW, SEX_SPEED_MID, SEX_SPEED_HIGH, SEX_SPEED_EXTREME, SEX_SPEED_UNRELENTING)
 
 #define SEX_SPEED_MIN 1
-#define SEX_SPEED_MAX 4
+#define SEX_SPEED_MAX 5
 
 #define SEX_FORCE_LOW 1
 #define SEX_FORCE_MID 2
 #define SEX_FORCE_HIGH 3
 #define SEX_FORCE_EXTREME 4
+/// Fifth and highest force, above Brutal; the panel names it Unrelenting.
+#define SEX_FORCE_UNRELENTING 5
 
-#define SEX_FORCES list(SEX_FORCE_LOW, SEX_FORCE_MID, SEX_FORCE_HIGH, SEX_FORCE_EXTREME)
+#define SEX_FORCES list(SEX_FORCE_LOW, SEX_FORCE_MID, SEX_FORCE_HIGH, SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 
 #define SEX_FORCE_MIN 1
-#define SEX_FORCE_MAX 4
+#define SEX_FORCE_MAX 5
 
 /// Per-cycle chance and damage for brutal force snagging the receiver's bare stockings.
 #define SEX_LEGWEAR_SNAG_CHANCE 15
 #define SEX_LEGWEAR_SNAG_DAMAGE 6
+/// The same at unrelenting force.
+#define SEX_LEGWEAR_SNAG_CHANCE_UNRELENTING 25
+#define SEX_LEGWEAR_SNAG_DAMAGE_UNRELENTING 9
+
+// Impact marks: spanks and lashes leave fading, examine-only marks on the struck spot.
+#define IMPACT_MARK_NONE 0
+#define IMPACT_MARK_FAINT 1
+#define IMPACT_MARK_RED 2
+#define IMPACT_MARK_BRUISED 3
+#define IMPACT_MARK_MAX IMPACT_MARK_BRUISED
+/// Strike score (force level + tool tier + Strength bonus) a mark level needs.
+#define IMPACT_MARK_SCORE_FAINT 2
+#define IMPACT_MARK_SCORE_RED 4
+#define IMPACT_MARK_SCORE_BRUISED 6
+/// Strength counts from this base, one score point per step above or below it.
+#define IMPACT_MARK_STRENGTH_BASE 10
+#define IMPACT_MARK_STRENGTH_STEP 5
+/// Tool tiers: a bare hand or soft flogger, a strap, paddle or crop, a whip or cane.
+#define IMPACT_TOOL_HAND 0
+#define IMPACT_TOOL_STRAP 1
+#define IMPACT_TOOL_WHIP 2
+/// How long each mark level shows before it fades one level.
+#define IMPACT_MARK_FADE_FAINT (10 MINUTES)
+#define IMPACT_MARK_FADE_RED (20 MINUTES)
+#define IMPACT_MARK_FADE_BRUISED (40 MINUTES)
+/// Least time between two sates from making or taking marks, by mark level; heavier marks sate sooner.
+#define IMPACT_MARK_SATE_COOLDOWN_FAINT (15 MINUTES)
+#define IMPACT_MARK_SATE_COOLDOWN_RED (10 MINUTES)
+#define IMPACT_MARK_SATE_COOLDOWN_BRUISED (5 MINUTES)
+/// Least time between two sates from examining marks.
+#define IMPACT_MARK_EXAMINE_SATE_COOLDOWN (5 MINUTES)
+// Indexes into one impact mark entry.
+#define IMPACT_MARK_LEVEL 1
+#define IMPACT_MARK_BY_TOOL 2
+#define IMPACT_MARK_TIME 3
 
 #define SEX_MANUAL_AROUSAL_DEFAULT 1
 #define SEX_MANUAL_AROUSAL_UNAROUSED 2
@@ -164,12 +208,14 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define SEX_FORCE_PAIN_MULT_MID 0.75
 #define SEX_FORCE_PAIN_MULT_HIGH 2.0
 #define SEX_FORCE_PAIN_MULT_EXTREME 4.0
+#define SEX_FORCE_PAIN_MULT_UNRELENTING 6.0
 
 /// Speed pain steps. Secondary to force; speed sharpens what force already causes.
 #define SEX_SPEED_PAIN_MULT_LOW 0.8
 #define SEX_SPEED_PAIN_MULT_MID 1.0
 #define SEX_SPEED_PAIN_MULT_HIGH 1.25
 #define SEX_SPEED_PAIN_MULT_EXTREME 1.5
+#define SEX_SPEED_PAIN_MULT_UNRELENTING 1.75
 
 /// How much the receiver's own arousal softens incoming pain, by arousal band.
 #define SEX_PAIN_READINESS_UNAROUSED 1.4
@@ -185,6 +231,25 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define PASSIVE_EJAC_THRESHOLD 108
 #define ACTIVE_EJAC_THRESHOLD 100
 #define MAX_ORGASM_PROG 120
+/// Arousal shown as a full bar and a full heart; display only, gameplay still runs to MAX_AROUSAL.
+#define AROUSAL_DISPLAY_MAX 120
+/// Fill steps of the interact heart above empty.
+#define AROUSAL_HEART_STEPS 10
+/// Fraction of the climax threshold where the near-climax edge appears.
+#define NEAR_CLIMAX_EDGE_START 0.7
+/// Edge strength at the moment it appears; it grows to full at the climax threshold.
+#define NEAR_CLIMAX_EDGE_START_STRENGTH 0.4
+/// Strength steps of the near-climax edge; it only re-animates when the step changes.
+#define NEAR_CLIMAX_EDGE_LEVELS 20
+#define NEAR_CLIMAX_EDGE_STEP_TIME (1 SECONDS)
+#define NEAR_CLIMAX_EDGE_FADE_OUT (5 SECONDS)
+#define LEWD_HAZE_FADE_TIME (3 SECONDS)
+/// Shortest gap between two sex panel refreshes pushed by arousal or orgasm changes.
+#define SEX_PANEL_REFRESH_COOLDOWN (0.5 SECONDS)
+#define FULLSCREEN_NEAR_CLIMAX "near_climax"
+#define FULLSCREEN_HAZE_CUMBRAINED "lewd_haze_cumbrained"
+#define FULLSCREEN_HAZE_APHRODISIAC "lewd_haze_aphrodisiac"
+#define FULLSCREEN_DEFEAT_HORNY "defeat_horny"
 #define SEX_MAX_CHARGE 400
 #define CHARGE_FOR_CLIMAX 100
 #define VISIBLE_AROUSAL_THRESHOLD 20
@@ -198,6 +263,7 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 /// Harder force earns faster feedback, so top settings read as continuous.
 #define PAIN_COOLDOWN_HIGH (4 SECONDS)
 #define PAIN_COOLDOWN_EXTREME (2.5 SECONDS)
+#define PAIN_COOLDOWN_UNRELENTING (1.5 SECONDS)
 
 #define LOW_ORGASM_THRESHOLD_GAIN 4
 #define MED_ORGASM_THRESHOLD_GAIN 6
@@ -358,7 +424,7 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define ORGASM_LOCATION_SELF "self"
 #define ORGASM_LOCATION_CONTAINER "container"
 
-/// Units of fluid a female climax adds into the vagina (instead of spawning a puddle); the organ's drip system leaks it out.
+/// Units of femcum a female climax makes; what the wetness cap cannot keep gushes out at once.
 #define FEMCUM_ORGASM_VOLUME 10
 
 // Fluid modifier sources. Sources are strings so they never hold a reference.
@@ -383,6 +449,8 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define PHEROMONE_AROUSAL_FLOOR 40
 /// Plain arousal wetness drips to the floor only from this arousal up.
 #define VAGINA_DRIP_AROUSAL 80
+/// Units per second of own femcum taken back while wetness sits above its arousal target.
+#define VAGINA_WETNESS_FADE_RATE 0.02
 
 // Body fluid reagent data keys: who made it, whether makers mixed, and a hint of their last meals.
 #define FLUID_DATA_DONOR "fluid_donor"
@@ -634,7 +702,11 @@ GLOBAL_LIST_INIT(sex_actions, build_sex_actions())
 #define HORNY_MOB_TYPE_UNDEAD (1 << 9)
 #define HORNY_MOB_TYPE_TENTACLES (1 << 10)
 #define HORNY_MOB_TYPE_MANEATERS (1 << 11)
-#define HORNY_MOB_TYPE_ALL (HORNY_MOB_TYPE_HUMANOIDS | HORNY_MOB_TYPE_SPIDERS | HORNY_MOB_TYPE_BOG_BUGS | HORNY_MOB_TYPE_TROLLS | HORNY_MOB_TYPE_BEASTS | HORNY_MOB_TYPE_LAMIAS | HORNY_MOB_TYPE_MINOTAURS | HORNY_MOB_TYPE_LYCANS | HORNY_MOB_TYPE_LIZARDS | HORNY_MOB_TYPE_UNDEAD | HORNY_MOB_TYPE_TENTACLES | HORNY_MOB_TYPE_MANEATERS)
+#define HORNY_MOB_TYPE_ELEMENTALS (1 << 12)
+#define HORNY_MOB_TYPE_INFERNALS (1 << 13)
+#define HORNY_MOB_TYPE_FAE (1 << 14)
+#define HORNY_MOB_TYPE_ABYSSAL (1 << 15)
+#define HORNY_MOB_TYPE_ALL (HORNY_MOB_TYPE_HUMANOIDS | HORNY_MOB_TYPE_SPIDERS | HORNY_MOB_TYPE_BOG_BUGS | HORNY_MOB_TYPE_TROLLS | HORNY_MOB_TYPE_BEASTS | HORNY_MOB_TYPE_LAMIAS | HORNY_MOB_TYPE_MINOTAURS | HORNY_MOB_TYPE_LYCANS | HORNY_MOB_TYPE_LIZARDS | HORNY_MOB_TYPE_UNDEAD | HORNY_MOB_TYPE_TENTACLES | HORNY_MOB_TYPE_MANEATERS | HORNY_MOB_TYPE_ELEMENTALS | HORNY_MOB_TYPE_INFERNALS | HORNY_MOB_TYPE_FAE | HORNY_MOB_TYPE_ABYSSAL)
 
 #define MAGE_HAND_ZONE_GROIN "groin"
 #define MAGE_HAND_ZONE_CHEST "chest"

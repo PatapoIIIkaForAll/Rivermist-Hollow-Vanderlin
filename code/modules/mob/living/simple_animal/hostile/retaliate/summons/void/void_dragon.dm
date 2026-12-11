@@ -599,7 +599,7 @@
 	attack_sound = 'sound/magic/demon_attack1.ogg'
 	speak_emote = list("roars")
 	alpha = 160
-	ai_controller = /datum/ai_controller/big_rat
+	ai_controller = /datum/ai_controller/big_rat/dragon_clone
 	var/lifetime = 30 SECONDS
 	var/mob/living/simple_animal/hostile/retaliate/voiddragon/parent_dragon
 

@@ -18,11 +18,18 @@
 #define FEMALE_SAIGA_HEALTH 150
 #define MALE_SAIGA_HEALTH 200
 
+/// Hunger budget of an ordinary animal, and how much it loses every Mob Functions tick (2 seconds).
+/// Full to empty takes a bit over an hour of idling.
+#define ANIMAL_FOOD_MAX 100
+#define ANIMAL_FOOD_DRAIN 0.05
+/// Meals an animal can have waiting to come out the other end. Each one is a single dropping.
+#define ANIMAL_UNDIGESTED_MEALS_MAX 2
+
 /// Hunger budget a mount carries. Far above the generic animal's so a ride can draw on it.
-#define MOUNT_FOOD_MAX 400
+#define MOUNT_FOOD_MAX 600
 /// Hunger a mount spends per tile carrying a rider, at a walk and at a gallop.
-#define MOUNT_RIDE_COST 0.2
-#define MOUNT_GALLOP_RIDE_COST 0.45
+#define MOUNT_RIDE_COST 0.06
+#define MOUNT_GALLOP_RIDE_COST 0.15
 /// Below this share of its hunger a mount tires and plods, and by how much its move delay grows.
 #define MOUNT_TIRED_THRESHOLD 0.25
 #define MOUNT_TIRED_SLOWDOWN 2

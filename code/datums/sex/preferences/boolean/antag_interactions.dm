@@ -14,12 +14,6 @@
 	default_value = TRUE
 	category = "Antagonists"
 
-/datum/erp_preference/boolean/dream_visitable
-	name = "Dreams Can Be Visited"
-	description = "Whether lewd antagonists can visit your dreams"
-	default_value = TRUE
-	category = "Antagonists"
-
 /datum/erp_preference/boolean/antag_pregnancy
 	name = "Antagonist Pregnancy"
 	description = "Whether antagonists, such as a gnoll pack holding you captive, can impregnate you through their rites"
@@ -29,5 +23,23 @@
 /datum/erp_preference/boolean/fatal_drain_ok
 	name = "Draining May Kill Me"
 	description = "Whether lewd antagonist draining effects are allowed to be lethal (fatal outcomes are always explicit opt-in)"
+	default_value = FALSE
+	category = "Antagonists"
+
+/datum/erp_preference/boolean/marked_by_gnolls
+	name = "Marked by Gnolls"
+	description = "Warning: gnoll packs will seek you out. When they pick a quarry to hunt, they pick you first, and gnolls can see your mark. Defeat rules apply when they catch you."
+	default_value = FALSE
+	category = "Antagonists"
+
+/datum/erp_preference/boolean/marked_by_werewolves
+	name = "Marked by Werewolves"
+	description = "Warning: werewolves will seek you out. They can sniff out where you are from the start of the round, and can see your mark. Defeat rules apply when they catch you."
+	default_value = FALSE
+	category = "Antagonists"
+
+/datum/erp_preference/boolean/marked_by_succubi
+	name = "Marked by Succubi"
+	description = "Warning: succubi will seek you out. Your name shows on their list of marked prey, and they can see your mark. Defeat rules apply when they catch you."
 	default_value = FALSE
 	category = "Antagonists"

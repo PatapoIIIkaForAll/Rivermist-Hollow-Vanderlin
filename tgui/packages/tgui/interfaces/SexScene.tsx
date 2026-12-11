@@ -30,6 +30,7 @@ type ActionEntry = {
   fit_hint?: string;
   category?: string;
   tip?: string | null;
+  refusal?: string | null;
 };
 
 type ZoneOption = { name: string; value: number };
@@ -50,10 +51,13 @@ type ControlsData = {
   auto_clench: Booleanish;
   can_hold_it_in: Booleanish;
   hold_it_in: Booleanish;
+  reach_under_armor: Booleanish;
+  status_follows_examine: Booleanish;
 };
 
 type ArousalData = {
   arousal_pct: number;
+  highly_aroused?: Booleanish;
   orgasm_pct: number;
   pain_pct: number;
 };
@@ -103,6 +107,7 @@ type CustomEditorData = null | {
   message_climax_passive: string | null;
   active_climax_location: string | null;
   passive_climax_location: string | null;
+  sound_kind: string;
   created_text: string | null;
   modified_text: string | null;
 };
@@ -113,6 +118,7 @@ type CustomData = {
   scope_options: CustomOption[];
   part_options: CustomOption[];
   climax_options: CustomOption[];
+  sound_options: CustomOption[];
   editor: CustomEditorData;
 };
 
@@ -215,8 +221,8 @@ type Data = {
 
 const asBool = (value: Booleanish | undefined) => value === true || value === 1;
 
-const SPEED_LABELS = ['Slow', 'Steady', 'Quick', 'Unrelenting'];
-const FORCE_LABELS = ['Gentle', 'Firm', 'Rough', 'Brutal'];
+const SPEED_LABELS = ['Slow', 'Steady', 'Quick', 'Unrelenting', 'Furious'];
+const FORCE_LABELS = ['Gentle', 'Firm', 'Rough', 'Brutal', 'Unrelenting'];
 const RESIST_LABELS = ['None', 'Low', 'Medium', 'High'];
 const AROUSAL_LABELS = ['Natural', 'Unaroused', 'Partial', 'Full'];
 const INTENSITY_LABELS = [
@@ -275,6 +281,11 @@ const actionTooltip = (action: ActionEntry) => (
     {action.fit_hint ? (
       <Box mt={0.25} color="average">
         Fit: {action.fit_hint}
+      </Box>
+    ) : null}
+    {action.refusal ? (
+      <Box mt={0.25} color="bad">
+        {action.refusal}
       </Box>
     ) : null}
   </Box>
@@ -532,10 +543,20 @@ export const SexScene = () => {
     </Stack.Item>
   );
 
-  const renderBar = (label: string, pct: number, color: string) => (
+  const renderBar = (
+    label: string,
+    pct: number,
+    color: string,
+    tag?: string,
+  ) => (
     <ProgressBar value={(pct || 0) / 100} color={color} height="15px" mb={0.25}>
       <Box fontSize="10px" style={{ lineHeight: '13px' }}>
         {label} {Math.round(pct || 0)}%
+        {tag ? (
+          <Box as="span" bold ml={1}>
+            {tag}
+          </Box>
+        ) : null}
       </Box>
     </ProgressBar>
   );
@@ -589,7 +610,12 @@ export const SexScene = () => {
             ) : null}
           </Stack.Item>
           <Stack.Item basis="32%" shrink={0}>
-            {renderBar('Arousal', arousal.arousal_pct, 'red')}
+            {renderBar(
+              'Arousal',
+              arousal.arousal_pct,
+              'red',
+              asBool(arousal.highly_aroused) ? 'Highly aroused' : undefined,
+            )}
             {renderBar('Orgasm', arousal.orgasm_pct, 'pink')}
             {renderBar('Pain', arousal.pain_pct, 'grey')}
           </Stack.Item>
@@ -685,6 +711,22 @@ export const SexScene = () => {
         shown: asBool(controls.cmode),
         tooltip: 'Automatically resist actions performed on you. Costs stamina.',
         action: 'toggle_auto_clench',
+      },
+      {
+        label: 'Armor reach',
+        on: controls.reach_under_armor,
+        shown: true,
+        tooltip:
+          'On: players, you included, can reach under your armor. Off: your armor must come off first. Mobs always strip it.',
+        action: 'toggle_reach_under_armor',
+      },
+      {
+        label: 'Status follows examine',
+        on: controls.status_follows_examine,
+        shown: true,
+        tooltip:
+          'On: the status lines list what examine shows. Off: they use the older rule, which only reads body coverage and underwear.',
+        action: 'toggle_status_follows_examine',
       },
     ].filter((entry) => entry.shown);
     return (
@@ -1117,6 +1159,12 @@ export const SexScene = () => {
               'target_part',
               editor.target_part,
               custom.part_options,
+            )}
+            {renderCustomDropdown(
+              'Sound',
+              'sound_kind',
+              editor.sound_kind,
+              custom.sound_options,
             )}
             <LabeledList.Item label="Interaction Filters">
               <Box color="label">{editor.filter_summary}</Box>

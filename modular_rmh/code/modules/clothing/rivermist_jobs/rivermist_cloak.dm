@@ -22,6 +22,7 @@
 	name = "watch captain's cape"
 	desc = "A cape with a gold-embroidered heraldry of Duskmar Duchy."
 	misc_flags = CRAFTING_TEST_EXCLUDE
+	social_cues = list("faction:town_watch" = 5, "rank:town_watch:captain" = 5, "elite:town_watch" = 3)
 
 /obj/item/clothing/cloak/cape/colored/moon_priest
 	color = "#62656C"
@@ -29,7 +30,6 @@
 /obj/item/clothing/cloak/half/shadowcloak/warrior_priest
 	name = "dark cloak"
 	desc = "A heavy leather cloak held together by a gilded pin."
-	misc_flags = CRAFTING_TEST_EXCLUDE
 
 /obj/item/clothing/cloak/cape/colored/wizard
 	color = CLOTHING_BLACK
@@ -50,3 +50,13 @@
 /obj/item/clothing/cloak/poncho/colored/random/Initialize()
 	color = pick_assoc(GLOB.common_dyes)
 	return ..()
+
+// Recipes
+
+/datum/repeatable_crafting_recipe/leather/warrior_priest_cloak
+	name = "dark cloak"
+	output = /obj/item/clothing/cloak/half/shadowcloak/warrior_priest
+	requirements = list(/obj/item/natural/hide/cured = 2,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 3
+	category = "Cloak"

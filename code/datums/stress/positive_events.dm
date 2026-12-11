@@ -3,11 +3,6 @@
 	stress_change = -2
 	desc = span_green("I saw a sinner get punished!")
 
-/datum/stress_event/miasmagasmaniac
-	timer = 10 SECONDS
-	stress_change = -1
-	desc = span_green("It smells like death in here.")
-
 /datum/stress_event/viewdeathmaniac
 	timer = 30 SECONDS
 	stress_change = -1
@@ -419,3 +414,23 @@
 	stress_change = -1
 	desc = span_green("Someone gave me a good pie-ing.")
 	timer = 3 MINUTES
+
+/datum/stress_event/fellow
+	timer = 1 MINUTES
+	stress_change = -1
+	desc = span_green("It's good to work together in this hellhole.")
+
+/datum/stress_event/townwatch_commander
+	timer = 2 MINUTES
+	stress_change = -2
+	desc = span_green("It's nice to see someone who is in charge.")
+
+/datum/stress_event/highrank_respect
+	timer = 3 MINUTES
+	stress_change = -3
+	desc = span_green("Finally someone high-ranking. No need to worry to think on my own.")
+
+/datum/stress_event/rely_on
+	timer = 1 MINUTES
+	stress_change = -1
+	desc = span_green("Should rely on them if i need help.")

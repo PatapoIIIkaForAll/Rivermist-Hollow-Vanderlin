@@ -204,6 +204,7 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	.["smallclothes_catalog"] = character_setup_smallclothes_static()
 	.["loadout_catalog"] = character_setup_loadout_static(user)
 	.["job_categories"] = character_setup_job_categories(user)
+	.["speech_bark_options"] = speech_bark_catalog()
 	character_setup_log_op("ui_static_data", _t, "thumbs=[length(.["thumbs"])] species=[length(.["species_options"])]")
 
 /datum/preferences/proc/character_setup_handle_color_task(mob/user, list/href_list)
@@ -246,6 +247,9 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	if(!sheet)
 		sheet = GLOB.attribute_sheets[sheet_type] = new sheet_type()
 	for(var/stat_type in MOBSTATS)
+		// Fortune stays hidden until the character is in the world.
+		if(stat_type == STAT_FORTUNE)
+			continue
 		var/value = sheet.raw_attribute_list[stat_type]
 		if(!isnum(value) || !value)
 			continue
@@ -256,13 +260,15 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 			"value" = value,
 		))
 
+/// What a species gives a creator-made character's stats: extra stat points, if any. Its Fortune stays hidden.
 /datum/preferences/proc/character_setup_species_stat_modifiers(datum/species/species)
-	if(!species)
+	if(!species?.creator_stat_points)
 		return list()
-	var/sheet_type = species.statsheet_male
-	if(read_preference(/datum/preference/choiced/gender) == FEMALE && species.statsheet_female)
-		sheet_type = species.statsheet_female
-	return character_setup_stat_modifiers_for_sheet(sheet_type)
+	return list(list(
+		"name" = "Stat points",
+		"label" = "PTS",
+		"value" = species.creator_stat_points,
+	))
 
 /datum/preferences/proc/character_setup_age_sheet_type(age_name)
 	switch(age_name)
@@ -388,6 +394,7 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	var/had_mutant_colors = has_mutant_color_preferences()
 	write_preference(/datum/preference/choiced/selected_accent, ACCENT_NONE)
 	set_species_preference(new_species)
+	validate_stat_allocation() // RMH EDIT: the new species can give fewer stat points
 
 	to_chat(user, "<em>[pref_species.name]</em>")
 	if(pref_species.desc)
@@ -650,9 +657,11 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 		return new_player.character_setup_chargen_join_round()
 
 	if(SSticker.current_state <= GAME_STATE_PREGAME)
+		if(new_player.ready == PLAYER_READY_TO_PLAY && SSticker.job_change_locked)
+			return TRUE
+		if(!character_creator_cooldown_ready(new_player, "ready"))
+			return TRUE
 		if(new_player.ready == PLAYER_READY_TO_PLAY)
-			if(SSticker.job_change_locked)
-				return TRUE
 			return new_player.character_setup_chargen_set_ready(PLAYER_NOT_READY)
 		return new_player.character_setup_chargen_set_ready(PLAYER_READY_TO_PLAY)
 
@@ -677,7 +686,7 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 			"name" = pref.name,
 			"description" = pref.description,
 		)
-		if(pref.locked_after_spawn && has_spawned)
+		if(pref.locked_after_spawn && is_erp_spawn_locked(user))
 			entry["lock_reason"] = pref.get_edit_lock_reason(user, src)
 		if(istype(pref, /datum/erp_preference/bitflag))
 			var/datum/erp_preference/bitflag/flag_pref = pref
@@ -770,7 +779,6 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	var/voice_color = read_preference(/datum/preference/color/voice_color)
 	var/voice_pack = read_preference(/datum/preference/choiced/voice_pack)
 	var/moan_selection = read_preference(/datum/preference/choiced/moan_selection)
-	var/selected_accent = read_preference(/datum/preference/choiced/selected_accent)
 	var/combat_music_type = read_preference(/datum/preference/choiced/combat_music)
 	var/datum/combat_music/combat_music = GLOB.cmode_tracks_by_type[combat_music_type]
 	var/song_link = read_preference(/datum/preference/text/song_link)
@@ -935,13 +943,17 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	data["voice_type"] = voice_type || "Default"
 	data["voice_color"] = voice_color ? "#[voice_color]" : "#a0a0a0"
 	data["voice_pack"] = voice_pack || VOICE_PACK_DEFAULT
+	data["speech_bark"] = read_preference(/datum/preference/choiced/speech_bark)
+	data["speech_bark_speed"] = read_preference(/datum/preference/numeric/speech_bark_speed)
+	data["speech_bark_pitch"] = read_preference(/datum/preference/numeric/speech_bark_pitch)
+	data["speech_bark_variance"] = read_preference(/datum/preference/numeric/speech_bark_variance)
+	data["speech_moans"] = !!read_preference(/datum/preference/toggle/speech_moans)
+	data["strength_voice_pitch"] = !!read_preference(/datum/preference/toggle/strength_voice_pitch)
 	data["moan_selection"] = moan_selection || MOANPACK_TYPE_DEF
-	data["selected_accent"] = selected_accent || "None"
 
 	data["loadout_slots"] = character_setup_loadout_slots_data()
 	data["loadout_points"] = character_setup_loadout_points_data()
 	data["loadout_presets"] = character_setup_loadout_presets_data()
-	data["triumphs"] = user?.client ? user.get_triumphs() : 0
 
 	var/combat_music_name = combat_music?.shortname ? combat_music.shortname : combat_music?.name
 	data["combat_music"] = combat_music_name || "Default"
@@ -954,26 +966,13 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 	var/mob/dead/new_player/new_player
 	if(istype(user, /mob/dead/new_player))
 		new_player = user
-	if(new_player && SSticker)
-		if(SSticker.IsRoundInProgress())
-			data["round_start_state"] = "started"
-		else if(SSticker.current_state == GAME_STATE_SETTING_UP)
-			data["round_start_state"] = "setup"
-		else if(SSticker.current_state <= GAME_STATE_PREGAME)
-			var/time_remaining = SSticker.GetTimeLeft()
-			if(time_remaining > 0)
-				data["round_start_state"] = "countdown"
-				data["round_start_seconds"] = max(0, round(time_remaining / 10))
-			else if(time_remaining == -10)
-				data["round_start_state"] = "delayed"
-			else
-				data["round_start_state"] = "soon"
-			var/ready_count = 0
-			for(var/mob/dead/new_player/lobby_player as anything in GLOB.new_player_list)
-				if(lobby_player.ready == PLAYER_READY_TO_PLAY)
-					ready_count++
-			data["round_ready_players"] = ready_count
-			data["round_total_players"] = length(GLOB.new_player_list)
+	if(new_player && SSticker && SSticker.current_state <= GAME_STATE_PREGAME)
+		var/ready_count = 0
+		for(var/mob/dead/new_player/lobby_player as anything in GLOB.new_player_list)
+			if(lobby_player.ready == PLAYER_READY_TO_PLAY)
+				ready_count++
+		data["round_ready_players"] = ready_count
+		data["round_total_players"] = length(GLOB.new_player_list)
 	data["round_action_label"] = "Unavailable"
 	data["round_action_icon"] = "ban"
 	data["round_action_color"] = null
@@ -1017,6 +1016,9 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 		"windowflashing" = !!windowflashing,
 		"lobby_music" = !!(toggles & SOUND_LOBBY),
 		"hear_midis" = !!(toggles & SOUND_MIDI),
+		"hear_speech_barks" = !!read_preference(/datum/preference/toggle/hear_speech_barks),
+		"hear_talk_sounds" = !!read_preference(/datum/preference/toggle/hear_talk_sounds),
+		"music_device_volume" = read_preference(/datum/preference/numeric/music_device_volume),
 		"ambientocclusion" = !!ambientocclusion,
 		"auto_fit_viewport" = !!auto_fit_viewport,
 		"descriptor_color" = !!descriptor_color,
@@ -1114,6 +1116,47 @@ GLOBAL_VAR_INIT(character_setup_debug, FALSE)
 				reset_jobs(user)
 				update_menu_data(user)
 			return TRUE
+
+		if("speech_bark_set")
+			var/bark_name = params["bark"]
+			if(!istext(bark_name) || (bark_name != SPEECH_BARK_NONE && !GLOB.speech_barks[bark_name]))
+				return FALSE
+			write_preference(/datum/preference/choiced/speech_bark, bark_name)
+			return TRUE
+
+		if("speech_bark_tune")
+			var/setting = params["setting"]
+			var/new_value = params["value"]
+			if(!isnum(new_value))
+				new_value = text2num("[new_value]")
+			var/datum/speech_bark/bark = GLOB.speech_barks[read_preference(/datum/preference/choiced/speech_bark)]
+			if(!bark || !istext(setting) || !isnum(new_value))
+				return FALSE
+			var/pref_type = GLOB.speech_bark_setting_prefs[setting]
+			if(!pref_type)
+				return FALSE
+			var/datum/preference/numeric/setting_pref = GLOB.preference_entries[pref_type]
+			write_preference(pref_type, round(bark.clamp_setting(setting, new_value), setting_pref.step))
+			return TRUE
+
+		if("speech_bark_preview")
+			var/datum/speech_bark/bark = GLOB.speech_barks[read_preference(/datum/preference/choiced/speech_bark)]
+			if(!bark || SSticker.current_state == GAME_STATE_STARTUP || !COOLDOWN_FINISHED(src, voice_previewing))
+				return FALSE
+			COOLDOWN_START(src, voice_previewing, 3 SECONDS)
+			bark.preview_to(user, read_preference(/datum/preference/numeric/speech_bark_speed), read_preference(/datum/preference/numeric/speech_bark_pitch), read_preference(/datum/preference/numeric/speech_bark_variance))
+			return FALSE
+
+		if("voice_type_preview")
+			if(SSticker.current_state == GAME_STATE_STARTUP || !COOLDOWN_FINISHED(src, voice_previewing))
+				return FALSE
+			COOLDOWN_START(src, voice_previewing, 3 SECONDS)
+			var/voice_type = read_preference(/datum/preference/choiced/voice_type)
+			// The voiced talk line others hear; androgynous voices are pitched down as in emotes.
+			var/sound/preview_sound = sound(voice_type == VOICE_TYPE_MASC ? 'modular_rmh/sound/vo/speech/mtalk.ogg' : 'modular_rmh/sound/vo/speech/ftalk.ogg')
+			preview_sound.frequency = voice_type == VOICE_TYPE_ANDRO ? 0.92 : 1
+			user.playsound_local(get_turf(user), null, 70, FALSE, pressure_affected = FALSE, S = preview_sound)
+			return FALSE
 
 		if("job_set_pref_level")
 			if(SSticker?.job_change_locked)

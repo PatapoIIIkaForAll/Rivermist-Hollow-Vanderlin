@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Box, ByondUi, DmIcon, Icon } from 'tgui-core/components';
+import { Box, ByondUi, DmIcon, Icon, Slider } from 'tgui-core/components';
 
 import { resolveAsset } from '../assets';
 import { useBackend } from '../backend';
@@ -18,6 +18,22 @@ import {
   characterCreatorStrings,
 } from './CharacterCreator.i18n';
 import { LoadoutPanel } from './CharacterCreatorLoadout';
+import {
+  type PhobiaCatalog,
+  type PhobiaData,
+  PhobiasPanel,
+} from './CharacterCreatorPhobias';
+import {
+  type ProstheticData,
+  ProstheticsPanel,
+} from './CharacterCreatorProsthetics';
+import {
+  StatEditor,
+  StatParts,
+  type StatPoints,
+  type StatRow,
+  type StatRules,
+} from './CharacterCreatorStats';
 import { PreferencesBadges } from './PreferencesBadges';
 
 // ---------------------------------------------------------------------------
@@ -155,6 +171,7 @@ type JobEntry = {
   title_choices: JobChoice[];
   honorary_choices: JobChoice[];
   details?: JobDetails;
+  required_jobs?: string[];
 };
 type JobCategory = { name: string; color: string; jobs: JobEntry[] };
 type JobState = {
@@ -198,25 +215,22 @@ type OriginEntry = {
   group: string | null;
   map_x: number | null;
   map_y: number | null;
-  accent: string | null;
 };
 type OriginGroup = { id: string; name: string };
+type SpeechBarkOption = {
+  name: string;
+  min_speed: number;
+  max_speed: number;
+  min_pitch: number;
+  max_pitch: number;
+  min_variance: number;
+  max_variance: number;
+};
 type SubclassEntry = {
   id: string;
   title: string;
   tutorial: string;
   has_info: Booleanish;
-};
-type StatRow = {
-  name: string;
-  desc?: string;
-  icon?: string | null;
-  icon_state?: string | null;
-  label: string;
-  base: number;
-  species: number;
-  age: number;
-  total: number;
 };
 type DescriptorEntry = {
   choice: string;
@@ -237,6 +251,25 @@ type MarkingZone = {
   name: string;
   entries: { name: string; color: string; emissive?: Booleanish }[];
   can_add: Booleanish;
+};
+
+type CulinaryKey =
+  | 'favourite_food'
+  | 'favourite_drink'
+  | 'hated_food'
+  | 'hated_drink';
+type CulinaryPicks = Record<CulinaryKey, number> & { random: Booleanish };
+type CulinaryGroup = {
+  value: number;
+  name: string;
+  favourite: Booleanish;
+  icon?: string | null;
+  icon_state?: string | null;
+};
+type CulinaryOptions = {
+  dishes: CulinaryGroup[];
+  drinks: CulinaryGroup[];
+  cup: { icon: string; icon_state: string };
 };
 
 type CreatorData = {
@@ -302,13 +335,18 @@ type CreatorData = {
   voice_type: string;
   voice_color: string;
   voice_pack: string;
+  speech_bark: string;
+  speech_bark_speed: number;
+  speech_bark_pitch: number;
+  speech_bark_variance: number;
+  speech_bark_options?: SpeechBarkOption[];
+  speech_moans: Booleanish;
+  strength_voice_pitch: Booleanish;
   moan_selection: string;
-  selected_accent: string;
   loadout_catalog: LoadoutCatalogEntry[];
   loadout_slots: LoadoutSlotData[];
   loadout_points: { total: number; spent: number; remaining: number };
   loadout_presets: { slot: number; summary: string }[];
-  triumphs: number;
   body_build?: string | null;
   body_build_name?: string;
   body_build_options?: { id: string; name: string }[];
@@ -317,8 +355,6 @@ type CreatorData = {
   round_action_color: string | null;
   round_action_disabled: Booleanish;
   round_action_tooltip: string;
-  round_start_state?: string;
-  round_start_seconds?: number;
   round_ready_players?: number;
   round_total_players?: number;
   cc_unsaved?: Booleanish;
@@ -339,11 +375,15 @@ type CreatorData = {
   cc_cultures_available?: string[];
   cc_subclass_prefs?: Record<string, string>;
   cc_stats?: StatRow[];
+  cc_stat_points?: StatPoints;
+  cc_stat_rules?: StatRules;
   cc_quirks?: {
     names: string[];
     entries?: { name: string; desc: string }[];
     balance: number;
   };
+  cc_culinary?: CulinaryPicks;
+  cc_culinary_options?: CulinaryOptions;
   cc_species_groups?: { id: string; name: string; species: string[] }[];
   cc_species_desc?: Record<string, string>;
   cc_texts?: Record<string, string>;
@@ -369,6 +409,9 @@ type CreatorData = {
   cc_rivals?: number;
   cc_tattoo_count?: number;
   cc_tattoos?: TattooData;
+  cc_prosthetics?: ProstheticData;
+  cc_phobia_catalog?: PhobiaCatalog;
+  cc_phobias?: PhobiaData;
 };
 
 // ---------------------------------------------------------------------------
@@ -393,11 +436,13 @@ type FateCat =
   | 'subrole'
   | 'deity'
   | 'background'
-  | 'ability';
+  | 'ability'
+  | 'phobias';
 type MirrorCat =
   | 'head'
   | 'markings'
   | 'body'
+  | 'prosthetics'
   | 'taur'
   | 'genitals'
   | 'attire'
@@ -419,6 +464,7 @@ const FATE_ORDER: FateCat[] = [
   'deity',
   'background',
   'ability',
+  'phobias',
 ];
 const MIRROR_ORDER: MirrorCat[] = [
   'head',
@@ -428,6 +474,7 @@ const MIRROR_ORDER: MirrorCat[] = [
   'genitals',
   'attire',
   'piercing',
+  'prosthetics',
 ];
 
 const HEAD_PATTERNS = [
@@ -508,7 +555,8 @@ type ParsedSpecies = {
 };
 
 /**
- * Species descriptions end with "(+1 PER, Darkvision, ...)" and "Proficiencies: X(4), ...".
+ * Species descriptions end with bonus lines: "(Darkvision, Elvish Language).",
+ * "(+2 Stat Points In Character Creation)." and "Proficiencies: X(4), ...".
  * They are pulled out of the text and shown as bonus rows instead.
  */
 const parseSpeciesDesc = (raw: string): ParsedSpecies => {
@@ -530,18 +578,27 @@ const parseSpeciesDesc = (raw: string): ParsedSpecies => {
     }
     body = body.replace(profMatch[0], '');
   }
-  let stats: string[] = [];
-  let traits: string[] = [];
-  const groups = [...body.matchAll(/\(([^()]*[+-]\d[^()]*)\)\.?/g)];
-  const last = groups[groups.length - 1];
+  const stats: string[] = [];
+  const traits: string[] = [];
+  const takeGroup = (group: string, inner: string) => {
+    for (const token of inner.split(',')) {
+      const entry = token.trim();
+      if (entry) {
+        (/^[+-]\d/.test(entry) ? stats : traits).push(entry);
+      }
+    }
+    body = body.replace(group, '');
+  };
+  // A group with a signed number can sit anywhere; the last one counts.
+  const numbered = [...body.matchAll(/\(([^()]*[+-]\d[^()]*)\)\.?/g)];
+  const last = numbered[numbered.length - 1];
   if (last) {
-    const tokens = last[1]
-      .split(',')
-      .map((token) => token.trim())
-      .filter(Boolean);
-    stats = tokens.filter((token) => /^[+-]\d/.test(token));
-    traits = tokens.filter((token) => !/^[+-]\d/.test(token));
-    body = body.replace(last[0], '');
+    takeGroup(last[0], last[1]);
+  }
+  // A group of traits alone is a parenthesised line at the very end.
+  const trailing = body.match(/(?:^|\n)[ \t]*(\(([^()]*)\)\.?)\s*$/);
+  if (trailing) {
+    takeGroup(trailing[1], trailing[2]);
   }
   body = body.replace(/\n{3,}/g, '\n\n').trim();
   return { body, stats, traits, proficiencies, warning };
@@ -932,7 +989,7 @@ export const setTipAvoidRect = (getter: () => DOMRect | null) => {
   avoidRectGetter = getter;
 };
 
-export type SelectOption = { value: string; label: string };
+export type SelectOption = { value: string; label: string; thumb?: ReactNode };
 
 /** Dropdown drawn in the page. Native selects misbehave in the BYOND browser. */
 export const Select = (props: {
@@ -989,6 +1046,7 @@ export const Select = (props: {
         className="cc-dd-head"
         onClick={() => !props.disabled && setOpen(!open)}
       >
+        {current?.thumb}
         <span className="cc-dd-label">
           {current?.label ?? props.placeholder ?? ''}
         </span>
@@ -1003,6 +1061,11 @@ export const Select = (props: {
             <div
               key={option.value}
               className={`cc-dd-item ${option.value === props.value ? 'selected' : ''}`}
+              style={
+                option.thumb
+                  ? { display: 'flex', alignItems: 'center', gap: '6px' }
+                  : undefined
+              }
               onClick={() => {
                 setOpen(false);
                 if (option.value !== props.value) {
@@ -1010,6 +1073,7 @@ export const Select = (props: {
                 }
               }}
             >
+              {option.thumb}
               {option.label}
             </div>
           ))}
@@ -1018,6 +1082,28 @@ export const Select = (props: {
     </div>
   );
 };
+
+/** A 24px item picture for dropdown rows. */
+const FoodThumb = (props: { icon?: string | null; state?: string | null }) => (
+  <span
+    style={{
+      display: 'inline-block',
+      flex: '0 0 24px',
+      width: '24px',
+      height: '24px',
+    }}
+  >
+    {props.icon && props.state ? (
+      <DmIcon
+        icon={props.icon}
+        icon_state={props.state}
+        width="24px"
+        height="24px"
+        fallback={<span />}
+      />
+    ) : null}
+  </span>
+);
 
 export const Swatch = (props: { color?: string | null; width?: number }) => (
   <span
@@ -1028,6 +1114,39 @@ export const Swatch = (props: { color?: string | null; width?: number }) => (
     }}
   />
 );
+
+/** The speech bark choice for no bark, as the server names it. */
+const SPEECH_BARK_NONE = 'None';
+
+/** One bark setting as a label and slider in a key-value grid. */
+const BarkSlider = (props: {
+  label: string;
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  decimals: number;
+  onChange: (value: number) => void;
+}) => {
+  const { min, max, step } = props;
+  return (
+    <>
+      <div className="cc-kv-label" title={props.title}>
+        {props.label}
+      </div>
+      <Slider
+        minValue={min}
+        maxValue={max}
+        step={step}
+        stepPixelSize={Math.max(1, Math.round(160 / ((max - min) / step)))}
+        value={Math.min(Math.max(props.value, min), max)}
+        format={(value) => value.toFixed(props.decimals)}
+        onChange={(_event, value) => props.onChange(value)}
+      />
+    </>
+  );
+};
 
 const swapAll = (source: string, from: string, to: string) =>
   source.split(from).join(to);
@@ -1307,7 +1426,7 @@ const TextEditor = (props: {
 };
 
 // ---------------------------------------------------------------------------
-// Tattoos: written lettering or designs, edited under the markings list
+// Skin marks: tattoos, brands and body writing, edited under the markings list
 // ---------------------------------------------------------------------------
 
 type TattooEntry = {
@@ -1323,20 +1442,59 @@ type TattooZone = {
   name: string;
   intimate: Booleanish;
   present: Booleanish;
-  full: Booleanish;
+  ink: number;
+  brands: number;
+  writing: number;
   entries: TattooEntry[];
 };
+type MarkColor = { name: string; color: string };
 type TattooData = {
   limbs: { id: string; name: string; zones: TattooZone[] }[];
   styles: string[];
-  pigments: { name: string; color: string }[];
+  pigments: MarkColor[];
+  glows: MarkColor[];
+  writing: { id: string; colors: MarkColor[] }[];
+  brand_color: string;
   max_per_zone: number;
+  max_brands: number;
   max_length: number;
+  brand_max_length: number;
 };
 
 const TATTOO_LETTERING = 'lettering';
+type MarkKind = 'ink' | 'brand' | 'arcane' | 'writing';
+const MARK_KINDS: MarkKind[] = ['ink', 'brand', 'arcane', 'writing'];
+const KIND_ICONS: Record<MarkKind, string> = {
+  ink: 'pen-nib',
+  brand: 'fire',
+  arcane: 'wand-magic-sparkles',
+  writing: 'paintbrush',
+};
+const WRITING_MEDIA = ['charcoal', 'paint', 'lipstick', 'quill'];
 
-/** Tattoo zones grouped by limb; the ink row picks style and pigment for new tattoos. */
+const markKind = (medium: string): MarkKind =>
+  medium === 'brand' || medium === 'arcane' || medium === 'ink'
+    ? medium
+    : 'writing';
+
+const markIcon = (medium: string) =>
+  medium === 'quill' ? 'feather' : KIND_ICONS[markKind(medium)];
+
+/** Text colour and glow of a mark, as close to its look in chat as the editor allows. */
+const markTextStyle = (entry: TattooEntry): CSSProperties | undefined => {
+  if (entry.medium === 'arcane') {
+    return {
+      color: entry.color,
+      textShadow: `0 0 3px ${entry.color}, 0 0 7px ${entry.color}`,
+    };
+  }
+  if (entry.medium === 'brand') {
+    return { color: entry.color };
+  }
+  return undefined;
+};
+
+/** Skin mark zones grouped by limb; the tool row picks what Add makes. */
 const TattooEditor = (props: {
   tattoos: TattooData;
   count: number;
@@ -1345,8 +1503,23 @@ const TattooEditor = (props: {
 }) => {
   const { tattoos, count, onAct } = props;
   const L = props.labels;
+  const [kind, setKind] = useState<MarkKind>('ink');
   const [inkStyle, setInkStyle] = useState(TATTOO_LETTERING);
   const [inkColor, setInkColor] = useState(tattoos.pigments[0]?.color ?? '');
+  const [glowColor, setGlowColor] = useState(tattoos.glows[0]?.color ?? '');
+  const [writingMedium, setWritingMedium] = useState('charcoal');
+  const [writingColor, setWritingColor] = useState('');
+
+  const writing = tattoos.writing.find((media) => media.id === writingMedium);
+  const writingColors = writing?.colors ?? [];
+  const shownWritingColor = writingColors.some(
+    (option) => option.color === writingColor,
+  )
+    ? writingColor
+    : (writingColors[0]?.color ?? '');
+
+  const toOptions = (colors: MarkColor[]): SelectOption[] =>
+    colors.map((option) => ({ value: option.color, label: option.name }));
   const styleOptions: SelectOption[] = tattoos.styles.map((style) => ({
     value: style,
     label:
@@ -1354,16 +1527,99 @@ const TattooEditor = (props: {
         ? L.tattooStyleLettering
         : L.tattooStyleDesign,
   }));
-  const pigmentOptions: SelectOption[] = tattoos.pigments.map((pigment) => ({
-    value: pigment.color,
-    label: pigment.name,
+  const pigmentOptions = toOptions(tattoos.pigments);
+  const glowOptions = toOptions(tattoos.glows);
+  const lipstickOptions = toOptions(
+    tattoos.writing.find((media) => media.id === 'lipstick')?.colors ?? [],
+  );
+  const writingOptions: SelectOption[] = WRITING_MEDIA.map((id) => ({
+    value: id,
+    label: L.markWritingMedia[id] ?? id,
   }));
+
+  const newMedium = kind === 'writing' ? writingMedium : kind;
+  const newColor =
+    kind === 'ink'
+      ? inkColor
+      : kind === 'arcane'
+        ? glowColor
+        : kind === 'writing'
+          ? shownWritingColor
+          : tattoos.brand_color;
+  // Paint asks for its colour on Add; every other tool needs one chosen here.
+  const newColorReady =
+    kind !== 'writing' || writingMedium === 'paint' || !!shownWritingColor;
+
+  const hasRoom = (zone: TattooZone) =>
+    kind === 'ink'
+      ? zone.ink < tattoos.max_per_zone
+      : kind === 'writing'
+        ? zone.writing < 1
+        : zone.brands < tattoos.max_brands;
+
+  /** Colour control for an existing entry; fixed colours show only a swatch. */
+  const entryColor = (zone: TattooZone, entry: TattooEntry, present: boolean) => {
+    const recolor = (color: string) =>
+      onAct('set_color', { zone: zone.id, index: entry.index, color });
+    const options =
+      entry.medium === 'ink'
+        ? pigmentOptions
+        : entry.medium === 'arcane'
+          ? glowOptions
+          : entry.medium === 'lipstick'
+            ? lipstickOptions
+            : null;
+    if (options) {
+      return (
+        <>
+          <Swatch color={entry.color} />
+          <Select
+            value={entry.color}
+            options={options}
+            placeholder={entry.pigment}
+            title={L.tattooPigment}
+            disabled={!present}
+            onChange={recolor}
+          />
+        </>
+      );
+    }
+    if (entry.medium === 'paint') {
+      return (
+        <div
+          title={L.markRepaint}
+          style={{ cursor: present ? 'pointer' : undefined }}
+          onClick={present ? () => recolor('') : undefined}
+        >
+          <Swatch color={entry.color} />
+        </div>
+      );
+    }
+    return (
+      <span title={entry.pigment}>
+        <Swatch color={entry.color} />
+      </span>
+    );
+  };
+
   return (
     <>
       <Ornament>
-        {L.tattoos} ({count})
+        {L.skinMarks} ({count})
       </Ornament>
-      <div className="cc-hint">{L.tattooHint}</div>
+      <div className="cc-hint">{L.markKindHints[kind]}</div>
+      <div className="cc-row cc-tat-kinds">
+        {MARK_KINDS.map((option) => (
+          <Btn
+            key={option}
+            icon={KIND_ICONS[option]}
+            className={kind === option ? 'gold' : ''}
+            onClick={() => setKind(option)}
+          >
+            {L.markKinds[option]}
+          </Btn>
+        ))}
+      </div>
       <div className="cc-row cc-tat-ink">
         <span className="cc-muted">{L.tattooNewInk}</span>
         <Select
@@ -1372,13 +1628,54 @@ const TattooEditor = (props: {
           title={L.tattooStyle}
           onChange={setInkStyle}
         />
-        <Swatch color={inkColor} />
-        <Select
-          value={inkColor}
-          options={pigmentOptions}
-          title={L.tattooPigment}
-          onChange={setInkColor}
-        />
+        {kind === 'writing' ? (
+          <Select
+            value={writingMedium}
+            options={writingOptions}
+            title={L.markWritingWith}
+            onChange={setWritingMedium}
+          />
+        ) : null}
+        {kind === 'ink' ? (
+          <>
+            <Swatch color={inkColor} />
+            <Select
+              value={inkColor}
+              options={pigmentOptions}
+              title={L.tattooPigment}
+              onChange={setInkColor}
+            />
+          </>
+        ) : null}
+        {kind === 'arcane' ? (
+          <>
+            <Swatch color={glowColor} />
+            <Select
+              value={glowColor}
+              options={glowOptions}
+              title={L.markGlow}
+              onChange={setGlowColor}
+            />
+          </>
+        ) : null}
+        {kind === 'brand' ? <Swatch color={tattoos.brand_color} /> : null}
+        {kind === 'writing' && writingMedium === 'paint' ? (
+          <span className="cc-muted">{L.markPaintOnAdd}</span>
+        ) : null}
+        {kind === 'writing' && writingColors.length > 1 ? (
+          <>
+            <Swatch color={shownWritingColor} />
+            <Select
+              value={shownWritingColor}
+              options={toOptions(writingColors)}
+              title={L.tattooPigment}
+              onChange={setWritingColor}
+            />
+          </>
+        ) : null}
+        {kind === 'writing' && writingColors.length === 1 ? (
+          <Swatch color={writingColors[0].color} />
+        ) : null}
       </div>
       <div className="cc-marking-zones">
         {tattoos.limbs.map((limb) => (
@@ -1386,7 +1683,7 @@ const TattooEditor = (props: {
             <div className="cc-marking-zone-head">{limb.name}</div>
             {limb.zones.map((zone) => {
               const present = asBool(zone.present);
-              const full = asBool(zone.full);
+              const room = hasRoom(zone);
               return (
                 <div className="cc-tat-zone" key={zone.id}>
                   <div className="cc-tat-zone-head">
@@ -1400,21 +1697,30 @@ const TattooEditor = (props: {
                       </span>
                     ) : null}
                     <span
-                      className={`cc-tat-count ${full ? 'full' : ''}`}
-                      title={full ? L.tattooFull : undefined}
+                      className={`cc-tat-count ${zone.ink >= tattoos.max_per_zone ? 'full' : ''}`}
+                      title={L.markKinds.ink}
                     >
-                      {zone.entries.length} / {tattoos.max_per_zone}
+                      <Icon name={KIND_ICONS.ink} /> {zone.ink}/
+                      {tattoos.max_per_zone}
+                    </span>
+                    <span
+                      className={`cc-tat-count ${zone.brands >= tattoos.max_brands ? 'full' : ''}`}
+                      title={L.markBrandCount}
+                    >
+                      <Icon name={KIND_ICONS.brand} /> {zone.brands}/
+                      {tattoos.max_brands}
                     </span>
                     <Btn
                       className="cc-toggle"
                       icon="plus"
-                      title={L.tattooAdd}
-                      disabled={!present || full}
+                      title={room ? L.markAdd[kind] : L.tattooFull}
+                      disabled={!present || !room || !newColorReady}
                       onClick={() =>
                         onAct('add', {
                           zone: zone.id,
+                          medium: newMedium,
                           style: inkStyle,
-                          color: inkColor,
+                          color: newColor,
                         })
                       }
                     >
@@ -1425,10 +1731,20 @@ const TattooEditor = (props: {
                     <div className="cc-tat-missing">{L.tattooMissing}</div>
                   )}
                   {zone.entries.map((entry) => (
-                    <div className="cc-tat-entry" key={entry.index}>
+                    <div
+                      className={`cc-tat-entry cc-tat-${markKind(entry.medium)}`}
+                      key={entry.index}
+                    >
                       <div className="cc-marking-row">
+                        <span
+                          className="cc-tat-medium"
+                          title={L.markKinds[markKind(entry.medium)]}
+                        >
+                          <Icon name={markIcon(entry.medium)} />
+                        </span>
                         <div
                           className={`cc-marking-name ${present ? 'cc-tat-text' : ''}`}
+                          style={markTextStyle(entry)}
                           title={
                             present
                               ? `${entry.text}\n${L.tattooEditHint}`
@@ -1474,21 +1790,12 @@ const TattooEditor = (props: {
                             })
                           }
                         />
-                        <Swatch color={entry.color} />
-                        <Select
-                          value={entry.color}
-                          options={pigmentOptions}
-                          placeholder={entry.pigment}
-                          title={L.tattooPigment}
-                          disabled={!present}
-                          onChange={(color) =>
-                            onAct('set_color', {
-                              zone: zone.id,
-                              index: entry.index,
-                              color,
-                            })
-                          }
-                        />
+                        {entryColor(zone, entry, present)}
+                        {markKind(entry.medium) === 'writing' ? (
+                          <span className="cc-muted cc-tat-note">
+                            {L.markWashes}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -1505,13 +1812,6 @@ const TattooEditor = (props: {
 // ---------------------------------------------------------------------------
 // Main window
 // ---------------------------------------------------------------------------
-
-const formatSeconds = (total: number) => {
-  const safe = Math.max(0, Math.floor(total));
-  const minutes = Math.floor(safe / 60);
-  const seconds = safe % 60;
-  return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-};
 
 export const CharacterCreator = () => {
   const { act, data } = useBackend<CreatorData>();
@@ -1557,19 +1857,6 @@ export const CharacterCreator = () => {
 
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dollBoxRef = useRef<HTMLDivElement>(null);
-
-  // The lobby countdown ticks locally between data pushes.
-  const [roundSeconds, setRoundSeconds] = useState<number>(-1);
-  useEffect(() => {
-    setRoundSeconds(Number(data.round_start_seconds ?? -1));
-  }, [data.round_start_seconds]);
-  useEffect(() => {
-    if (roundSeconds <= 0) {
-      return;
-    }
-    const timer = setTimeout(() => setRoundSeconds(roundSeconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [roundSeconds]);
 
   // ---- Effects ----
 
@@ -1763,10 +2050,15 @@ export const CharacterCreator = () => {
     if (cat === 'subrole') {
       return highSubclasses.length > 0;
     }
+    if (cat === 'phobias') {
+      return !!data.cc_phobia_catalog;
+    }
     return true;
   });
   const mirrorVisible: MirrorCat[] = MIRROR_ORDER.filter(
-    (cat) => cat !== 'taur' || asBool(data.is_taur),
+    (cat) =>
+      (cat !== 'taur' || asBool(data.is_taur)) &&
+      (cat !== 'prosthetics' || !!data.cc_prosthetics),
   );
   // A category that disappeared (no sub-origin, no taur body) falls back to the one above it.
   const fallback = <T,>(order: T[], visible: T[], current: T) => {
@@ -1825,17 +2117,6 @@ export const CharacterCreator = () => {
         <div className="cc-desc">
           {text(origin.description, L.noDescription)}
         </div>
-        <Bonus title={L.bonuses}>
-          <div className="cc-chips">
-            {origin.accent ? (
-              <span className="cc-chip good">
-                <Term label={L.accent} body={L.accentHint} />
-              </span>
-            ) : (
-              <span className="cc-chip">{L.noBonuses}</span>
-            )}
-          </div>
-        </Bonus>
         {!originAvailable(origin.id) ? (
           <div className="cc-hint" style={{ color: 'var(--cc-bad)' }}>
             {L.originLocked}
@@ -2029,28 +2310,23 @@ export const CharacterCreator = () => {
       <>
         <div className="cc-name">{entry.name}</div>
         <div className="cc-desc">{text(parsed.body, L.noDescription)}</div>
-        <Bonus title={L.statModifiers}>
-          <div className="cc-chips">
-            {entry.stats?.length ? (
-              entry.stats.map((stat) => (
+        {entry.stats?.length ? (
+          <Bonus title={L.statModifiers}>
+            <div className="cc-chips">
+              {entry.stats.map((stat) => (
                 <Tip
                   key={stat.label}
                   className={`cc-chip ${stat.value > 0 ? 'good' : 'bad'}`}
                   title={`${stat.name} ${stat.value > 0 ? '+' : ''}${stat.value}`}
-                  body={
-                    data.cc_stats?.find((row) => row.label === stat.label)
-                      ?.desc || stat.name
-                  }
+                  body={L.statFromRaceHint}
                 >
                   {stat.label} {stat.value > 0 ? '+' : ''}
                   {stat.value}
                 </Tip>
-              ))
-            ) : (
-              <span className="cc-chip">{L.noStatModifiers}</span>
-            )}
-          </div>
-        </Bonus>
+              ))}
+            </div>
+          </Bonus>
+        ) : null}
         {parsed.traits.length ? (
           <Bonus title={L.raceTraits}>
             <div className="cc-chips">
@@ -2382,13 +2658,17 @@ export const CharacterCreator = () => {
           {(category?.jobs || []).map((job) => {
             const state = jobStates[job.title];
             const available = state?.status === 'available';
+            const tileName = available
+              ? state.current_title
+              : state?.display_name || job.title;
             return (
               <Tile
                 key={job.title}
-                name={
-                  available
-                    ? state.current_title
-                    : state?.display_name || job.title
+                name={tileName}
+                title={
+                  job.required_jobs?.length
+                    ? `${tileName}\n${L.requiredJobs}: ${job.required_jobs.join(', ')}`
+                    : undefined
                 }
                 icon={CATEGORY_ICONS[category?.name || ''] || 'user'}
                 inspected={job.title === inspectedTitle}
@@ -2449,6 +2729,18 @@ export const CharacterCreator = () => {
                 ? ` · ${L.priority}: ${L.priorityNames[inspectedState.pref_level]}`
                 : ''}
             </div>
+            {inspected.required_jobs?.length ? (
+              <div className="cc-hint">
+                <Tip
+                  className="cc-link"
+                  title={L.requiredJobs}
+                  body={L.requiredJobsHint}
+                >
+                  <Icon name="link" mr={0.5} />
+                  {L.requiredJobs}: {inspected.required_jobs.join(', ')}
+                </Tip>
+              </div>
+            ) : null}
             {inspectedState.status !== 'available' ? (
               <div className="cc-hint" style={{ color: 'var(--cc-bad)' }}>
                 {inspectedState.status === 'banned'
@@ -2936,29 +3228,19 @@ export const CharacterCreator = () => {
       L.abilityTitle,
       <>
         <Ornament>{L.abilityScores}</Ornament>
-        <div
-          className="cc-kv"
-          style={{ gridTemplateColumns: 'minmax(90px, 1fr) auto auto' }}
-        >
-          {(data.cc_stats || []).map((stat) => (
-            <Fragment key={stat.label}>
-              <div>{stat.name}</div>
-              <div className="cc-muted" style={{ fontSize: 10 }}>
-                10
-                {stat.species
-                  ? ` ${stat.species > 0 ? '+' : ''}${stat.species} ${L.raceShort}`
-                  : ''}
-                {stat.age
-                  ? ` ${stat.age > 0 ? '+' : ''}${stat.age} ${L.ageShort}`
-                  : ''}
-              </div>
-              <div className="cc-stat-value" style={{ textAlign: 'right' }}>
-                {stat.total}
-              </div>
-            </Fragment>
-          ))}
-        </div>
-        <Placeholder>{L.pointBuySoon}</Placeholder>
+        {data.cc_stat_points && data.cc_stat_rules ? (
+          <StatEditor
+            stats={data.cc_stats || []}
+            points={data.cc_stat_points}
+            rules={data.cc_stat_rules}
+            labels={L}
+            onSet={(stat, value) => act('cc_stat_set', { stat, value })}
+            onBonus={(slot, stat) => act('cc_stat_bonus', { slot, stat })}
+            onReset={() => act('cc_stat_reset')}
+            onAuto={() => act('cc_stat_auto')}
+            onText={(band, value) => act('cc_stat_text', { band, value })}
+          />
+        ) : null}
         <Ornament>{L.quirks}</Ornament>
         <div className="cc-chips">
           {(data.cc_quirks?.names || []).length ? (
@@ -3004,6 +3286,18 @@ export const CharacterCreator = () => {
         return renderBackground();
       case 'ability':
         return renderAbility();
+      case 'phobias':
+        return windowShell(
+          L.rail.phobias,
+          data.cc_phobia_catalog ? (
+            <PhobiasPanel
+              catalog={data.cc_phobia_catalog}
+              data={data.cc_phobias}
+              labels={L}
+              onAct={(params) => act('cc_phobia', params)}
+            />
+          ) : null,
+        );
       default:
         return renderOrigin();
     }
@@ -3898,6 +4192,18 @@ export const CharacterCreator = () => {
         return renderMarkings();
       case 'body':
         return renderBody();
+      case 'prosthetics':
+        return windowShell(
+          L.mirror.prosthetics,
+          data.cc_prosthetics ? (
+            <ProstheticsPanel
+              data={data.cc_prosthetics}
+              labels={L}
+              onPick={(slot, option) => act('cc_prosthetic', { slot, option })}
+              onImplant={(slot, implant) => act('cc_implant', { slot, implant })}
+            />
+          ) : null,
+        );
       case 'taur':
         return renderTaur();
       case 'genitals':
@@ -3969,10 +4275,101 @@ export const CharacterCreator = () => {
     <Btn className="square" icon="play" title={title} onClick={onClick} />
   );
 
+  const renderFoodPreferences = () => {
+    const picks = data.cc_culinary;
+    const options = data.cc_culinary_options;
+    if (!picks || !options) {
+      return null;
+    }
+    const random = asBool(picks.random);
+    const groupName = (name: string) => L.culinaryGroups[name] || name;
+    const cup = (
+      <FoodThumb icon={options.cup.icon} state={options.cup.icon_state} />
+    );
+    const toOptions = (groups: CulinaryGroup[], drinks: boolean) => [
+      { value: '0', label: L.none },
+      ...groups.map((group) => ({
+        value: `${group.value}`,
+        label: groupName(group.name),
+        thumb: drinks ? (
+          cup
+        ) : (
+          <FoodThumb icon={group.icon} state={group.icon_state} />
+        ),
+      })),
+    ];
+    const rows: { key: CulinaryKey; label: string; choices: SelectOption[] }[] =
+      [
+        {
+          key: 'favourite_food',
+          label: L.favouriteFood,
+          choices: toOptions(
+            options.dishes.filter((group) => asBool(group.favourite)),
+            false,
+          ),
+        },
+        {
+          key: 'favourite_drink',
+          label: L.favouriteDrink,
+          choices: toOptions(
+            options.drinks.filter((group) => asBool(group.favourite)),
+            true,
+          ),
+        },
+        {
+          key: 'hated_food',
+          label: L.hatedFood,
+          choices: toOptions(options.dishes, false),
+        },
+        {
+          key: 'hated_drink',
+          label: L.hatedDrink,
+          choices: toOptions(options.drinks, true),
+        },
+      ];
+    return (
+      <>
+        <Ornament>{L.foodPreferences}</Ornament>
+        <div className="cc-kv">
+          <div className="cc-kv-label" title={L.randomFoodHint}>
+            {L.randomFood}
+          </div>
+          <Btn
+            className={random ? 'on' : 'off'}
+            title={L.randomFoodHint}
+            onClick={() => act('cc_culinary_random')}
+          >
+            {random ? L.on : L.off}
+          </Btn>
+          {rows.map((row) => (
+            <Fragment key={row.key}>
+              <div className="cc-kv-label" title={row.label}>
+                {row.label}
+              </div>
+              <Select
+                value={`${picks[row.key] || 0}`}
+                options={row.choices}
+                disabled={random}
+                title={L.foodHint}
+                onChange={(value) =>
+                  act('cc_culinary', { key: row.key, value: Number(value) })
+                }
+              />
+            </Fragment>
+          ))}
+        </div>
+      </>
+    );
+  };
+
   const renderInfo = () => {
     const descriptors = data.cc_descriptors || { entries: [], custom: [] };
     const texts = data.cc_texts || {};
     const rivals = data.cc_rivals ?? 0;
+    const barkOptions = data.speech_bark_options || [];
+    const currentBark = barkOptions.find(
+      (bark) => bark.name === data.speech_bark,
+    );
     return windowShell(
       L.tabs.info,
       <>
@@ -4044,9 +4441,6 @@ export const CharacterCreator = () => {
                   data.domhand === 'Left' ? L.left : L.right,
                   () => doPref('domhand'),
                 )}
-                {kvButton(L.foodPreferences, L.edit, () =>
-                  doPref('culinary', 'menu'),
-                )}
                 {kvButton(
                   L.songLink,
                   asBool(data.song_set) ? L.urlSet : L.noUrl,
@@ -4067,6 +4461,7 @@ export const CharacterCreator = () => {
                 <div className="cc-kv-label">{L.nsfwOocMedia}</div>
                 <Placeholder>{L.soon}</Placeholder>
               </div>
+              {renderFoodPreferences()}
               <Ornament>{L.portraits}</Ornament>
               <div className="cc-kv">
                 {kvButton(
@@ -4115,12 +4510,19 @@ export const CharacterCreator = () => {
             L.voice,
             <>
               <div className="cc-kv">
-                {kvButton(L.voiceType, text(data.voice_type), () =>
-                  doPref('voicetype', 'input'),
-                )}
-                {kvButton(L.voiceAccent, text(data.selected_accent), () =>
-                  doPref('selected_accent', 'input'),
-                )}
+                <div className="cc-kv-label">{L.voiceType}</div>
+                <div className="cc-row">
+                  <Btn
+                    className="fluid"
+                    style={{ justifyContent: 'flex-start' }}
+                    onClick={() => doPref('voicetype', 'input')}
+                  >
+                    {text(data.voice_type)}
+                  </Btn>
+                  {playButton(L.voiceTypePreview, () =>
+                    act('voice_type_preview'),
+                  )}
+                </div>
                 {kvButton(
                   L.voiceColor,
                   <>
@@ -4128,6 +4530,68 @@ export const CharacterCreator = () => {
                   </>,
                   () => doPref('voice', 'input'),
                 )}
+                <div className="cc-kv-label">{L.speechBark}</div>
+                <div className="cc-row">
+                  <Select
+                    style={{ flex: 1 }}
+                    value={data.speech_bark}
+                    options={[
+                      { value: SPEECH_BARK_NONE, label: L.none },
+                      ...barkOptions.map((bark) => ({
+                        value: bark.name,
+                        label: bark.name,
+                      })),
+                    ]}
+                    onChange={(value) =>
+                      act('speech_bark_set', { bark: value })
+                    }
+                  />
+                  {currentBark
+                    ? playButton(L.barkPreview, () =>
+                        act('speech_bark_preview'),
+                      )
+                    : null}
+                </div>
+                {currentBark ? (
+                  <>
+                    <BarkSlider
+                      label={L.barkSpeed}
+                      title={L.barkSpeedHint}
+                      value={data.speech_bark_speed}
+                      min={currentBark.min_speed}
+                      max={currentBark.max_speed}
+                      step={1}
+                      decimals={0}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'speed', value })
+                      }
+                    />
+                    <BarkSlider
+                      label={L.barkPitch}
+                      title={L.barkPitchHint}
+                      value={data.speech_bark_pitch}
+                      min={currentBark.min_pitch}
+                      max={currentBark.max_pitch}
+                      step={0.01}
+                      decimals={2}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'pitch', value })
+                      }
+                    />
+                    <BarkSlider
+                      label={L.barkVariance}
+                      title={L.barkVarianceHint}
+                      value={data.speech_bark_variance}
+                      min={currentBark.min_variance}
+                      max={currentBark.max_variance}
+                      step={0.01}
+                      decimals={2}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'variance', value })
+                      }
+                    />
+                  </>
+                ) : null}
                 <div className="cc-kv-label">{L.voicePack}</div>
                 <div className="cc-row">
                   <Btn
@@ -4154,6 +4618,17 @@ export const CharacterCreator = () => {
                     doPref('moanpreview', 'input'),
                   )}
                 </div>
+                {kvButton(
+                  L.speechMoans,
+                  data.speech_moans ? L.on : L.off,
+                  () => doPref('speech_moans', 'input'),
+                )}
+                {kvButton(
+                  L.strengthVoicePitch,
+                  data.strength_voice_pitch ? L.on : L.off,
+                  () => doPref('strength_voice_pitch', 'input'),
+                  L.strengthVoicePitchHint,
+                )}
               </div>
               <div className="cc-grow" />
               <Btn
@@ -4240,31 +4715,7 @@ export const CharacterCreator = () => {
           {infoBlock(
             L.classAndRoles,
             <div className="cc-kv">
-              {kvButton(L.role, text(data.high_job, L.none), () => {
-                openCharacter('fate');
-                setFateCat('role');
-              })}
               {kvButton(L.readyOrder, L.edit, () => doPref('multi', 'menu'))}
-            </div>,
-          )}
-          {infoBlock(
-            L.triumphs,
-            <div className="cc-kv">
-              <div className="cc-kv-label">{L.triumphBalance}</div>
-              <div className="cc-stat-value" style={{ padding: '0 4px' }}>
-                {data.triumphs ?? 0}
-              </div>
-              {kvButton(L.triumphList, L.open, () => doPref('triumphs'))}
-              <div className="cc-kv-label" title={L.triumphShop}>
-                {L.triumphShop}
-              </div>
-              <Btn
-                className="fluid"
-                disabled
-                style={{ justifyContent: 'flex-start' }}
-              >
-                {L.notInUse}
-              </Btn>
             </div>,
           )}
           {infoBlock(
@@ -4287,17 +4738,6 @@ export const CharacterCreator = () => {
               )}
               {kvButton(L.defeatGuide, L.read, () =>
                 doPref('defeat_guide', 'input'),
-              )}
-            </div>,
-          )}
-          {infoBlock(
-            L.playerRecord,
-            <div className="cc-kv">
-              {kvButton(
-                L.playerQuality,
-                L.open,
-                () => doPref('playerquality'),
-                L.playerQualityHint,
               )}
             </div>,
           )}
@@ -4572,6 +5012,16 @@ export const CharacterCreator = () => {
     },
     { key: 'lobby_music', action: 'lobby_music', label: 'lobby_music' },
     { key: 'hear_midis', action: 'hear_midis', label: 'hear_midis' },
+    {
+      key: 'hear_speech_barks',
+      action: 'hear_speech_barks',
+      label: 'hear_speech_barks',
+    },
+    {
+      key: 'hear_talk_sounds',
+      action: 'hear_talk_sounds',
+      label: 'hear_talk_sounds',
+    },
     { key: 'ambience', action: 'ambience', label: 'ambience' },
     {
       key: 'background_music',
@@ -4613,7 +5063,14 @@ export const CharacterCreator = () => {
     },
     {
       title: 'audio',
-      keys: ['lobby_music', 'hear_midis', 'ambience', 'background_music'],
+      keys: [
+        'lobby_music',
+        'hear_midis',
+        'hear_speech_barks',
+        'hear_talk_sounds',
+        'ambience',
+        'background_music',
+      ],
     },
     { title: 'round', keys: ['allow_midround_antag', 'be_voice'] },
   ];
@@ -4637,6 +5094,38 @@ export const CharacterCreator = () => {
     return windowShell(
       L.tabs.settings,
       <>
+        <div className="cc-info-grid" style={{ marginBottom: 8 }}>
+          {infoBlock(
+            L.menus,
+            <div className="cc-row">
+              <Btn
+                className="fluid"
+                icon="toggle-on"
+                title={L.togglesHint}
+                onClick={() => act('cc_open_toggles')}
+              >
+                {L.toggles}
+              </Btn>
+              <Btn
+                className="fluid"
+                icon="keyboard"
+                onClick={() => doPref('keybinds', 'menu')}
+              >
+                {L.keybinds}
+              </Btn>
+              <Btn
+                className="fluid"
+                icon="certificate"
+                onClick={() => {
+                  setTab('intimacy');
+                  setErpTab('badges');
+                }}
+              >
+                {L.erpTabs.badges}
+              </Btn>
+            </div>,
+          )}
+        </div>
         <div className="cc-info-grid cc-settings-grid">
           {SETTINGS_GROUPS.map((settingsGroup) =>
             infoBlock(
@@ -4653,6 +5142,27 @@ export const CharacterCreator = () => {
                     {kvButton(L.scalingMethod, text(game.scaling_method), () =>
                       doPref('scaling_method'),
                     )}
+                  </>
+                ) : null}
+                {settingsGroup.title === 'audio' ? (
+                  <>
+                    <div
+                      className="cc-kv-label"
+                      title={L.musicDeviceVolumeHint}
+                    >
+                      {L.settingsLabels.music_device_volume}
+                    </div>
+                    <Slider
+                      minValue={0}
+                      maxValue={100}
+                      step={1}
+                      stepPixelSize={2}
+                      unit="%"
+                      value={Number(game.music_device_volume ?? 100)}
+                      onChange={(_event, value) =>
+                        doPref('music_device_volume', undefined, { value })
+                      }
+                    />
                   </>
                 ) : null}
               </div>,
@@ -4879,27 +5389,6 @@ export const CharacterCreator = () => {
       .flatMap((faith) => faith.patrons)
       .find((entry) => asBool(entry.selected));
     const quirkEntries = data.cc_quirks?.entries || [];
-    const statBreakdown = (stat: StatRow) => (
-      <>
-        {stat.desc ? <div style={{ marginBottom: 6 }}>{stat.desc}</div> : null}
-        <div className="cc-tip-label">{L.statParts}:</div>
-        <div>
-          {stat.base} {L.statBase}
-        </div>
-        {stat.species ? (
-          <div>
-            {stat.species > 0 ? '+' : ''}
-            {stat.species} {L.statRace}
-          </div>
-        ) : null}
-        {stat.age ? (
-          <div>
-            {stat.age > 0 ? '+' : ''}
-            {stat.age} {L.statAge}
-          </div>
-        ) : null}
-      </>
-    );
     return (
       <Frame className="cc-card">
         <div className="cc-card-scroll cc-scroll">
@@ -4940,7 +5429,7 @@ export const CharacterCreator = () => {
                 className="cc-stat"
                 title={`${stat.name} (${stat.total})`}
                 subtitle={L.ability}
-                body={statBreakdown(stat)}
+                body={<StatParts stat={stat} labels={L} />}
               >
                 {stat.icon && stat.icon_state ? (
                   <DmIcon
@@ -4957,10 +5446,6 @@ export const CharacterCreator = () => {
             ))}
           </div>
           <div className="cc-badges">
-            <Tip className="cc-badge" title={L.triumphs} body={L.triumphsHint}>
-              <Icon name="trophy" />
-              <span>{data.triumphs ?? 0}</span>
-            </Tip>
             <Tip
               className="cc-badge"
               title={L.quirkBalance}
@@ -5026,19 +5511,16 @@ export const CharacterCreator = () => {
               {text(speciesEntry?.language)}
             </Tip>
           </div>
-          {parsed.stats.length || speciesEntry?.stats?.length ? (
+          {speciesEntry?.stats?.length ? (
             <div className="cc-card-line">
               <span className="cc-card-key">{L.statModifiers} - </span>
-              {(speciesEntry?.stats || []).map((stat, index) => (
+              {speciesEntry.stats.map((stat, index) => (
                 <Fragment key={stat.label}>
                   {index ? ', ' : ''}
                   <Tip
                     className="cc-link"
                     title={stat.name}
-                    body={
-                      data.cc_stats?.find((row) => row.label === stat.label)
-                        ?.desc || stat.name
-                    }
+                    body={L.statFromRaceHint}
                   >
                     {stat.label} {stat.value > 0 ? '+' : ''}
                     {stat.value}
@@ -5140,7 +5622,10 @@ export const CharacterCreator = () => {
       L.anySubclass,
     deity: text(data.patron_name, L.none),
     background: L.soon,
-    ability: `${L.quirkBalance}: ${data.cc_quirks?.balance ?? 0}`,
+    ability: `${L.statPointsLeft}: ${data.cc_stat_points?.left ?? 0}`,
+    phobias: data.cc_phobias?.entries.length
+      ? `${data.cc_phobias.entries.length} / ${data.cc_phobia_catalog?.max ?? 0}`
+      : L.none,
   };
   const FATE_ICONS: Record<FateCat, string> = {
     identity: 'id-card',
@@ -5153,11 +5638,13 @@ export const CharacterCreator = () => {
     deity: 'sun',
     background: 'scroll',
     ability: 'dice-d20',
+    phobias: 'ghost',
   };
   const MIRROR_ICONS: Record<MirrorCat, string> = {
     head: 'smile',
     markings: 'paint-brush',
     body: 'child',
+    prosthetics: 'cogs',
     taur: 'horse',
     genitals: 'venus-mars',
     attire: 'tshirt',
@@ -5230,13 +5717,6 @@ export const CharacterCreator = () => {
       doPref('finished');
     }
   };
-  const roundState = (data.round_start_state ||
-    '') as keyof CharacterCreatorStrings['roundStates'];
-  const roundLabel = roundState ? L.roundStates[roundState] || '' : '';
-  const roundText =
-    roundState === 'countdown'
-      ? `${roundLabel} ${formatSeconds(roundSeconds)}`
-      : roundLabel;
   const readyText = data.round_total_players
     ? `${data.round_ready_players ?? 0}/${data.round_total_players} ${L.roundReady}`
     : '';
@@ -5295,14 +5775,9 @@ export const CharacterCreator = () => {
       >
         {text(data.round_action_label)}
       </Btn>
-      {roundText || readyText ? (
+      {readyText ? (
         <div className="cc-round-line cc-topbar-extra">
-          {roundText ? (
-            <span className="cc-round-time">{roundText}</span>
-          ) : null}
-          {readyText ? (
-            <span className="cc-round-ready">{readyText}</span>
-          ) : null}
+          <span className="cc-round-ready">{readyText}</span>
         </div>
       ) : null}
       <div className="cc-grow" />
@@ -5485,8 +5960,8 @@ export const CharacterCreator = () => {
       L.dominantHand,
       L.voice,
       L.voiceType,
-      L.voiceAccent,
       L.voiceColor,
+      L.speechBark,
       L.voicePack,
       L.moans,
       L.rumours,
@@ -5499,6 +5974,43 @@ export const CharacterCreator = () => {
       path: L.mirror.attire,
       run: () => setTab('loadout'),
     });
+    for (const id of ['general', 'kinks', 'badges'] as const) {
+      hits.push({
+        label: id === 'general' ? L.erpPreferencesText : L.erpTabs[id],
+        path: `${L.tabs.intimacy} › ${L.erpTabs[id]}`,
+        run: () => {
+          setTab('intimacy');
+          setErpTab(id);
+        },
+      });
+    }
+    for (const label of [L.quirks, L.abilityScores]) {
+      hits.push({
+        label,
+        path: L.rail.ability,
+        run: () => {
+          openCharacter('fate');
+          setFateCat('ability');
+        },
+      });
+    }
+    hits.push(
+      {
+        label: L.keybinds,
+        path: L.tabs.settings,
+        run: () => doPref('keybinds', 'menu'),
+      },
+      {
+        label: L.toggles,
+        path: L.tabs.settings,
+        run: () => act('cc_open_toggles'),
+      },
+      {
+        label: L.savePreferences,
+        path: L.tabs.settings,
+        run: () => doPref('save'),
+      },
+    );
     return hits;
   };
 
@@ -5820,8 +6332,12 @@ export const CharacterCreator = () => {
       }
     }
     for (const cat of mirrorVisible) {
-      // Attire belongs to the real character; the ooze keeps its own body plan.
-      if (cat === 'attire' || (oozeMode && cat === 'taur')) {
+      // Attire and prosthetics belong to the real character; the ooze keeps its own body plan.
+      if (
+        cat === 'attire' ||
+        cat === 'prosthetics' ||
+        (oozeMode && cat === 'taur')
+      ) {
         continue;
       }
       items.push({

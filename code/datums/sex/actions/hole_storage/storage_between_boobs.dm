@@ -19,6 +19,8 @@
 	if(!.)
 		return FALSE
 	var/obj/item/dildo = user.get_active_held_item()
+	if(!check_location_accessible(user, target, BODY_ZONE_CHEST, TRUE))
+		return FALSE
 	if(!dildo)
 		return FALSE
 	if(check_sex_lock(target, ORGAN_SLOT_BREASTS, null, dildo))
@@ -38,8 +40,7 @@
 		target_organ = target.getorganslot(hole_id)
 		user.visible_message(span_warning("[user] starts inserting \the [dildo] between [target]'s boobs..."))
 
-	var/used_sex_volume = sex_volume
-	playsound(target, list('sound/misc/mat/insert (1).ogg','sound/misc/mat/insert (2).ogg'), used_sex_volume, TRUE, ignore_walls = FALSE)
+	playsound(target, list('sound/misc/mat/insert (1).ogg','sound/misc/mat/insert (2).ogg'), get_sound_volume(user), TRUE, ignore_walls = FALSE)
 
 
 /datum/sex_action/hole_storage/boobs_store/on_perform(mob/living/user, mob/living/target)
@@ -92,7 +93,7 @@
 
 	user.update_inv_hands()
 	user.update_a_intents()
-	perform_sex_action(user, target, 0.5, pain_amt, 0)
+	perform_sex_action(target, user, 0.5, pain_amt, 0)
 	handle_passive_ejaculation()
 
 /datum/sex_action/hole_storage/boobs_remove //do_time
@@ -119,6 +120,8 @@
 	. = ..()
 	if(!.)
 		return FALSE
+	if(!check_location_accessible(user, target, BODY_ZONE_CHEST, TRUE))
+		return FALSE
 	if(user.get_active_held_item())
 		return FALSE
 	return TRUE
@@ -134,8 +137,7 @@
 		target_organ = target.getorganslot(hole_id)
 		user.visible_message(span_warning("[user] starts removing items from between [target]'s boobs..."))
 
-	var/used_sex_volume = sex_volume
-	playsound(target, list('sound/misc/mat/insert (1).ogg','sound/misc/mat/insert (2).ogg'), used_sex_volume, TRUE, ignore_walls = FALSE)
+	playsound(target, list('sound/misc/mat/insert (1).ogg','sound/misc/mat/insert (2).ogg'), get_sound_volume(user), TRUE, ignore_walls = FALSE)
 
 
 /datum/sex_action/hole_storage/boobs_remove/on_perform(mob/living/user, mob/living/target)
@@ -165,6 +167,6 @@
 			user.visible_message(spanify_force("I fish out the [removed_item] from between [target]'s boobs..."))
 		removed_item.doMove(get_turf(user))
 		user.put_in_active_hand(removed_item)
-	perform_sex_action(user, target, 0.5, pain_amt, 0)
+	perform_sex_action(target, user, 0.5, pain_amt, 0)
 	handle_passive_ejaculation()
 

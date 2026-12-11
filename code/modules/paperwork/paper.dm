@@ -317,6 +317,32 @@
 
 	return t
 
+/// Letters a reader sees in paper HTML: tags removed, entities decoded.
+/obj/item/paper/proc/visible_length(html)
+	if(!html)
+		return 0
+	return length_char(html_decode(GLOB.html_tags.Replace(html, "")))
+
+/// Writes pen text at the end or into a field; refuses and shows the text back if it does not fit.
+/obj/item/paper/proc/write_text(t, obj/item/pen, mob/user, id = "end")
+	var/old_fields = fields
+	var/html = parsepencode(t, pen, user, FALSE)
+	if(isnull(html))
+		return FALSE
+	var/over = visible_length(info) + visible_length(html) - maxlen
+	if(over > 0)
+		fields = old_fields
+		if(user)
+			to_chat(user, span_warning("That is [over] letter\s too long for [src], so nothing was written. Your text:"))
+			to_chat(user, t)
+		return FALSE
+	if(id != "end")
+		addtofield(text2num(id), html)
+	else
+		info += html
+		updateinfolinks()
+	return TRUE
+
 /obj/item/paper/proc/reload_fields() // Useful if you made the paper programicly and want to include fields. Also runs updateinfolinks() for you.
 	fields = 0
 	var/laststart = 1
@@ -383,7 +409,11 @@
 
 	if(href_list["write"])
 		var/id = href_list["write"]
-		var/t =  browser_input_text(usr, "Enter what you want to write:", "Write", multiline = TRUE)
+		var/room = maxlen - visible_length(info)
+		if(room <= 0)
+			to_chat(usr, span_warning("[src] is full."))
+			return
+		var/t = browser_input_text(usr, "Enter what you want to write:", "Write", max_length = room, multiline = TRUE)
 		if(!t || !usr.can_perform_action(src, NEED_DEXTERITY|NEED_LITERACY|FORBID_TELEKINESIS_REACH))
 			return
 		var/obj/item/i = usr.get_active_held_item()	//Check to see if he still got that darn pen, also check if he's using a crayon or pen.
@@ -395,17 +425,7 @@
 			return
 
 		log_paper("[key_name(usr)] writing to paper [t]")
-		t = parsepencode(t, i, usr, FALSE) // Encode everything from pencode to html
-
-		if(t != null)	//No input from the user means nothing needs to be added
-			if((length(info) + length(t)) > maxlen)
-				to_chat(usr, "<span class='warning'>Too long. Try again.</span>")
-				return
-			if(id!="end")
-				addtofield(text2num(id), t) // He wants to edit a field, let him.
-			else
-				info += t // Oh, he wants to edit to the end of the file, let him.
-				updateinfolinks()
+		if(write_text(t, i, usr, id))
 			playsound(src, 'sound/items/write.ogg', 100, FALSE)
 			format_browse(info_links, usr)
 			update_appearance(UPDATE_ICON_STATE | UPDATE_NAME)
@@ -455,7 +475,7 @@
 			to_chat(user, span_warning("I want to write on [src], but I cannot."))
 			return
 
-		if(length(info) > maxlen)
+		if(visible_length(info) >= maxlen)
 			to_chat(user, "<span class='warning'>[src] is full of verba.</span>")
 			return
 		if(user.can_read(src))

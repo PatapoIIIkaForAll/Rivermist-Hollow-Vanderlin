@@ -19,7 +19,7 @@
 	. = ..()
 
 /obj/item/organ/genitals/penis/get_render_key_state()
-	return "[organ_size]-[erect_state]-[sheath_type]"
+	return "[get_shown_organ_size()]-[erect_state]-[sheath_type]"
 
 /obj/item/organ/genitals/penis/Insert(mob/living/M, special, drop_if_replaced, new_zone = null)
 	. = ..()

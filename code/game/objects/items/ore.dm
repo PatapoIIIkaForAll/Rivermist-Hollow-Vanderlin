@@ -31,7 +31,7 @@
 	name = "raw gold"
 	icon_state = "oregold1"
 	smeltresult = /obj/item/ingot/gold
-	sellprice = 10
+	sellprice = 25
 	melting_material = /datum/material/gold
 	item_weight = 10.1 KILOGRAMS
 	mill_result = /obj/item/ore/dust/gold
@@ -44,7 +44,7 @@
 	name = "raw silver"
 	icon_state = "oresilv1"
 	smeltresult = /obj/item/ingot/silver
-	sellprice = 8
+	sellprice = 15
 	melting_material = /datum/material/silver
 	item_weight = 5.5 KILOGRAMS
 	mill_result = /obj/item/ore/dust/silver

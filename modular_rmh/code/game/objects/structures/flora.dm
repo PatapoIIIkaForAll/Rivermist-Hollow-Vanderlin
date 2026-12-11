@@ -258,24 +258,24 @@
 	icon = 'modular_rmh/icons/obj/flora/snowflora.dmi'
 
 /obj/structure/flora/grass/brown/Initialize()
-	icon_state = "snowgrass[rand(1, 3)]bb"
 	. = ..()
+	icon_state = "snowgrass[rand(1, 3)]bb"
 
 /obj/structure/flora/grass/green
 	icon_state = "snowgrass1gb"
 	icon = 'modular_rmh/icons/obj/flora/snowflora.dmi'
 
 /obj/structure/flora/grass/green/Initialize()
-	icon_state = "snowgrass[rand(1, 3)]gb"
 	. = ..()
+	icon_state = "snowgrass[rand(1, 3)]gb"
 
 /obj/structure/flora/grass/both
 	icon_state = "snowgrassall1"
 	icon = 'modular_rmh/icons/obj/flora/snowflora.dmi'
 
 /obj/structure/flora/grass/both/Initialize()
-	icon_state = "snowgrassall[rand(1, 3)]"
 	. = ..()
+	icon_state = "snowgrassall[rand(1, 3)]"
 
 
 /obj/structure/flora/grass/sparegrass

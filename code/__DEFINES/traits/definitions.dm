@@ -77,6 +77,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_PARTIAL_DEAF "partial_deaf"
 #define TRAIT_HUSK "husk"
 #define TRAIT_CHUNKYFINGERS	"chunkyfingers" //means that you can't use weapons with normal trigger guards.
+#define TRAIT_ROTFINGERS "rotfingers" //means that you can't use weapons, equip armor and parry
 #define TRAIT_DUMB "dumb"
 #define TRAIT_MONKEYLIKE "monkeylike" //sets IsAdvancedToolUser to FALSE
 /// Cannot directly bring harm to other mobs
@@ -115,6 +116,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_TAINTED_LUX "tainted_lux"
 /// Crafting is 10% faster
 #define TRAIT_QUICK_HANDS "quick_hands"
+/// Heeled shoes cost no Speed and never trip
+#define TRAIT_HEEL_WALKER "heel_walker"
 /// Immunity to stunning effects
 #define TRAIT_STUNIMMUNE "stun_immunity"
 /// Stun duration reduced (unused)
@@ -219,6 +222,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_THERMAL_VISION "thermal_vision"
 /// Immediately upgrade grabs when in combat mode
 #define TRAIT_STRONG_GRABBER "strong_grabber"
+/// Caffeine hides the Tired debuff without curing it
+#define TRAIT_CAFFEINATED "caffeinated"
 /// Used for the choking status effect
 #define TRAIT_MAGIC_CHOKE "magic_choke"
 /// Immune to nervous cough
@@ -261,6 +266,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_ZOMBIE_IMMUNE "zombie_immune"
 /// prevents biting
 #define TRAIT_NO_BITE "no_bite"
+/// Can bite while a helmet or mask covers the mouth.
+#define TRAIT_BITERHELM "helmet_biter"
 /// is this guy a foreigner?
 #define TRAIT_FOREIGNER "Foreigner"
 /// mob cannot be ambushed for any reason
@@ -414,7 +421,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_EVENT_HUNTER "Falling Star Hunter"
 /// Species changes are disguise shifts, not growth — suppresses species_stat_pick() on gain
 #define TRAIT_IDENTITY_SHIFTING "Identity Shifting"
-/// Multiplies horny-knockout thresholds by SUCCUBUS_HORNY_KO_MULT (heroic to tire out, not immune)
+/// Multiplies horny-knockout thresholds by SUCCUBUS_HORNY_KO_MULT, and blocks orgasm strain, running dry, edging aches and the lust effects of emberwine and aphrodisiac
 #define TRAIT_LUSTFUL_STAMINA "Lustful Stamina"
 /// Doesn't consume stamina
 #define TRAIT_NOSTAMINA	"Indefatigable"
@@ -464,6 +471,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_RECOGNIZE_ADDICTS	"Addict Recognition"
 #define TRAIT_NOENERGY "Boundless Energy" //Specifically, You don't lose fatigue, but you do continue losing stamina.
 #define TRAIT_KEENEARS "Keen Ears"
+#define TRAIT_SENSITIVE_EARS "Sensitive Ears"
 #define TRAIT_POISON_RESILIENCE "Poison Resilience"
 #define TRAIT_SEED_FINDER "Seed Finder"
 /// Cannot count coins
@@ -488,7 +496,6 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_IWASREVIVED "iwasrevived" //prevents PQ gain from reviving the same person twice
 #define TRAIT_IWASUNZOMBIFIED "iwasunzombified" //prevents PQ gain from curing a zombie twice
 #define TRAIT_ZIZOID_HUNTED "zizoidhunted" // Used to signal character has been marked by death by the Zizoid cult
-#define TRAIT_LEPROSY "Leprosy"
 #define TRAIT_NUDE_SLEEPER "Nude Sleeper"
 #define TRAIT_BEAUTIFUL "Beautiful"
 #define TRAIT_UGLY "Ugly"
@@ -589,6 +596,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_NOEMBED "noembed"
 /// Can't be teleported
 #define TRAIT_NO_TELEPORT "no-teleport" //you just can't
+/// Held from afar by a telekinetic grab, so no second grab can take it.
+#define TRAIT_TELEKINESIS_CONTROLLED "telekinesis_controlled"
 #define TRAIT_NEEDS_QUENCH "Needs Quenching"
 /// Properly wielded two handed item
 #define TRAIT_WIELDED "wielded"
@@ -654,10 +663,10 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 //RMH EDITED END
 #define TRAIT_GOODLOVER			"Fabled Lover"
 #define TRAIT_NYMPHO_CURSE 		"Nymphs Curse"
-#define TRAIT_ALLURE 			"Allure"
 #define TRAIT_DARKLING 			"Darkling"
 #define TRAIT_WILDMAGIC 		"Wildmagic"
 #define TRAIT_DRUNKMASTER 		"Drunkmaster"
+/// Severs the body's rune bond and makes defeat and revival use lethal rules.
 #define TRAIT_RUNE_SEVERED		"runesevered"
 #define TRAIT_FREEZEHUNGER 		"Freeze Hunger"
 #define TRAIT_EGG_LAYER "vaginal_egg_layer"
@@ -685,3 +694,10 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_TADPOLECAVE		"Tadpole Cave"
 #define TRAIT_TENTACLECAVE		"Tentacle Cave"
 #define TRAIT_GHOSTHUB			"Ghost Hub"
+//Social traits for examining
+#define TRAIT_KNOW_WATCH "know_faction_members"
+#define TRAIT_KNOW_WATCH_RANK "know_social_rank"
+#define TRAIT_KNOW_WATCH_SPECIALIZATION "know_social_specialization"
+//Commanding system
+#define TRAIT_TOWNWATCH_COMMAND "townwatch_command"
+#define TOWNWATCH_COMMAND_TRAIT_SOURCE "townwatch_command_trait"

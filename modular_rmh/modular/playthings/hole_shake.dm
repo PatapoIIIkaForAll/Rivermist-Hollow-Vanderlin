@@ -5,18 +5,13 @@
 /datum/preference/toggle/hole_shake
 	savefile_key = "hole_shake"
 	savefile_identifier = PREF_PLAYER
+	toggles_menu_category = "Content"
+	toggles_menu_name = "Body shake"
+	toggles_menu_desc = "Let your character shake when toys, eggs, births or portals move inside them."
 	category = "gameplay"
 	can_randomize = FALSE
 	should_update_preview = FALSE
 	default_value = TRUE
-
-/client/verb/toggle_hole_shake()
-	set name = "Toggle Body Shake"
-	set desc = "Let your character shake when toys, eggs, births or portals move inside them."
-	set category = "Preferences"
-	prefs.write_preference(/datum/preference/toggle/hole_shake, !prefs.read_preference(/datum/preference/toggle/hole_shake))
-	prefs.save_preferences()
-	to_chat(usr, span_notice("Body shake [prefs.read_preference(/datum/preference/toggle/hole_shake) ? "enabled" : "disabled"] for your character."))
 
 /// Whether shaker may play body shakes. Mobs without a player shake.
 /proc/hole_shake_enabled(mob/living/shaker)
@@ -90,8 +85,8 @@
 	var/portal_twitch_text = "twitches, hips jerking at some unseen touch."
 
 /datum/sex_action/portal_base/proc/get_portal_shake_strength()
-	var/static/list/by_force = list(0.5, 1, 1.5, 2)
-	return by_force[clamp(force, SEX_FORCE_LOW, SEX_FORCE_EXTREME) - SEX_FORCE_LOW + 1]
+	var/static/list/by_force = list(0.5, 1, 1.5, 2, 2.5)
+	return by_force[clamp(force, SEX_FORCE_LOW, SEX_FORCE_UNRELENTING) - SEX_FORCE_LOW + 1]
 
 /// The wearer shakes, and people beside them sometimes see a twitch; the portal user already reads their own lines.
 /datum/sex_action/portal_base/proc/portal_touch_feedback(mob/living/user, mob/living/carbon/human/wearer, kind = "portal")

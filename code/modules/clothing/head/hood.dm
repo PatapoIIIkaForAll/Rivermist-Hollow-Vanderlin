@@ -45,6 +45,8 @@
 	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	var/default_hidden = null
+	/// Art has the raised hood in the plain state and the lowered one in "_t"; the hood still starts lowered.
+	var/art_raised_first = FALSE
 	slot_flags = ITEM_SLOT_HEAD | ITEM_SLOT_MASK
 
 	body_parts_covered = NECK
@@ -85,18 +87,25 @@
 	color = CLOTHING_BLOOD_RED
 	uses_lord_coloring = LORD_SECONDARY
 
+/obj/item/clothing/head/roguehood/Initialize(mapload, ...)
+	. = ..()
+	if(art_raised_first && toggle_icon_state)
+		icon_state = "[initial(icon_state)]_t"
+
 /obj/item/clothing/head/roguehood/AdjustClothes(mob/living/carbon/user)
+	if(ported_adjust)
+		return ..()
 	if(loc == user)
 		if(adjustable == CAN_CADJUST)
 			adjustable = CADJUSTED
 			if(toggle_icon_state)
-				icon_state = "[initial(icon_state)]_t"
+				icon_state = art_raised_first ? initial(icon_state) : "[initial(icon_state)]_t"
 			flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDEFACIALHAIR
 			body_parts_covered = NECK|HAIR|EARS|HEAD
+			block2add = FOV_BEHIND
 			if(ishuman(user))
 				var/mob/living/carbon/H = user
 				H.update_inv_head()
-			block2add = FOV_BEHIND
 		else if(adjustable == CADJUSTED)
 			ResetAdjust(user)
 		user.update_fov_angles()
@@ -104,7 +113,9 @@
 
 /obj/item/clothing/head/roguehood/ResetAdjust(mob/user)
 	. = ..()
-	flags_inv = default_hidden
+	if(art_raised_first && toggle_icon_state)
+		icon_state = "[initial(icon_state)]_t"
+	flags_inv = isnull(default_hidden) ? initial(flags_inv) : default_hidden
 	if(iscarbon(user))
 		var/mob/living/carbon/H = user
 		H.update_inv_head()
@@ -147,7 +158,8 @@
 	sleeved = null
 	dynamic_hair_suffix = ""
 	edelay_type = 1
-	adjustable = CAN_CADJUST
+	// Right-click goes to the robe, which pulls the hood down.
+	adjustable = CANT_CADJUST
 	toggle_icon_state = TRUE
 	salvage_amount = 1
 	salvage_result = /obj/item/natural/cloth
@@ -179,6 +191,5 @@
 	icon_state = "leatherhood"
 	item_state = "leatherhood"
 	body_parts_covered = HEAD_EXCEPT_MOUTH | NECK
-	flags_inv = HIDEFACE
 	armor_type = /datum/armor/leather
 	blocksound = SOFTUNDERHIT

@@ -85,8 +85,8 @@ GLOBAL_LIST_INIT(breast_strain_flavour_text, list(
 GLOBAL_LIST_INIT(breast_paizuri_bonus, list("8" = 1.2))
 /// Visible size to milking speed multiplier.
 GLOBAL_LIST_INIT(breast_milking_rate, list("7" = 1.25, "8" = 1.5))
-/// Own milk share to units leaked while sprinting; the highest share reached counts.
-GLOBAL_LIST_INIT(breast_sprint_leak, list("0.95" = 1.5, "0.75" = 1))
+/// Own milk share to units leaked while sprinting; only nearly full breasts leak.
+GLOBAL_LIST_INIT(breast_sprint_leak, list("0.95" = 1.5))
 /// Own milk share to units sprayed by a fall or chest hit.
 GLOBAL_LIST_INIT(breast_spray_amount, list("0.95" = 4, "0.75" = 3))
 
@@ -272,15 +272,15 @@ GLOBAL_LIST_INIT(breast_spray_amount, list("0.95" = 4, "0.75" = 3))
 	if(size >= 4 && ishuman(user) && get_breast_exposure(human_owner))
 		var/mob/living/carbon/human/viewer = user
 		if(viewer == owner)
-			if(viewer.get_quirk(/datum/quirk/vice/breast_enthusiast))
+			if(viewer.get_quirk(/datum/quirk/negative/breast_enthusiast))
 				lines += span_love("You take a moment to admire your own curves.")
 		else
-			if(viewer.get_quirk(/datum/quirk/vice/breast_enthusiast))
+			if(viewer.get_quirk(/datum/quirk/negative/breast_enthusiast))
 				if(size >= 7)
 					lines += span_love("[capitalize(their)] bust dominates your entire view. You've stopped pretending not to stare.")
 				else
 					lines += span_love(pick("You can't tear your eyes away from [their] cleavage.", "Your gaze keeps drifting back to [their] chest."))
-			var/datum/quirk/vice/breast_enthusiast/owner_vice = human_owner.get_quirk(/datum/quirk/vice/breast_enthusiast)
+			var/datum/quirk/negative/breast_enthusiast/owner_vice = human_owner.get_quirk(/datum/quirk/negative/breast_enthusiast)
 			owner_vice?.admired_by(human_owner, viewer)
 	return length(lines) ? lines.Join("\n") : null
 

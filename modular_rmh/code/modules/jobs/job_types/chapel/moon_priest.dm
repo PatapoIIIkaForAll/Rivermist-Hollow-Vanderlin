@@ -88,11 +88,14 @@
 		/datum/action/cooldown/spell/sacred_flame,
 		/datum/action/cooldown/spell/undirected/divine_strike,
 		/datum/action/cooldown/spell/pointed/silence,
+		/datum/action/cooldown/spell/undirected/succubus_consecrate_refuge,
+		/datum/action/cooldown/spell/succubus_deliverance,
+		/datum/action/cooldown/spell/succubus_seal_rift,
 	)
 
 /datum/job/moon_priest/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
-	spawned.verbs |= /mob/living/carbon/human/proc/churchannouncement
+	add_verb(spawned, /mob/living/carbon/human/proc/churchannouncement)
 
 	var/holder = spawned.patron?.devotion_holder
 	if(holder)
@@ -136,7 +139,7 @@
 //ANNOUNCEMENT
 
 /mob/living/carbon/human/proc/churchannouncement()
-	set name = "Announcement"
+	set name = "Church Announcement"
 	set category = "Priest"
 	if(stat)
 		return

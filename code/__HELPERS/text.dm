@@ -151,8 +151,8 @@
 				t_out += ascii2text(ascii_char)
 				last_char_group = 2
 
-			// ~   |   @  :  #  $  %  &  *  +
-			if(126,124,64,58,35,36,37,38,42,43)			//Other symbols that we'll allow (mainly for AI)
+			// |   @  :  #  $  %  &  *  +  (a ~ refuses the whole name)
+			if(124,64,58,35,36,37,38,42,43)			//Other symbols that we'll allow (mainly for AI)
 				if(!last_char_group)
 					continue	//suppress at start of string
 				if(!allow_numbers)
@@ -273,7 +273,7 @@
 //Returns a string with reserved characters and spaces before the first word and after the last word removed.
 /proc/trim(text, max_length)
 	if(max_length)
-		text = copytext(text, 1, max_length)
+		text = copytext_char(text, 1, max_length)
 	return trimtext(text) || ""
 
 //Returns a string with the first element of the string capitalized.

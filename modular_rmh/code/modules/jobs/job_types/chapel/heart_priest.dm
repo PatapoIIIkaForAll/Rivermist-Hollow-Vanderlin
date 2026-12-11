@@ -50,9 +50,7 @@
 
 	traits = list(
 		TRAIT_HOLY,
-		TRAIT_ALLURE,
 		TRAIT_GOODLOVER,
-		TRAIT_BEAUTIFUL,
 		TRAIT_SECRET_OFFICIANT,
 		TRAIT_EMPATH
 	)
@@ -86,11 +84,14 @@
 		/datum/action/cooldown/spell/sacred_flame,
 		/datum/action/cooldown/spell/enrapture,
 		/datum/action/cooldown/spell/forced_orgasm,
+		/datum/action/cooldown/spell/undirected/succubus_consecrate_refuge,
+		/datum/action/cooldown/spell/succubus_deliverance,
+		/datum/action/cooldown/spell/succubus_seal_rift,
 	)
 
 /datum/job/heart_priest/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
-	spawned.verbs |= /mob/living/carbon/human/proc/churchannouncement
+	add_verb(spawned, /mob/living/carbon/human/proc/churchannouncement)
 
 	var/holder = spawned.patron?.devotion_holder
 	if(holder)

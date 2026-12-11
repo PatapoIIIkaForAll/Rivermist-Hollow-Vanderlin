@@ -338,6 +338,67 @@
 	action.stop_runtime()
 	TEST_ASSERT(QDELETED(action), "the moved action should still stop cleanly")
 
+/// Tearing free wards the target against other casters' Mage Hands, but not against their own.
+/datum/unit_test/mage_hand_tear_free_wards_target/Run()
+	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other_caster = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(start_mage_hand_tether(caster, target, 2 MINUTES, 7, TRUE, FALSE, FALSE), "the tether should start")
+	var/datum/sex_remote_context/mage_hand/context = get_mage_hand_context(caster, target)
+	TEST_ASSERT_NOTNULL(context, "the caster's scene should index the tether")
+
+	context.tear_free(target)
+	TEST_ASSERT(QDELETED(context), "tearing free should end the tether")
+	TEST_ASSERT_NOTNULL(target.has_status_effect(/datum/status_effect/mage_hand_ward), "tearing free should ward the target")
+	TEST_ASSERT(!start_mage_hand_tether(other_caster, target, 2 MINUTES, 7, TRUE, FALSE, FALSE), "the ward should refuse another caster's hand")
+	TEST_ASSERT(start_mage_hand_tether(target, target, 2 MINUTES, 7, TRUE, FALSE, FALSE), "the ward should not refuse the target's own hand")
+	clear_mage_hand_tethers_for(target)
+
+/// A caster's Mage Hand on themself opens partner-only acts on their own body.
+/datum/unit_test/mage_hand_self_tether_allows_partner_acts/Run()
+	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
+	TEST_ASSERT(start_mage_hand_tether(caster, caster, 2 MINUTES, 7, TRUE, FALSE, FALSE), "the self tether should start")
+	var/datum/sex_scene_controller/controller = caster.open_sex_scene(caster, show_ui = FALSE)
+	TEST_ASSERT_NOTNULL(controller, "the caster should hold a scene on themself")
+
+	var/datum/sex_action_proposal/proposal = controller.create_action_proposal(/datum/sex_action/rub_body, "unit_test")
+	TEST_ASSERT(proposal.action.shows_on_menu(caster, caster), "one's own Mage Hand should offer rubbing one's own body")
+	qdel(proposal)
+
+	clear_mage_hand_tethers_for(caster)
+	proposal = controller.create_action_proposal(/datum/sex_action/rub_body, "unit_test")
+	TEST_ASSERT(!proposal.action.shows_on_menu(caster, caster), "without the hand, rubbing a body stays a partner act")
+	qdel(proposal)
+
+/// A ghostly-hand grab floats a small item to the clicked spot, refuses big ones, and lets go out of range.
+/datum/unit_test/mage_hand_grab_floats_item/Run()
+	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
+	var/turf/item_start = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y, run_loc_floor_bottom_left.z)
+	var/turf/destination = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
+	var/obj/item/small = allocate(/obj/item, item_start)
+	small.w_class = WEIGHT_CLASS_SMALL
+	var/obj/item/bulky = allocate(/obj/item, item_start)
+	bulky.w_class = WEIGHT_CLASS_BULKY
+
+	TEST_ASSERT(!start_mage_hand_grab(caster, bulky, 7), "the hand should refuse items too big to carry")
+	TEST_ASSERT(start_mage_hand_grab(caster, small, 7), "the hand should take hold of a small loose item")
+	var/obj/item/tk_grab/grab = locate() in caster.held_items
+	TEST_ASSERT_NOTNULL(grab, "the grab should sit in the caster's hand")
+	TEST_ASSERT(!start_mage_hand_grab(caster, small, 7), "an item already held should refuse a second grab")
+
+	var/overlays_at_rest = length(small.overlays)
+	grab.handle_target(destination, caster)
+	TEST_ASSERT(length(small.overlays) > overlays_at_rest, "a floating item should carry the ghostly hand")
+	sleep(2 SECONDS)
+	TEST_ASSERT_EQUAL(small.loc, destination, "the item should float to the clicked spot")
+	TEST_ASSERT_EQUAL(length(small.overlays), overlays_at_rest, "the ghostly hand should come off once the item arrives")
+
+	grab.max_range = 0
+	sleep(1 SECONDS)
+	TEST_ASSERT(QDELETED(grab), "the grab should let go once the item is out of range")
+	TEST_ASSERT(!HAS_TRAIT(small, TRAIT_TELEKINESIS_CONTROLLED), "letting go should free the item for another grab")
+	grab = null
+
 /datum/unit_test/sex_scene_recognizes_spitroast_pattern/Run()
 	var/mob/living/carbon/human/focus = allocate(/mob/living/carbon/human)
 	var/mob/living/carbon/human/oral_partner = allocate(/mob/living/carbon/human)
@@ -604,9 +665,15 @@
 	var/datum/ai_behavior/horny/horny_behavior = new
 	TEST_ASSERT(horny_behavior.setup(controller, BB_BASIC_MOB_CURRENT_HORNY_TARGET, BB_TARGETTING_DATUM) != FALSE, "the horny behavior should acquire its opted-in target")
 	TEST_ASSERT_NULL(horny_npc.sex_scene, "the chase should not bind a sex scene before the NPC reaches its target")
-	horny_behavior.perform(1, controller, BB_BASIC_MOB_CURRENT_HORNY_TARGET, BB_TARGETTING_DATUM)
-	var/datum/sex_scene_controller/scene_controller = horny_npc.sex_scene?.get_controller(horny_npc)
-	TEST_ASSERT_NOTNULL(scene_controller, "the horny NPC should bind an actor-owned scene controller after reaching its target")
+	// The phased hunt seizes, holds and preps over several beats before the act starts.
+	var/datum/sex_scene_controller/scene_controller
+	for(var/beat in 1 to 12)
+		horny_npc.next_move = 0
+		horny_behavior.perform(1, controller, BB_BASIC_MOB_CURRENT_HORNY_TARGET, BB_TARGETTING_DATUM)
+		scene_controller = horny_npc.sex_scene?.get_controller(horny_npc)
+		if(length(scene_controller?.get_active_actions()))
+			break
+	TEST_ASSERT_NOTNULL(scene_controller, "the horny NPC should bind an actor-owned scene controller after reaching its target (phase [controller.blackboard[BB_HORNY_PHASE]])")
 	TEST_ASSERT_EQUAL(controller.blackboard[BB_BASIC_MOB_CURRENT_HORNY_TARGET], target, "scene acquisition should not cancel the horny behavior")
 	var/list/active_actions = scene_controller.get_active_actions()
 	TEST_ASSERT_EQUAL(length(active_actions), 1, "the horny NPC should start one runtime action after reaching its target")
@@ -622,3 +689,38 @@
 	TEST_ASSERT_NOTNULL(replacement_controller, "a failed horny encounter should not prevent the NPC from acquiring a different target")
 	qdel(replacement_controller)
 	qdel(horny_behavior)
+
+/// Records every mob that receives sex stimulation.
+/datum/sex_scene_receive_probe
+	var/list/receivers = list()
+
+/datum/sex_scene_receive_probe/proc/on_receive(mob/living/source)
+	SIGNAL_HANDLER
+	receivers += source
+
+/// Putting an item into a partner's body stimulates the partner, not the one who inserts it.
+/datum/unit_test/hole_storage_insert_stimulates_receiver/Run()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human)
+	target.gender = FEMALE
+	target.give_genitals()
+	TEST_ASSERT_NOTNULL(target.getorganslot(ORGAN_SLOT_BREASTS), "Test setup: the target needs breasts")
+	var/obj/item/stored = allocate(/obj/item)
+	stored.w_class = WEIGHT_CLASS_TINY
+	user.put_in_active_hand(stored)
+
+	var/datum/sex_scene_controller/session = user.open_sex_scene(target, show_ui = FALSE)
+	var/datum/sex_action/hole_storage/boobs_store/action = session.instantiate_action(/datum/sex_action/hole_storage/boobs_store)
+	TEST_ASSERT(action.bind_runtime(session), "Test setup: the action should bind to the session")
+	var/datum/sex_scene_receive_probe/probe = allocate(/datum/sex_scene_receive_probe)
+	probe.RegisterSignal(user, COMSIG_SEX_RECEIVE_ACTION, TYPE_PROC_REF(/datum/sex_scene_receive_probe, on_receive))
+	probe.RegisterSignal(target, COMSIG_SEX_RECEIVE_ACTION, TYPE_PROC_REF(/datum/sex_scene_receive_probe, on_receive))
+
+	action.on_perform(user, target)
+
+	TEST_ASSERT(stored.loc != user, "Test setup: the item should leave the inserter's hand")
+	TEST_ASSERT(target in probe.receivers, "The partner receiving the item should feel it")
+	TEST_ASSERT(!(user in probe.receivers), "The inserter must not feel the partner's insertion")
+
+	qdel(action)
+	qdel(session)

@@ -271,7 +271,9 @@
 			var/mob/living/thrower = throwingdatum?.get_thrower()
 			if(!istype(thrower))
 				thrower = null
-			var/armor = run_armor_check(zone, damage_type, "", "", I.armor_penetration, damage = I.throwforce, used_weapon = I, attacker = thrower)
+			var/armor = 0
+			if(!I.ignore_throw_armor)
+				armor = run_armor_check(zone, damage_type, "", "", I.armor_penetration, damage = I.throwforce, used_weapon = I, attacker = thrower)
 			next_attack_msg.Cut()
 			var/nodmg = FALSE
 			var/damagetype = damage_type
@@ -285,7 +287,8 @@
 			var/real_damage = apply_damage(I.throwforce, damagetype, zone, armor)
 			if(!real_damage)
 				nodmg = TRUE
-				next_attack_msg += span_warning(" Armor stops the damage.")
+				if(!I.ignore_throw_armor)
+					next_attack_msg += span_warning(" Armor stops the damage.")
 			clear_damage_attack_context()
 			if(!nodmg)
 				if(iscarbon(src))
@@ -331,7 +334,10 @@
 		return FALSE
 
 	if(!user.pulling || user.pulling == src)
+		var/was_pulling = user.pulling == src
 		user.start_pulling(src, suppress_message = suppress_message, item_override = item_override)
+		if(!was_pulling && user.pulling == src)
+			show_compliance_notice(user)
 		return
 
 //proc to upgrade a simple pull into a more aggressive grab.
@@ -372,7 +378,10 @@
 
 	var/probby = clamp((((8 + (((GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH) - GET_MOB_ATTRIBUTE_VALUE(src, STAT_STRENGTH))/4) + skill_diff)) * 5 + rand(-5, 5)) * combat_modifier), 5, 95)
 
-	if(!prob(probby) && !instant && !stat && cmode)
+	// A compliant target gives no struggle, so the grip always tightens.
+	if(is_compliant())
+		show_compliance_notice(user)
+	else if(!prob(probby) && !instant && !stat && cmode)
 		var/self_message
 		if(src.client?.prefs.read_preference(/datum/preference/toggle/showrolls))
 			self_message = span_warning("I struggle with [user]! ([probby]%)")

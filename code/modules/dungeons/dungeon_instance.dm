@@ -209,7 +209,7 @@
 				loot_caches += cache
 				// Created after layout caching, so mark it native by hand or it
 				// would be ejected outside as a "foreign movable" on collapse.
-				native_movables[cache] = TRUE
+				track_native_movable(cache)
 			qdel(loot_marker)
 
 		for(var/obj/effect/landmark/dungeon/gate/gate_marker in current_turf)
@@ -316,7 +316,7 @@
 	if(!sealed)
 		cache.unseal()
 	loot_caches += cache
-	native_movables[cache] = TRUE
+	track_native_movable(cache)
 	return cache
 
 /// Resolves the run that owns a larder tag (see /datum/dungeon_run/get_larder_tag).
@@ -356,7 +356,7 @@
 	lair_entrance.lair_tag = run_tag
 	LAZYADDASSOCLIST(GLOB.kidnap_entrance_markers, run_tag, lair_entrance)
 	LAZYREMOVEASSOC(GLOB.kidnap_entrance_markers, "default", lair_entrance)
-	native_movables[lair_entrance] = TRUE
+	track_native_movable(lair_entrance)
 	// Escape tile beside it, so a released captive can crawl out.
 	for(var/turf/adjacent as anything in RANGE_TURFS(1, larder_turf))
 		if(adjacent == larder_turf || !is_valid_drop_turf(adjacent, null))
@@ -365,7 +365,7 @@
 		lair_escape.lair_tag = run_tag
 		LAZYADDASSOCLIST(GLOB.kidnap_escape_markers, run_tag, lair_escape)
 		LAZYREMOVEASSOC(GLOB.kidnap_escape_markers, "default", lair_escape)
-		native_movables[lair_escape] = TRUE
+		track_native_movable(lair_escape)
 		break
 
 /datum/pocket_dimension/dungeon/proc/get_open_dungeon_turfs()
@@ -498,7 +498,7 @@
 		if(drop_turf)
 			var/obj/item/dungeon_key/key = new(drop_turf)
 			key.key_id = keyholder_drops[source_ref]
-			native_movables[key] = TRUE
+			track_native_movable(key)
 		keyholder_drops -= source_ref
 	if(owning_run)
 		var/floor_for_drops = owning_run.floor
@@ -515,7 +515,7 @@
 		if(pending_waves > 0)
 			spawn_next_wave()
 		else
-			on_cleared()
+			on_cleared(last_guardian = source)
 
 /// Wave rooms hold their clear until every wave has fallen; each wave is one
 /// mob bigger than the last. Spawns synchronously so tests stay deterministic.
@@ -539,7 +539,7 @@
 		if(occupant.client)
 			to_chat(occupant, span_userdanger("The dark disgorges another wave!"))
 
-/datum/pocket_dimension/dungeon/proc/on_cleared(silent = FALSE)
+/datum/pocket_dimension/dungeon/proc/on_cleared(silent = FALSE, mob/living/last_guardian = null)
 	if(cleared)
 		return
 	cleared = TRUE
@@ -551,24 +551,85 @@
 		for(var/mob/occupant as anything in get_occupants())
 			to_chat(occupant, span_notice("The hostile presence fades. The walls give a long, grinding groan - this place will not hold its shape forever."))
 	owning_run?.on_room_cleared(src)
+	notify_entrance_cleared(last_guardian)
+
+/// Tells a standalone entrance its dungeon was cleared, naming the last guardian and the players inside.
+/datum/pocket_dimension/dungeon/proc/notify_entrance_cleared(mob/living/last_guardian)
+	if(owning_run)
+		return
+	var/obj/structure/dungeon_entrance/entrance = get_pocket_holder()
+	if(!istype(entrance) || QDELETED(entrance))
+		return
+	var/list/mob/living/clearers = list()
+	for(var/mob/living/occupant in get_occupants())
+		if(!QDELETED(occupant) && occupant.stat != DEAD && (occupant.mind || occupant.client))
+			clearers += occupant
+	SEND_SIGNAL(entrance, COMSIG_DUNGEON_ENTRANCE_CLEARED, src, last_guardian, clearers)
 
 /datum/pocket_dimension/dungeon/proc/is_native_dungeon_mob(mob/subject)
 	if(subject.mind || subject.client)
 		return FALSE
 	return !!native_mob_refs?["[REF(subject)]"]
 
-// Infinite-run rooms swallow whatever was left on the floor; standalone
-// one-shot dungeons keep the base behavior (dropped items eject to the entrance).
+/// TRUE for a dead body nobody ever played and no mob is carrying.
+/datum/pocket_dimension/dungeon/proc/is_disposable_body(mob/subject)
+	if(!isliving(subject) || istype(subject, /mob/living/brain) || subject.stat != DEAD)
+		return FALSE
+	if(subject.client || subject.key || get_mind(subject, TRUE))
+		return FALSE
+	var/mob/living/body = subject
+	var/mob/carrier = ismob(body.buckled) ? body.buckled : body.pulledby
+	if(ismob(carrier) && (carrier.mind || carrier.client))
+		return FALSE
+	for(var/atom/holder = body.loc; holder && !isturf(holder); holder = holder.loc)
+		if(ismob(holder))
+			return FALSE
+	return TRUE
+
+/// TRUE for a loose body part or organ that is not a prosthetic and holds no player's brain.
+/datum/pocket_dimension/dungeon/proc/is_disposable_remains(atom/movable/movable)
+	if(istype(movable, /obj/item/bodypart))
+		var/obj/item/bodypart/part = movable
+		if(part.status == BODYPART_ROBOTIC)
+			return FALSE
+	else if(istype(movable, /obj/item/organ))
+		var/obj/item/organ/organ = movable
+		if(IS_ROBOTIC_ORGAN(organ))
+			return FALSE
+	else
+		return FALSE
+	return !holds_minded_brain(movable)
+
+/// Deletes loose body parts and organs; items stuck or stored in them go to the exit.
+/datum/pocket_dimension/dungeon/proc/delete_loose_remains(atom/override_destination = null)
+	var/atom/target = get_exit_destination(override_destination)
+	for(var/atom/movable/movable as anything in get_preservable_foreign_movables())
+		if(QDELETED(movable) || !is_disposable_remains(movable))
+			continue
+		if(target)
+			for(var/obj/item/stored in movable.get_all_contents())
+				if(istype(stored, /obj/item/bodypart) || istype(stored, /obj/item/organ))
+					continue
+				if(istype(stored.loc, /obj/item/bodypart) || istype(stored.loc, /obj/item/organ))
+					transfer_foreign_movable(stored, target)
+		qdel(movable)
+
+// Run rooms delete leftovers; standalone dungeons delete loose remains and eject the rest to the entrance.
 /datum/pocket_dimension/dungeon/eject_foreign_movables(items_only = FALSE, atom/override_destination = null)
 	if(!delete_foreign_on_collapse)
+		delete_loose_remains(override_destination)
 		return ..()
+	var/atom/target = get_exit_destination(override_destination)
 	for(var/atom/movable/movable as anything in get_preservable_foreign_movables(items_only))
+		if(target && holds_minded_brain(movable))
+			transfer_foreign_movable(movable, target)
+			continue
 		qdel(movable)
 	QDEL_LIST_ASSOC_VAL(hibernated_foreign_movables)
 	if(storage && !length(storage.contents))
 		QDEL_NULL(storage)
 
-// Native dungeon mobs die with the dungeon instead of being dumped outside.
+// Native dungeon mobs and unplayed corpses die with the dungeon instead of being dumped outside.
 // Captives held in this room's larder are released before the eject moves them.
 /datum/pocket_dimension/dungeon/eject_occupants(message = null, atom/override_destination = null)
 	var/run_tag = owning_run?.get_larder_tag()
@@ -577,7 +638,7 @@
 			continue
 		if(current_trait && isliving(occupant))
 			current_trait.on_mob_exited(src, occupant)
-		if(is_native_dungeon_mob(occupant))
+		if(is_native_dungeon_mob(occupant) || is_disposable_body(occupant))
 			qdel(occupant)
 			continue
 		if(run_tag)

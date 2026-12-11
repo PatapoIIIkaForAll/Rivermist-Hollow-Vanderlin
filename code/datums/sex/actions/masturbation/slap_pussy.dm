@@ -45,13 +45,13 @@
 			arousal_amt = 1.7
 			pain_amt = 3.4
 			orgasm_amt = 0.7
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "smacks"
 			arousal_amt = 1.5
 			pain_amt = 4.8
 			orgasm_amt = 0.5
 
-	playsound(user, sound, 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(user, sound, get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [user.p_their()] [pussy_text]."))
 
@@ -70,7 +70,7 @@
 	stamina_cost = 0
 
 /datum/sex_action/masturbate/other/slap_pussy/shows_on_menu(mob/living/user, mob/living/target)
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	if(!target.getorganslot(ORGAN_SLOT_VAGINA))
 		return FALSE
@@ -80,7 +80,7 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	if(!check_location_accessible(user, target, BODY_ZONE_PRECISE_GROIN, TRUE))
 		return FALSE
@@ -111,13 +111,13 @@
 			arousal_amt = 1.7
 			pain_amt = 3.4
 			orgasm_amt = 0.7
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "smacks"
 			arousal_amt = 1.5
 			pain_amt = 4.8
 			orgasm_amt = 0.5
 
-	playsound(target, sound, 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(target, sound, get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [target]'s [pussy_text]."))
 

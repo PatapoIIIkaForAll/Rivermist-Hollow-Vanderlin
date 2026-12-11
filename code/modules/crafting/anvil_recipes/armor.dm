@@ -271,6 +271,13 @@
 	created_item = /obj/item/clothing/head/helmet/townwatch/gatemaster
 	craftdiff = 1
 
+/datum/anvil_recipe/armor/iron/townbarbute
+	name = "Town Watch Barbute (+Bar)"
+	recipe_name = "a heavy iron helmet"
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/helmet/townbarbute
+	craftdiff = 3
+
 /datum/anvil_recipe/armor/iron/winged_helmet
 	name = "Winged Helmet"
 	recipe_name = "an iron helmet"
@@ -285,9 +292,16 @@
 
 /datum/anvil_recipe/armor/steel/bastion_helm
 	name = "Bastion helm (+Bar X2)"
-	recipe_name = "a heavy steel bastion helmet"
+	recipe_name = "a heavy steel bastion helmet. Often worn by the elite of the town watch."
 	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/helmet/heavy/necked
+	craftdiff = 2
+
+/datum/anvil_recipe/armor/steel/warden_helm
+	name = "Warden's helmet (+Bar X1)"
+	recipe_name = "a heavy steel helmet. Often worn by the Prosecutors of the town watch."
+	additional_items = list(/obj/item/ingot/steel)
+	created_item = /obj/item/clothing/head/helmet/townwatch/town_warden
 	craftdiff = 2
 
 /datum/anvil_recipe/armor/steel/pegasusknighthelm
@@ -296,6 +310,13 @@
 	additional_items = list(/obj/item/natural/cloth)
 	created_item = /obj/item/clothing/head/helmet/pegasusknight
 	craftdiff = 2
+
+/datum/anvil_recipe/armor/steel/bulwarkhelm
+	name = "Veteran's watch helmet (+Cloth)"
+	recipe_name = "archaic helmet of a symbol long forgotten"
+	additional_items = list(/obj/item/natural/cloth)
+	created_item = /obj/item/clothing/head/helmet/townwatch/gatemaster/bulwark
+	craftdiff = 4
 
 /datum/anvil_recipe/armor/steel/crusader_helm
 	name = "Crusader helm (+Bar X2)"
@@ -530,7 +551,7 @@
 
 /datum/anvil_recipe/armor/steel/templar/helmet_noc
 	name = "Mystra Helmet (+Silver Bar)"
-	recipe_name = "a noc helmet"
+	recipe_name = "a mystra helmet" //RMH EDITED
 	created_item = /obj/item/clothing/head/helmet/heavy/necked/noc
 	additional_items = list(/obj/item/ingot/silver)
 
@@ -1111,6 +1132,12 @@
 	name = "Gold Mask"
 	created_item = /obj/item/clothing/face/facemask/goldmask
 
+/datum/anvil_recipe/armor/gold/barding
+	name = "Golden Barding (+1 Gold)"
+	additional_items = list(/obj/item/ingot/gold)
+	created_item = /obj/item/clothing/barding/gold
+	craftdiff = 4
+
 //////////////////////////////////////////////////////////////////////////////////////////////
 // --------- BLACKSTEEL -----------
 /datum/anvil_recipe/armor/blacksteel
@@ -1306,7 +1333,7 @@
 	craftdiff = 3
 
 /datum/anvil_recipe/armor/nochelm
-	name = "noc helmet"
+	name = "mystra helmet" //RMH EDITED
 	req_bar = /obj/item/ingot/steel
 	created_item = /obj/item/clothing/head/helmet/heavy/nochelm
 	craftdiff = 3

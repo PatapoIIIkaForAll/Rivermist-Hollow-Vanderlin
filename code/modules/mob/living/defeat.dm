@@ -80,6 +80,10 @@
 	defeat_enforce_ko_only_rune_optout()
 	ensure_defeat_monitor()
 
+/// A severed body uses lethal play without changing the player's saved defeat preference.
+/mob/living/proc/get_effective_defeat_mode()
+	return HAS_TRAIT(src, TRAIT_RUNE_SEVERED) ? DEFEAT_MODE_NO_RETURN : defeat_mode
+
 /// Knockout Only means no rune: sever any bond that roundstart auto-linking (a separate path from
 /// prefs, so ordering between the two is unreliable) may have forged, so the player never gets the
 /// rune's Call offer layered over their chosen self-rescue. Enforced whenever prefs land on a body;
@@ -89,22 +93,24 @@
 		return FALSE
 	if(!ishuman(src))
 		return FALSE
-	// Strip the mind from every rune controller (clears linked body, rescue offers, ghost return).
-	if(mind)
-		unlink_mind_from_other_resurrection_runes(mind, null)
-	// And clear a dangling tag left by any tag-only or mindless edge, so the controller lookup
-	// (which resolves through rune_linked) can never surface a rescue for this body.
-	var/mob/living/carbon/human/human_owner = src
-	if(human_owner.rune_linked != RUNE_LINK_NONE)
-		human_owner.rune_linked = RUNE_LINK_NONE
+	unlink_resurrection_rune()
 	return TRUE
 
+/mob/living/proc/on_rune_severed_trait_gain()
+	SIGNAL_HANDLER
+	unlink_resurrection_rune()
+	remove_status_effect(/datum/status_effect/defeat_knockout)
+
+/mob/living/proc/on_rune_severed_trait_loss()
+	SIGNAL_HANDLER
+	ensure_defeat_monitor()
+
 /mob/living/proc/ensure_defeat_monitor()
+	if(HAS_TRAIT(src, TRAIT_RUNE_SEVERED))
+		return
 	// Clientless mobs opted into horny-KO get the monitor regardless of carbon defeat eligibility.
 	if(mob_horny_defeat_enabled && !client)
 		AddComponent(/datum/component/defeat_monitor)
-		return
-	if(defeat_mode == DEFEAT_MODE_NO_RETURN)
 		return
 	if(!defeat_system_is_eligible())
 		return
@@ -113,7 +119,7 @@
 /mob/living/proc/defeat_system_is_eligible()
 	if(defeat_lethal_bypass || defeat_final_death || suiciding)
 		return FALSE
-	if(defeat_mode == DEFEAT_MODE_NO_RETURN)
+	if(get_effective_defeat_mode() == DEFEAT_MODE_NO_RETURN)
 		return FALSE
 	if(!iscarbon(src))
 		return FALSE
@@ -124,7 +130,8 @@
 		return FALSE
 	if(defeat_system_ai_opt_in)
 		return TRUE
-	if(client || mind)
+	// NPCs like orc warlords carry a keyless mind; only a player's keyed mind earns the regular KO.
+	if(client || mind?.key)
 		return TRUE
 	return FALSE
 
@@ -132,6 +139,8 @@
 /// their own; everyone else falls back to the full carbon defeat eligibility. Kept separate so the mob
 /// path never drags a mob into the player damage/pain/hazard defeat flow.
 /mob/living/proc/horny_defeat_is_eligible()
+	if(HAS_TRAIT(src, TRAIT_RUNE_SEVERED))
+		return FALSE
 	if(mob_horny_defeat_enabled && !client)
 		return TRUE
 	return defeat_system_is_eligible()
@@ -173,13 +182,95 @@
 /// The clientless-mob counterpart of enter_defeat's horny branch. No snapshot, no trauma, no carbon
 /// injury stabilization - just the long mob KO. Guarded so it only ever touches an enabled clientless mob.
 /mob/living/proc/enter_mob_horny_defeat(mob/living/source)
-	if(!mob_horny_defeat_enabled || client)
+	if(!mob_horny_defeat_enabled || client || HAS_TRAIT(src, TRAIT_RUNE_SEVERED))
 		return FALSE
 	if(stat == DEAD)
 		return FALSE
 	if(has_status_effect(/datum/status_effect/mob_horny_knockout))
 		return FALSE
 	apply_status_effect(/datum/status_effect/mob_horny_knockout)
+	return TRUE
+
+/// Lets go of everything this mob holds, so a spent mob never keeps its prey pinned.
+/mob/living/proc/drop_all_grabs()
+	stop_pulling()
+	for(var/obj/item/grabbing/grab in held_items)
+		dropItemToGround(grab, silent = TRUE)
+
+/// Arms tied counts as bound: legs alone still leave it free to strike.
+/mob/living/proc/mob_horny_ko_arms_bound()
+	return HAS_TRAIT(src, TRAIT_RESTRAINED)
+
+/// Weakrefs to the bonds this mob woke up in. Only those exact items go unfought.
+/mob/living/var/list/docile_restraints
+
+/mob/living/proc/remember_docile_restraints()
+	return
+
+/mob/living/carbon/remember_docile_restraints()
+	LAZYNULL(docile_restraints)
+	if(handcuffed)
+		LAZYADD(docile_restraints, WEAKREF(handcuffed))
+	if(legcuffed)
+		LAZYADD(docile_restraints, WEAKREF(legcuffed))
+
+/mob/living/proc/is_docile_restraint(obj/item/restraint)
+	if(!restraint || client || !LAZYLEN(docile_restraints))
+		return FALSE
+	for(var/datum/weakref/ref as anything in docile_restraints)
+		if(ref.resolve() == restraint)
+			return TRUE
+	return FALSE
+
+/// TRUE when every bond on this clientless mob is one it accepted while spent.
+/mob/living/carbon/proc/restraints_all_docile()
+	if(!handcuffed && !legcuffed)
+		return FALSE
+	if(handcuffed && !is_docile_restraint(handcuffed))
+		return FALSE
+	if(legcuffed && !is_docile_restraint(legcuffed))
+		return FALSE
+	return TRUE
+
+/// Help-intent rescue for a spent mob. Returns TRUE when the click was used for it.
+/mob/living/proc/try_mob_horny_ko_help_up(mob/living/helper)
+	if(!has_status_effect(/datum/status_effect/mob_horny_knockout))
+		return FALSE
+	if(!istype(helper) || helper == src || helper.stat != CONSCIOUS)
+		return FALSE
+	helper.visible_message(span_notice("[helper] kneels and starts bringing [src] back to [p_their()] senses..."), span_notice("I start bringing [src] back to [p_their()] senses..."))
+	if(!do_after(helper, DEFEAT_MOB_HORNY_HELP_UP_TIME, src))
+		to_chat(helper, span_warning("I stop tending to [src]."))
+		return TRUE
+	if(!has_status_effect(/datum/status_effect/mob_horny_knockout))
+		return TRUE
+	remove_status_effect(/datum/status_effect/mob_horny_knockout)
+	helper.visible_message(span_notice("[helper] helps [src] back up."), span_notice("I help [src] back up."))
+	return TRUE
+
+/// Warns before lifting an unbound spent mob. Returns TRUE when the lift may go ahead.
+/mob/living/proc/confirm_mob_horny_ko_lift(mob/living/lifter)
+	if(!has_status_effect(/datum/status_effect/mob_horny_knockout) || mob_horny_ko_arms_bound())
+		return TRUE
+	if(!lifter?.client)
+		return TRUE
+	var/choice = tgui_alert(lifter, "[src] is not bound. [capitalize(p_they())] might come to while lifted and attack you. Lift [p_them()] anyway?", "Lift [src]?", list("Lift", "Leave"))
+	return choice == "Lift"
+
+/// After a lift, an unbound spent mob may wake, throw off its carrier and turn on them.
+/mob/living/proc/roll_mob_horny_ko_lash_out(mob/living/carrier)
+	if(!has_status_effect(/datum/status_effect/mob_horny_knockout) || mob_horny_ko_arms_bound())
+		return FALSE
+	if(!prob(DEFEAT_MOB_HORNY_LIFT_LASH_CHANCE))
+		return FALSE
+	remove_status_effect(/datum/status_effect/mob_horny_knockout)
+	if(buckled)
+		buckled.unbuckle_mob(src, force = TRUE)
+	carrier.visible_message(span_danger("[src] comes to on [carrier]'s shoulder and lashes out!"), span_userdanger("[src] comes to and lashes out at me!"))
+	carrier.Knockdown(DEFEAT_MOB_HORNY_LASH_KNOCKDOWN)
+	if(ai_controller)
+		ai_controller.add_blackboard_key_assoc_lazylist(BB_BASIC_MOB_RETALIATE_LIST, carrier, world.time)
+		ai_controller.set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, carrier)
 	return TRUE
 
 /// Arms the KO Only self-rescue (§8 anti-softlock) when nothing else can save the victim - i.e. a
@@ -198,7 +289,7 @@
 /// TRUE when a linked rune can actually pull this KO+Rune victim back right now (a spendable charge).
 /// A depleted or uncallable rune returns FALSE, so the victim is treated like KO Only for self-rescue.
 /mob/living/proc/defeat_has_rune_safety_net()
-	if(defeat_mode != DEFEAT_MODE_KO_RUNE)
+	if(get_effective_defeat_mode() != DEFEAT_MODE_KO_RUNE)
 		return FALSE
 	var/datum/resurrection_rune_controller/controller = get_resurrection_rune_controller_for_user(src)
 	if(controller && (src in controller.resurrecting) && !controller.resurrections_disabled())
@@ -209,7 +300,7 @@
 /// destroyed): forge an emergency bond to the public city rune on the spot, so the rune-return path
 /// can still reach them instead of leaving them stranded as if they were KO Only. No-op for other modes.
 /mob/living/proc/defeat_ensure_emergency_rune_link()
-	if(defeat_mode != DEFEAT_MODE_KO_RUNE)
+	if(get_effective_defeat_mode() != DEFEAT_MODE_KO_RUNE)
 		return FALSE
 	if(!ishuman(src) || !mind)
 		return FALSE
@@ -489,6 +580,17 @@
 /// Damage measured against the defeat threshold: brute, weighted burn, toxin and clone, without oxygen.
 /mob/living/proc/get_defeat_damage_pool()
 	return getBruteLoss() + (getFireLoss() * DEFEAT_BURN_DAMAGE_WEIGHT) + getToxLoss() + getCloneLoss()
+
+/// Prosthetic limbs are left out: beating a wooden arm wears the device, not the wearer.
+/mob/living/carbon/get_defeat_damage_pool()
+	var/brute = 0
+	var/burn = 0
+	for(var/obj/item/bodypart/bodypart as anything in bodyparts)
+		if(bodypart.is_prosthetic())
+			continue
+		brute += bodypart.brute_dam
+		burn += bodypart.burn_dam
+	return brute + (burn * DEFEAT_BURN_DAMAGE_WEIGHT) + getToxLoss() + getCloneLoss()
 
 /// Draws a blood tax from this mob to power the resurrection rune.
 /// Stub: currently just removes the blood. TODO: deposit the drawn blood into the
@@ -916,7 +1018,19 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	else
 		ADD_TRAIT(owner, TRAIT_DEFEAT_REFUSE_ADVANCES, KIDNAP_TRAIT)
 		to_chat(owner, span_notice("You steel yourself and rebuff the lair - its denizens will leave you be."))
+		var/mob/living/living_owner = owner
+		living_owner.end_npc_horny_scenes()
 	update_state()
+
+/// Stops every act a clientless partner runs on src, so a rebuff takes hold at once.
+/mob/living/proc/end_npc_horny_scenes()
+	if(!sex_scene)
+		return
+	for(var/datum/sex_action/action as anything in sex_scene.get_actions_involving(src))
+		var/mob/living/partner = action.action_user == src ? action.action_target : action.action_user
+		if(!istype(partner) || partner.client || !partner.ai_controller)
+			continue
+		sex_scene.stop_action(action)
 
 /// The button reads as the current state, so a captive can see whether the lair ignores them.
 /datum/action/innate/defeat_refuse_advances/proc/update_state()
@@ -942,6 +1056,68 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	var/mob/living/victim = owner
 	var/datum/component/kidnap_captivity/captivity = victim.GetComponent(/datum/component/kidnap_captivity)
 	captivity?.offer_release_choice()
+
+// --- Giving in to horny mobs before a defeat ---
+
+/// TRUE while this mob has given in to its hunters on the spot: no horny defeat, no kidnap.
+/mob/living/proc/is_given_in_to_horny()
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	return hunted?.given_in
+
+/// TRUE when this mob gave in on the spot and the hunter already had its turn.
+/mob/living/proc/horny_give_in_refuses(mob/living/hunter)
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	return hunted?.given_in && hunted.had_turn(hunter)
+
+/// A horny mob started or moved on its hunt for this mob; a null phase ends that hunt.
+/mob/living/proc/note_horny_hunt(mob/living/hunter, new_phase)
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	if(isnull(new_phase))
+		hunted?.hunt_ended(hunter)
+		return
+	if(!hunted)
+		hunted = apply_status_effect(/datum/status_effect/horny_hunted)
+	hunted?.add_hunter(hunter)
+
+/// TRUE when this hunter carries a spent victim off: it has a lair or builds frames, and the kidnap subtree.
+/mob/living/proc/can_take_given_in_victim()
+	if(!ai_controller || stat != CONSCIOUS)
+		return FALSE
+	if(!kidnap_has_lair() && !kidnap_can_build_frames())
+		return FALSE
+	return !!(locate(/datum/ai_planning_subtree/kidnap_defeated_prey) in ai_controller.planning_subtrees)
+
+/// The captivity profile whose surrender line fits this hunter: its lair, a roadside frame, or the default.
+/mob/living/proc/get_surrender_profile_type()
+	if(kidnap_has_lair())
+		return get_kidnap_profile_type()
+	if(kidnap_builds_frames)
+		return /datum/defeat_captivity_profile/roadside
+	return /datum/defeat_captivity_profile
+
+/// The surrender line kept on a captivity profile type.
+/proc/get_defeat_surrender_line(profile_type)
+	if(!ispath(profile_type, /datum/defeat_captivity_profile))
+		profile_type = /datum/defeat_captivity_profile
+	var/datum/defeat_captivity_profile/profile = profile_type
+	return initial(profile.surrender_line)
+
+/// Shows a surrender line to this mob and to everyone who can see it.
+/mob/living/proc/show_surrender_line(line)
+	if(!line)
+		return FALSE
+	visible_message(span_warning(line), span_warning(line))
+	return TRUE
+
+/// Falls as if spent, so the hunter's pack carries this mob off to its lair or a frame.
+/mob/living/proc/give_in_to_be_taken(mob/living/hunter)
+	if(QDELETED(hunter) || !horny_defeat_is_eligible())
+		return FALSE
+	if(!enter_defeat(DEFEAT_REASON_HORNY, DEFEAT_SEVERITY_NORMAL, hunter))
+		return FALSE
+	to_chat(src, span_userdanger("You stop fighting and let your body give out."))
+	show_surrender_line(get_defeat_surrender_line(hunter.get_surrender_profile_type()))
+	return TRUE
 
 // --- Captor side: faction mobs dragging defeated prey to their lair ---
 
@@ -983,9 +1159,13 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 /// Everything that makes a victim claimable EXCEPT proximity/outnumbering, so the AI can spot
 /// a candidate across the room and path toward it. can_kidnap_defeated_prey adds the here-and-now gates.
 /mob/living/proc/is_kidnap_candidate(mob/living/victim, allow_own_reservation = FALSE)
-	if(!kidnap_lair_tag && !kidnap_captivity_profile)
+	// Frame builders still bind prey on the spot while the lair is out of reach.
+	var/can_build = kidnap_can_build_frames()
+	if(!can_build && !kidnap_has_lair())
 		return FALSE
-	if(world.time < kidnap_retry_after)
+	if(world.time < kidnap_retry_after && !can_build)
+		return FALSE
+	if(world.time < kidnap_lift_after)
 		return FALSE
 	if(!istype(victim) || victim == src)
 		return FALSE
@@ -995,6 +1175,9 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	if(reserving_captor && (!allow_own_reservation || reserving_captor != src))
 		return FALSE
 	if(victim.GetComponent(/datum/component/kidnap_captivity) || victim.GetComponent(/datum/component/npc_in_distress))
+		return FALSE
+	// Someone who gave in on the spot is used there, never carried off.
+	if(victim.is_given_in_to_horny())
 		return FALSE
 	return is_defeated_kidnap_prey(victim) || is_restrained_kidnap_prey(victim)
 
@@ -1134,7 +1317,7 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	var/profile_spec = kidnap_captivity_profile || get_defeat_captivity_profile_for_lair(kidnap_lair_tag)
 	return victim.kidnap_to_pocket(profile_spec, src, faction, kidnap_lair_tag)
 
-/// Hauls a defeated victim off to this mob's lair after a short, visible, interruptible struggle.
+/// Stationary haul to the lair after a short struggle. Tentacles, lair denizens and dungeon natives use it.
 /mob/living/proc/try_kidnap_defeated_prey(mob/living/victim)
 	if(!can_kidnap_defeated_prey(victim))
 		return FALSE
@@ -1191,15 +1374,21 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	return TRUE
 
 // --- AI wiring ---------------------------------------------------------------------------------
-// Simple hostile mobs claim prey straight from AttackingTarget (hostile.dm). Carbon NPCs (goblins,
-// bandits) attack through the human_npc committed-swing flow instead, which never calls that hook -
-// so they need this planning subtree to notice a horny-defeated victim and go haul it off.
+// Captor subtree: take prey, carry it off, walk away from bound prey. Steps live in defeat_captors.dm.
 
 /datum/ai_planning_subtree/kidnap_defeated_prey
 
 /datum/ai_planning_subtree/kidnap_defeated_prey/SelectBehaviors(datum/ai_controller/controller, delta_time)
 	var/mob/living/living_pawn = controller.pawn
-	if(!istype(living_pawn) || (!living_pawn.kidnap_lair_tag && !living_pawn.kidnap_captivity_profile))
+	if(!istype(living_pawn))
+		return
+	if(living_pawn.kidnap_carry)
+		controller.queue_behavior(/datum/ai_behavior/kidnap_carry_away)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(world.time < controller.blackboard[BB_KIDNAP_WALK_OFF_UNTIL])
+		controller.queue_behavior(/datum/ai_behavior/kidnap_walk_off, BB_KIDNAP_WALK_OFF_FROM)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(!living_pawn.kidnap_has_lair() && !living_pawn.kidnap_can_build_frames())
 		return
 	var/mob/living/target = controller.blackboard[BB_KIDNAP_TARGET]
 	if(target && (QDELETED(target) || !living_pawn.is_kidnap_candidate(target)))
@@ -1211,6 +1400,7 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 				continue
 			target = candidate
 			controller.set_blackboard_key(BB_KIDNAP_TARGET, candidate)
+			controller.set_blackboard_key(BB_KIDNAP_PLAN, living_pawn.choose_kidnap_plan(candidate))
 			break
 	if(!target)
 		return
@@ -1239,12 +1429,14 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 		return
 	set_movement_target(controller, victim)
 	if(pawn.Adjacent(victim))
-		var/succeeded = pawn.try_kidnap_defeated_prey(victim)
+		var/plan = controller.blackboard[BB_KIDNAP_PLAN] || KIDNAP_PLAN_LAIR
+		var/succeeded = pawn.start_kidnap_of(victim, plan)
 		finish_action(controller, succeeded, target_key)
 
 /datum/ai_behavior/kidnap_defeated_prey/finish_action(datum/ai_controller/controller, succeeded, target_key)
 	. = ..()
 	controller.clear_blackboard_key(target_key)
+	controller.clear_blackboard_key(BB_KIDNAP_PLAN)
 
 // Faction mobs that drag defeated prey to their lairs. Mappers place entrance + escape markers
 // tagged with the matching lair_tag ("greenskin_lair" for orcs/goblins, "wolfden_lair" for canines).
@@ -1472,7 +1664,7 @@ GLOBAL_LIST_INIT(npc_distress_thanks, list(
 		unlink_mind_from_other_resurrection_runes(mind, null)
 		mind.defeat_character_abandoned = TRUE
 	GLOB.rune_roundstart_mobs -= src
-	GLOB.chosen_names -= real_name
+	release_reserved_name()
 
 /mob/living/carbon/human/proc/become_npc_in_distress(decays = TRUE, list/captor_faction = null)
 	npc_in_distress_drop_carried()

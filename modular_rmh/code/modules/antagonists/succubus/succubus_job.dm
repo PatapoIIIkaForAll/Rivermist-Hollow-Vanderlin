@@ -1,5 +1,18 @@
 GLOBAL_LIST_EMPTY(succubus_sewer_insertions)
 
+/// Base skills for a seductress who must slip in and out of places unseen. Favor tiers add to unarmed and wrestling.
+/datum/attribute_holder/sheet/job/succubus
+	raw_attribute_list = list(
+		/datum/attribute/skill/combat/unarmed = 20,
+		/datum/attribute/skill/combat/wrestling = 20,
+		/datum/attribute/skill/combat/knives = 20,
+		/datum/attribute/skill/misc/athletics = 30,
+		/datum/attribute/skill/misc/climbing = 30,
+		/datum/attribute/skill/misc/sneaking = 30,
+		/datum/attribute/skill/misc/swimming = 20,
+		/datum/attribute/skill/misc/reading = 20,
+	)
+
 /datum/job/succubus
 	title = ROLE_SUCCUBUS
 	m_title = SUCCUBUS_MALE_TITLE
@@ -15,6 +28,7 @@ GLOBAL_LIST_EMPTY(succubus_sewer_insertions)
 	allowed_races = ALL_RACES_LIST
 	job_whitelist_id = "succubus"
 	outfit = /datum/outfit/antagonist/succubus
+	attribute_sheet = /datum/attribute_holder/sheet/job/succubus
 	antag_role = /datum/antagonist/succubus
 	display_order = JDO_SUCCUBUS
 	rune_linked = RUNE_LINK_ANTAG

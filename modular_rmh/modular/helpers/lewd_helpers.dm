@@ -9,14 +9,28 @@
 					continue
 				return equipped_item
 
-/// The first worn garment heavy enough to keep sex acts off [location], or null; light clothes never count.
-/mob/living/proc/get_sex_covering_garment(location = BODY_ZONE_CHEST)
+/// TRUE for armor heavier than light that keeps hands off what it covers; clothes never do.
+/obj/item/clothing/proc/blocks_sex_reach()
+	return armor_class > AC_LIGHT && !allow_erp_equipped && !genital_access
+
+/// The worn armor keeping [actor] off [location], or null. A null actor means the strict answer: armor blocks.
+/mob/living/proc/get_sex_covering_garment(location = BODY_ZONE_CHEST, mob/living/actor)
 	for(var/obj/item/clothing/garment in get_equipped_items())
-		if(garment.armor_class <= AC_LIGHT || garment.allow_erp_equipped || garment.genital_access)
+		if(!garment.blocks_sex_reach())
 			continue
 		if(location in cover_flags2body_zones(garment.body_parts_covered))
-			return garment
+			return allows_reach_under_armor(actor) ? null : garment
 	return null
+
+/// TRUE when this mob lets player [actor], itself included, reach under its armor; mobs always strip it first.
+/mob/living/proc/allows_reach_under_armor(mob/living/actor)
+	if(!actor?.is_player_sex_actor())
+		return FALSE
+	return get_cached_erp_pref(/datum/erp_preference/boolean/allow_reach_under_armor) == TRUE
+
+/// TRUE when a player drives this mob; AI-run mobs have no client.
+/mob/living/proc/is_player_sex_actor()
+	return !!client
 
 /obj/item/clothing/armor
 	flags_inv = HIDEBOOB|HIDEBELLY|HIDEUNDIESTOP|HIDEUNDIESBOT|HIDECLOSEBODY
@@ -35,15 +49,8 @@
 /obj/item/organ/genitals
 	var/visible_through_clothes = FALSE
 
-/mob/living/carbon/verb/toggle_genitals()
-	set category = "IC"
-	set name = "Expose/Hide genitals"
-	set desc = "Allows you to toggle which genitals should show through clothes or not."
-
-	if(stat != CONSCIOUS)
-		to_chat(usr, span_warning("You can toggle genitals visibility right now..."))
-		return
-
+/// Visible organs the Toggles window lets the player show or hide.
+/mob/living/carbon/proc/get_exposable_genitals()
 	var/list/genital_list = list()
 	for(var/obj/item/organ/G in internal_organs)
 		if(G.visible_organ \
@@ -51,34 +58,7 @@
 			&& !istype(G, /obj/item/organ/ears) \
 			&& !istype(G, /obj/item/organ/genitals/filling_organ/anus))
 			genital_list += G
-
-	if(!genital_list.len)
-		return
-
-	//Full list of exposable genitals created
-	var/obj/item/organ/picked_organ
-	picked_organ = input(src, "Choose which genitalia to expose/hide", "Expose/Hide genitals") \
-		as null|anything in genital_list
-
-	if(!picked_organ \
-		|| QDELETED(picked_organ) \
-		|| stat != CONSCIOUS \
-		|| picked_organ.owner != src \
-		|| !(picked_organ in internal_organs))
-		return
-
-	var/vis_type = input(src, "How will it be shown?", "Expose/Hide genitals") \
-		in list("Hidden", "Show Under clothes", "Show Above clothes")
-
-	// Re-validate again after yield
-	if(!picked_organ \
-		|| QDELETED(picked_organ) \
-		|| stat != CONSCIOUS \
-		|| picked_organ.owner != src \
-		|| !(picked_organ in internal_organs))
-		return
-
-	picked_organ.toggle_visibility(vis_type)
+	return genital_list
 
 /obj/item/organ/genitals/toggle_visibility(vis_type)
 	switch(vis_type)

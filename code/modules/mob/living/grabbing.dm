@@ -98,8 +98,9 @@
 	var/bleed_suppressing = 0.75 //multiplier for how much we suppress bleeding, can accumulate so two grabs means 25% bleeding
 	var/chokehold = FALSE
 
-/atom/movable //reference to all obj/item/grabbing
-	var/list/grabbedby = list()
+/atom/movable
+	/// Lazy list of every /obj/item/grabbing that holds this atom. Null while nothing holds it.
+	var/list/grabbedby
 
 /obj/item/grabbing/Initialize()
 	. = ..()
@@ -159,10 +160,10 @@
 	STOP_PROCESSING(SSfastprocess, src)
 	if(isobj(grabbed))
 		var/obj/I = grabbed
-		I.grabbedby -= src
+		LAZYREMOVE(I.grabbedby, src)
 	if(ismob(grabbed))
 		var/mob/M = grabbed
-		M.grabbedby -= src
+		LAZYREMOVE(M.grabbedby, src)
 		if(iscarbon(M) && sublimb_grabbed)
 			var/mob/living/carbon/carbonmob = M
 			var/obj/item/bodypart/part = carbonmob.get_bodypart(sublimb_grabbed)
@@ -171,12 +172,12 @@
 			// In this case, grabbed will be the mob, and sublimb_grabbed will be the weapon, rather than a bodypart
 			// This means we should skip any further processing for the bodypart
 			if(part)
-				part.grabbedby -= src
+				LAZYREMOVE(part.grabbedby, src)
 				part = null
 				sublimb_grabbed = null
 	// The zone lookup above misses detached limbs and precise zones, so drop the direct ref too.
 	if(limb_grabbed)
-		limb_grabbed.grabbedby -= src
+		LAZYREMOVE(limb_grabbed.grabbedby, src)
 		limb_grabbed = null
 
 	. = ..()
@@ -198,6 +199,10 @@
 			for(var/mob/M as anything in grabbee.buckled_mobs)
 				if(M == grabbed)
 					grabbee.unbuckle_mob(M, force = TRUE)
+
+	// A grab still waiting for collection would otherwise keep both mobs from collecting.
+	grabbee = null
+	grabbed = null
 
 /obj/item/grabbing/attack(mob/living/M, mob/living/user, list/modifiers)
 	if(!valid_check() || !istype(M))
@@ -236,7 +241,7 @@
 	if(M.mind)
 		skill_diff -= (GET_MOB_SKILL_VALUE_OLD(M, /datum/attribute/skill/combat/wrestling))
 
-	if(M.surrendering)
+	if(M.surrendering || M.is_compliant())
 		combat_modifier *= 2
 
 	if(HAS_TRAIT(M, TRAIT_RESTRAINED))
@@ -363,7 +368,7 @@
 				user.adjust_stamina(rand(3,6) * spam_penalty)
 			else
 				user.adjust_stamina(rand(5,10) * spam_penalty)
-				if(prob(clamp((((4 + ((GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH) - (GET_MOB_ATTRIBUTE_VALUE(M, STAT_CONSTITUTION)+2))/2) + skill_diff) * 10 + rand(-5, 5)) * combat_modifier), 5, 95)))
+				if(M.is_compliant() || prob(clamp((((4 + ((GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH) - (GET_MOB_ATTRIBUTE_VALUE(M, STAT_CONSTITUTION)+2))/2) + skill_diff) * 10 + rand(-5, 5)) * combat_modifier), 5, 95)))
 					var/tackle_time = max(10 + (skill_diff * 2), 1)
 					M.Knockdown(tackle_time)
 					playsound(src,"genblunt",100,TRUE)

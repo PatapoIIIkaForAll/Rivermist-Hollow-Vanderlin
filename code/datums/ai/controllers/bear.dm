@@ -1,4 +1,5 @@
 /datum/ai_controller/direbear
+	horny_profile_type = /datum/horny_family_profile/beasts/bear
 	movement_delay = 0.4 SECONDS
 
 	ai_movement = /datum/ai_movement/hybrid_pathing

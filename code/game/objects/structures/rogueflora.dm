@@ -367,6 +367,10 @@
 		looty += pick(bonus_loot)
 
 /obj/structure/flora/grass/proc/start_search_loop(mob/living/user)
+	// Finding someone hiding inside ends the search.
+	if(search_for_hider(user))
+		user.changeNext_move(CLICK_CD_MELEE)
+		return
 	while(!QDELETED(src) && !QDELETED(user))
 		user.changeNext_move(CLICK_CD_MELEE)
 		playsound(src, "plantcross", 80, FALSE, -1)

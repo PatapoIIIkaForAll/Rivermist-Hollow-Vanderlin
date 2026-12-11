@@ -24,6 +24,7 @@ abstract types are automatically excluded.
 		/obj/item/clothing/ring/gold/burden, // uncraftable
 		/obj/item/clothing/ring/feldsher_ring, // uncraftable
 		/obj/item/clothing/ring/apothecary_ring, // uncraftable
+		/obj/item/clothing/ring/gold/protection/antimagika, // uncraftable, not sold
 		/obj/item/clothing/head/maniac,
 		/obj/item/clothing/cloak/half/shadowcloak/cult, // cultist item
 		/obj/item/clothing/head/helmet/skullcap/cult, // cultist item
@@ -87,6 +88,7 @@ abstract types are automatically excluded.
 		/obj/item/clothing/neck/psycross/silver/divine/eora, // deity-specific alias, not player craftable
 		/obj/item/clothing/neck/psycross/silver/divine/pestra, // deity-specific alias, not player craftable
 		/obj/item/clothing/neck/psycross/silver/divine/malum, // deity-specific alias, not player craftable
+		/obj/item/clothing/face/bdsm_gag/basic, // generic default gag, used only by the technician station
 
 		/obj/item/clothing/wrists/bracers/naledi //Inqstuff
 	)

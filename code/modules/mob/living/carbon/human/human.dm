@@ -2,6 +2,10 @@
 	. = ..()
 	if(!user)
 		return
+	// An aggressive hold turns a chest or groin middle-click into tearing the top or the hem.
+	if((user.zone_selected == BODY_ZONE_CHEST || user.zone_selected == BODY_ZONE_PRECISE_GROIN) && is_tear_grabbed_by(user))
+		try_tear_clothes(user, user.zone_selected)
+		return
 	var/obj/item/held_item = user.get_active_held_item()
 	if(!user.cmode && held_item && held_item.get_sharpness() && held_item.wlength == WLENGTH_SHORT)
 		if(user.zone_selected == BODY_ZONE_CHEST)
@@ -186,6 +190,8 @@
 	GLOB.human_list += src
 	if(ai_controller && flee_in_pain)
 		AddElement(/datum/element/ai_flee_while_in_pain)
+	if(npc_break_damage || npc_death_damage)
+		AddElement(/datum/element/npc_breaking_point)
 
 	if(!GetComponent(/datum/component/arousal))
 		AddComponent(/datum/component/arousal)
@@ -196,6 +202,8 @@
 	return ..(new_perspective)
 
 /mob/living/carbon/human/Destroy()
+	// Each quirk's owner points back at us; removed first, while the body they clean up is intact.
+	QDEL_LIST(quirks)
 	QDEL_NULL(active_ooze_editor)
 	QDEL_NULL(physiology)
 	culture = null
@@ -260,6 +268,9 @@
 	if(clan)
 		. += "VITAE: [round(bloodpool)]/[maxbloodpool]"
 		. += "DETECTIONS: [detections]"
+	var/datum/rage/werewolf/werewolf_rage = rage_datum
+	if(istype(werewolf_rage))
+		. += werewolf_rage.get_status_tab_line()
 
 /mob/living/carbon/human/show_inv(mob/user, extra_only = FALSE)
 	user.set_machine(src)
@@ -344,7 +355,13 @@
 		if(obscured[SLOT_CHECK_REGULAR] & ITEM_SLOT_RING)
 			dat += "<tr><td><font color=grey>Obscured</font></td></tr>"
 		else
-			dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_RING]'>[(wear_ring && !(wear_ring.item_flags & ABSTRACT)) ? wear_ring : "<font color=grey>Ring</font>"]</A></td></tr>"
+			for(var/ring_index in 1 to RING_SLOTS)
+				var/obj/item/ring = wear_rings[ring_index]
+				if(ring && !(ring.item_flags & ABSTRACT))
+					dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_RING];ring_index=[ring_index]'>[ring]</A></td></tr>"
+			var/free_ring_index = get_free_ring_index()
+			if(free_ring_index)
+				dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_RING];ring_index=[free_ring_index]'><font color=grey>Ring</font></A></td></tr>"
 
 		if(obscured[SLOT_CHECK_REGULAR] & ITEM_SLOT_WRISTS)
 			dat += "<tr><td><font color=grey>Obscured</font></td></tr>"
@@ -401,6 +418,9 @@
 		dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>[(bra && !(bra.item_flags & ABSTRACT)) ? bra : "<font color=grey>Bra</font>"]</A> | <A href='byond://?src=[REF(src)];show_storage=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>["Storage"]</A></td></tr>"
 	else
 		dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>[(bra && !(bra.item_flags & ABSTRACT)) ? bra : "<font color=grey>Bra</font>"]</A></td></tr>"
+		//RMH EDITED START - others see and can take what is tucked in the bra
+		dat += get_bra_strip_rows(extra_only)
+		//RMH EDITED END
 
 	if(extra_obscured & ITEM_SLOT_UNDERSHIRT)
 		dat += "<tr><td><font color=grey>Obscured</font></td></tr>"
@@ -940,9 +960,20 @@
 	return (istype(target) && target.stat == CONSCIOUS)
 
 /mob/living/carbon/human/proc/can_be_firemanned(mob/living/target)
-	return !QDELETED(target) && ((ishuman(target) && target.body_position == LYING_DOWN) || (isanimal(target) && (target.living_flags & CAN_BE_FIREMANNED)))
+	if(QDELETED(target))
+		return FALSE
+	if(ishuman(target))
+		return target.body_position == LYING_DOWN
+	if(!isanimal(target))
+		return FALSE
+	// Any spent creature can be hauled off, not only the small ones flagged for it.
+	return (target.living_flags & CAN_BE_FIREMANNED) || target.has_status_effect(/datum/status_effect/mob_horny_knockout)
 
 /mob/living/carbon/human/proc/fireman_carry(mob/living/target)
+	if(!can_be_firemanned(target) || incapacitated(IGNORE_GRAB) || pulling != target || !Adjacent(target))
+		return FALSE
+	if(!target.confirm_mob_horny_ko_lift(src))
+		return FALSE
 	if(!can_be_firemanned(target) || incapacitated(IGNORE_GRAB) || pulling != target || !Adjacent(target))
 		return FALSE
 	var/fitness_level = GET_MOB_SKILL_VALUE_OLD(src, /datum/attribute/skill/misc/athletics) - 1
@@ -954,7 +985,9 @@
 		return FALSE
 	if(incapacitated(IGNORE_GRAB) || pulling != target || !Adjacent(target))
 		return FALSE
-	return buckle_mob(target, force = TRUE, check_loc = FALSE, buckle_mob_flags = CARRIER_NEEDS_ARM)
+	. = buckle_mob(target, force = TRUE, check_loc = FALSE, buckle_mob_flags = CARRIER_NEEDS_ARM)
+	if(.)
+		target.roll_mob_horny_ko_lash_out(src)
 
 /mob/living/carbon/human/proc/piggyback(mob/living/carbon/target)
 	if(!can_piggyback(target) || pulling != target || cmode || !Adjacent(target))
@@ -973,7 +1006,7 @@
 	return ..()
 
 /mob/living/carbon/human/proc/is_shove_knockdown_blocked() //If you want to add more things that block shove knockdown, extend this
-	var/list/body_parts = list(head, wear_mask, wear_armor, wear_pants, backl, backr, gloves, shoes, belt, wear_ring)
+	var/list/body_parts = list(head, wear_mask, wear_armor, wear_pants, backl, backr, gloves, shoes, belt) + wear_rings
 	for(var/bp in body_parts)
 		if(istype(bp, /obj/item/clothing))
 			var/obj/item/clothing/C = bp
@@ -1179,16 +1212,9 @@
 	// RMH EDITED START - tattoo fading from water/soap
 	if(process_tattoo_wash(clean_types))
 		. = TRUE
+	if(wash_worn_smallclothes(clean_types))
+		. = TRUE
 	// RMH EDITED END
-
-	// Wash equipped stuff that cannot be covered
-	if(wear_armor?.wash(clean_types))
-		update_inv_armor()
-		. = TRUE
-
-	if(belt?.wash(clean_types))
-		update_inv_belt()
-		. = TRUE
 
 	// Check and wash stuff that can be covered
 	var/list/obscured = check_obscured_slots()
@@ -1198,10 +1224,6 @@
 		. = TRUE
 
 	if(wash_lipstick_marks())
-		. = TRUE
-
-	if(!(obscured[SLOT_CHECK_REGULAR] & ITEM_SLOT_SHIRT) && wear_shirt?.wash(clean_types))
-		update_inv_shirt()
 		. = TRUE
 
 	// Wash hands if exposed

@@ -180,6 +180,7 @@
 	starting = null
 	original = null
 	fired_from = null
+	impacted = null
 	STOP_PROCESSING(SSprojectiles, src)
 	cleanup_beam_segments()
 	QDEL_NULL(trajectory)
@@ -483,6 +484,8 @@
 	if(!ignore_source_check && firer)
 		var/mob/M = firer
 		if((target == firer) || (target in firer.buckled_mobs) || (istype(M) && (M.buckled == target)))
+			return FALSE
+		if(istype(M) && M.spares_ally(target))
 			return FALSE
 	if(target.density)		//This thing blocks projectiles, hit it regardless of layer/mob stuns/etc.
 		// :((
@@ -824,7 +827,7 @@
 	trajectory_ignore_forcemove = FALSE
 	starting = get_turf(source)
 	original = target
-	if(targloc || !modifiers)
+	if(targloc)
 		yo = targloc.y - curloc.y
 		xo = targloc.x - curloc.x
 		setAngle(get_angle(src, targloc) + spread)

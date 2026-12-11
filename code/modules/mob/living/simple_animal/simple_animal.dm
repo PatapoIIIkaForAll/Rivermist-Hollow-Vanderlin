@@ -139,9 +139,9 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	///What kind of footstep this mob should have. Null if it shouldn't have any.
 	var/footstep_type
 
-	var/food_max = 50
+	var/food_max = ANIMAL_FOOD_MAX
 	/// Hunger drained every Mob Functions tick.
-	var/food_drain = 0.1
+	var/food_drain = ANIMAL_FOOD_DRAIN
 	/// What this animal will drink from. Null means it can't be watered by hand.
 	var/list/drink_type
 	/// Hunger spent per tile while carrying a rider. Zero means riding this animal is free.
@@ -151,7 +151,10 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	/// Which hunger warning the current rider has already been given.
 	var/mount_hunger_warning = MOUNT_WARNING_NONE
 	var/pooptype = /obj/item/natural/poo/horse
+	/// Progress towards the next dropping, which comes out at 100.
 	var/pooprog = 0
+	/// Meals eaten but not yet passed. Only these turn into droppings, so an animal that never eats never fouls the floor.
+	var/undigested_meals = 0
 
 	var/swinging = FALSE
 
@@ -211,6 +214,8 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	if(food_max)
 		var/initial_hunger = food_max * 0.75
 		AddComponent(/datum/component/generic_mob_hunger, food_max, food_drain, starting_hunger = initial_hunger)
+		if(pooptype)
+			RegisterSignal(src, COMSIG_MOB_FEED, PROC_REF(on_fed_digest))
 	if(happy_funtime_mob)
 		AddComponent(/datum/component/friendship_container, mob_friends, "friend")
 		AddComponent(/datum/component/happiness_container, 30, list(), list(), food_type)
@@ -1113,12 +1118,19 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 
 /mob/living/simple_animal/Life()
 	. = ..()
-	if(.)
-		if(SEND_SIGNAL(src, COMSIG_MOB_RETURN_HUNGER) > 0)
-			pooprog += 0.5
-			if(pooprog >= 100)
-				pooprog = 0
-				poop()
+	if(. && undigested_meals && SEND_SIGNAL(src, COMSIG_MOB_RETURN_HUNGER) > 0)
+		pooprog += 0.5
+		if(pooprog >= 100)
+			pooprog = 0
+			undigested_meals--
+			poop()
+
+/// Queues a dropping for every meal. Water passes through without one.
+/mob/living/simple_animal/proc/on_fed_digest(datum/source, atom/target, feed_amount, atom/came_from)
+	SIGNAL_HANDLER
+	if(is_type_in_list(target, drink_type))
+		return
+	undigested_meals = min(undigested_meals + 1, ANIMAL_UNDIGESTED_MEALS_MAX)
 
 /mob/living/simple_animal/proc/poop()
 	if(pooptype)
@@ -1131,16 +1143,19 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	var/drop_location = (src in home.contents) ? get_turf(home) : home
 	forceMove(drop_location)
 
-/mob/living/simple_animal/proc/eat_food(obj/item/reagent_containers/food/snacks/eaten)
-	if(!istype(eaten))
-		stack_trace("eating non snack")
-		return FALSE
+/// A snack held out on the feed intent. Returns TRUE if the animal ate it.
+/mob/living/simple_animal/proc/eat_food(obj/item/reagent_containers/food/snacks/eaten, mob/living/user)
+	if(is_type_in_list(eaten, food_type))
+		return attempt_feed(eaten, user)
+	if(stat < UNCONSCIOUS)
+		to_chat(user, span_warning("[src] sniffs at [eaten] and turns away."))
+	return FALSE
 
-	playsound(src, 'sound/misc/eat.ogg', rand(30,60), TRUE)
-	var/nutriment_give = 0
-	for(var/datum/reagent/consumable/C in eaten.reagents.reagent_list)
-		nutriment_give += C.nutriment_factor * C.volume / C.metabolization_rate
-	. = nutriment_give
+/// Total nourishment in a snack's reagents.
+/mob/living/simple_animal/proc/snack_nutriment(obj/item/reagent_containers/food/snacks/eaten)
+	. = 0
+	for(var/datum/reagent/consumable/C in eaten.reagents?.reagent_list)
+		. += C.nutriment_factor * C.volume / C.metabolization_rate
 
 /mob/living/simple_animal/proc/eat_food_after(obj/item/reagent_containers/food/snacks/eaten)
 	qdel(eaten)

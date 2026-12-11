@@ -45,13 +45,13 @@
 			arousal_amt = 1.4
 			pain_amt = 2.8
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "smacks"
 			arousal_amt = 1.3
 			pain_amt = 4.0
 			orgasm_amt = 0.4
 
-	playsound(user, sound, 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(user, sound, get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [user.p_their()] breasts."))
 
@@ -71,7 +71,7 @@
 	mage_hand_overlay_zone = MAGE_HAND_ZONE_CHEST
 
 /datum/sex_action/masturbate/other/slap_breasts/shows_on_menu(mob/living/user, mob/living/target)
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	if(!target.getorganslot(ORGAN_SLOT_BREASTS))
 		return FALSE
@@ -81,7 +81,7 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	if(!check_location_accessible(user, target, BODY_ZONE_CHEST, TRUE))
 		return FALSE
@@ -111,13 +111,13 @@
 			arousal_amt = 1.4
 			pain_amt = 2.8
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "smacks"
 			arousal_amt = 1.3
 			pain_amt = 4.0
 			orgasm_amt = 0.4
 
-	playsound(target, sound, 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(target, sound, get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [target]'s breasts."))
 

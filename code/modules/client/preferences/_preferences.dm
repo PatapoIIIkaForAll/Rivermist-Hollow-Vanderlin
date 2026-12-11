@@ -722,20 +722,16 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 	if(!silent)
 		to_chat(user, "<font color='red'>Culture reset.</font>")
 
-/datum/preferences/proc/reset_last_class(mob/user)
-	if(user.client?.prefs)
-		if(!user.client.prefs.lastclass)
-			return
-	if(browser_alert(user, "Use 2 TRIUMPHS to play as this class again?", "OUROBOROS", DEFAULT_INPUT_CONFIRMATIONS) != CHOICE_CONFIRM)
+/// Lets the last played class be picked again. Free.
+/datum/preferences/proc/reset_last_class(mob/user, skip_confirm = FALSE)
+	if(!lastclass)
 		return
-	if(user.client?.prefs)
-		if(user.client.prefs.lastclass)
-			if(user.get_triumphs() < 2)
-				to_chat(user, "<span class='warning'>I haven't TRIUMPHED enough.</span>")
-				return
-			user.adjust_triumphs(-2)
-			user.client.prefs.lastclass = null
-			user.client.prefs.save_preferences()
+	if(!skip_confirm && browser_alert(user, "Play as [lastclass] again?", "OUROBOROS", DEFAULT_INPUT_CONFIRMATIONS) != CHOICE_CONFIRM)
+		return
+	if(!lastclass)
+		return
+	lastclass = null
+	save_preferences()
 
 /datum/preferences/proc/set_keybinds(mob/user)
 	var/list/dat = list()
@@ -1371,6 +1367,8 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 		"ambientocclusion" = /datum/preference/toggle/ambientocclusion,
 		"auto_fit_viewport" = /datum/preference/toggle/auto_fit_viewport,
 		"descriptor_color" = /datum/preference/toggle/descriptor_color,
+		"hear_speech_barks" = /datum/preference/toggle/hear_speech_barks,
+		"hear_talk_sounds" = /datum/preference/toggle/hear_talk_sounds,
 	)
 	var/toggle_link_type = toggle_link_types[action]
 	if(toggle_link_type)
@@ -1459,6 +1457,21 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 		if("clear_nsfw_gallery")
 			clear_gallery_images(user, TRUE)
 			show_gallery_ui(user, "nsfw")
+			return TRUE
+		if("music_device_volume")
+			var/new_volume = text2num("[href_list["value"]]")
+			if(!isnum(new_volume))
+				return FALSE
+			write_preference(/datum/preference/numeric/music_device_volume, clamp(round(new_volume), 0, 100))
+			save_preferences()
+			return TRUE
+		if("speech_moans")
+			if(user.client?.prefs != src)
+				return FALSE
+			user.client.toggle_speech_moans()
+			return TRUE
+		if("strength_voice_pitch")
+			toggle_preference(/datum/preference/toggle/strength_voice_pitch)
 			return TRUE
 		if("voicepack")
 			var/current_voice_pack = read_preference(/datum/preference/choiced/voice_pack)
@@ -1620,6 +1633,8 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 			winshow(user, "stonekeep_prefwin", FALSE)
 			return TRUE
 		if("save")
+			if(!character_creator_cooldown_ready(user, "save"))
+				return TRUE
 			save_preferences()
 			save_character()
 			if(isnewplayer(user))
@@ -2325,8 +2340,6 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 
 			apply_trait_bans(character, parent.ckey)
 
-			if(is_misc_banned(parent.ckey, BAN_MISC_LEPROSY))
-				ADD_TRAIT(character, TRAIT_LEPROSY, TRAIT_BAN_PUNISHMENT)
 			if(is_misc_banned(parent.ckey, BAN_MISC_PUNISHMENT_CURSE))
 				ADD_TRAIT(character, TRAIT_PUNISHMENT_CURSE, TRAIT_BAN_PUNISHMENT)
 
@@ -2335,7 +2348,11 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 		apply_character_kinks(character)
 
 	// RMH EDITED START - self-written tattoos, applied after species/bodyparts are set up
+	apply_prosthetics_to_human(character, character_setup)
+	apply_phobias_to_human(character, character_setup)
 	apply_tattoos_to_human(character)
+	if(!character_setup)
+		apply_stat_allocation_to_human(character)
 	// RMH EDITED END
 
 	if(icon_updates)
@@ -2522,6 +2539,7 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 		"i.lensdump.com",
 		"images2.imgbox.com",
 		"thumbs2.imgbox.com",
+		"thumbs4.imgbox.com",
 		"files.catbox.moe",
 		"i.postimg.cc",
 		"iili.io",

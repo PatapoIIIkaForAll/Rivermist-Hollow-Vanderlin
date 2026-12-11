@@ -55,7 +55,7 @@
 			arousal_amt = 1.3
 			pain_amt = 1.1
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "pulls at"
 			arousal_amt = 1.0
 			pain_amt = 1.9
@@ -79,7 +79,7 @@
 	mage_hand_overlay_zone = MAGE_HAND_ZONE_CHEST
 
 /datum/sex_action/masturbate/other/nipples/shows_on_menu(mob/living/user, mob/living/target)
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	return TRUE
 
@@ -87,7 +87,7 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	if(user == target)
+	if(!reaches_as_partner(user, target))
 		return FALSE
 	if(!check_location_accessible(user, target, BODY_ZONE_CHEST, TRUE))
 		return FALSE
@@ -114,7 +114,7 @@
 			arousal_amt = 1.3
 			pain_amt = 1.1
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "pulls at"
 			arousal_amt = 1.0
 			pain_amt = 1.9

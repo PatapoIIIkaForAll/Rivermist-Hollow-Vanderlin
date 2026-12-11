@@ -106,6 +106,9 @@
 #define span_love(str) ("<span class='love'>" + (str) + "</span>")
 #define span_aphrodisiac(str) ("<span class='aphrodisiac'>" + (str) + "</span>")
 #define span_animatedpain(str) ("<span class='animatedpain'>" + (str) + "</span>")
+#define span_love_flash(str) ("<span class='love_flash'>" + (str) + "</span>")
+#define span_love_climax(str) ("<span class='love_climax'>" + (str) + "</span>")
+#define span_ovi(str) ("<span class='ovi'>" + (str) + "</span>")
 
 //Sizes
 // arbitary names. ordered by smallest to biggest

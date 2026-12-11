@@ -32,7 +32,7 @@
 	)
 
 	initial_wanteds = list(
-		/obj/item/ore/gold = list(20, INFINITY, ""),
+		/obj/item/ore/gold = list(30, INFINITY, ""),
 		/obj/item/gem = list(30, INFINITY, ""),
 	)
 

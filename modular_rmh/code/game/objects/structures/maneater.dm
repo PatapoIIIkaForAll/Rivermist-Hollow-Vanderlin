@@ -4,10 +4,10 @@
 /mob/living/simple_animal/hostile/retaliate/maneater_tendrils
 	name = "flowering maneater vines"
 	desc = "The unseen feeding vines of a maneater."
-	icon = 'modular_rmh/icons/mob/monster/maneater_tentacles.dmi'
-	icon_state = "tentacle_medium"
-	icon_living = "tentacle_medium"
-	icon_dead = "tentacle_big_dead"
+	icon = 'modular_rmh/icons/mob/monster/tentacles_grey.dmi'
+	icon_state = "vine_medium"
+	icon_living = "vine_medium"
+	icon_dead = "vine_medium_dead"
 	faction = list("maneater")
 	gender = PLURAL
 	ai_controller = null
@@ -21,7 +21,8 @@
 
 /mob/living/simple_animal/hostile/retaliate/maneater_tendrils/Initialize(mapload)
 	. = ..()
-	var/obj/item/organ/genitals/penis/ovipositor/ovipositor = ensure_typed_ovipositor(src, OVI_EGG_MANEATER)
+	apply_tentacle_palette(TENTACLE_PALETTE_VINE)
+	var/obj/item/organ/genitals/penis/ovipositor/ovipositor = ensure_maneater_ovipositor(src)
 	if(ovipositor)
 		ovipositor.name = "seed-bearing vine"
 		ovipositor.desc = "A flowering tendril adapted to implant soft, root-filled seeds."
@@ -63,20 +64,25 @@
 /datum/defeat_captivity_profile/carrier/maneater
 	stable_key = "maneater_stomach"
 	display_name = "maneater stomach"
+	surrender_line = "The stomach walls close in, warm and slow, and squeeze tight."
 	template_type = /datum/map_template/pocket/defeat_captivity/maneater
 	// The defeat knockout blocks this exit at first. Once it wears off, a captive who reaches the
 	// opening through the guardian vines may climb back out at the parent plant.
 	access_rule = DEFEAT_CAPTIVITY_ACCESS_RELEASED
 
-/datum/defeat_captivity_profile/carrier/maneater/get_ejection_destination(datum/component/kidnap_captivity/captivity, datum/pocket_dimension/defeat_captivity/instance)
+/// The thing a released captive climbs out beside: the parent plant.
+/datum/defeat_captivity_profile/carrier/maneater/proc/get_ejection_anchor(datum/component/kidnap_captivity/captivity)
 	var/mob/living/simple_animal/hostile/retaliate/maneater_tendrils/vines = captivity?.resolve_captor()
-	var/obj/structure/flora/grass/maneater/real/maneater = vines?.get_maneater_owner()
-	if(!maneater)
+	return vines?.get_maneater_owner()
+
+/datum/defeat_captivity_profile/carrier/maneater/get_ejection_destination(datum/component/kidnap_captivity/captivity, datum/pocket_dimension/defeat_captivity/instance)
+	var/atom/anchor = get_ejection_anchor(captivity)
+	if(!anchor)
 		return ..()
 
 	var/mob/living/victim = captivity.parent
 	var/list/valid_destinations = list()
-	for(var/turf/open/candidate in orange(1, maneater))
+	for(var/turf/open/candidate in orange(1, anchor))
 		if(candidate.is_blocked_turf(TRUE, victim))
 			continue
 		if(locate(/obj/structure/flora/grass/maneater/real) in candidate)
@@ -215,6 +221,10 @@
 	/// How often the vines peel one garment off a victim being swallowed.
 	var/strip_interval = 3 SECONDS
 	var/strip_timer
+	/// TRUE once swallow_time has passed; the plant then swallows as soon as nothing is left to strip.
+	var/swallow_due = FALSE
+	/// Share of max_integrity a removed cloth or leather garment loses to the vines.
+	var/strip_tear_ratio = 0.15
 	/// This plant's stomach pocket, held weakly so a torn-down pocket is simply forgotten.
 	var/datum/weakref/stomach_ref
 
@@ -294,24 +304,11 @@
 
 /// Mirrors ambushable() minus its five-minute post-ambush grace, so a recent ambush cannot shield the victim.
 /obj/structure/flora/grass/maneater/real/proc/can_snatch(mob/living/victim)
-	if(!victim.mind || victim.stat || (victim.status_flags & GODMODE))
-		return FALSE
-	if(!victim.ambushable || HAS_TRAIT(victim, TRAIT_NOAMBUSH))
-		return FALSE
-	// Pacifists face only a capture they opted into; defeated victims stay exempt.
-	if(HAS_TRAIT(victim, TRAIT_PACIFISM))
-		return !victim.has_status_effect(/datum/status_effect/defeat_knockout) && victim_allows_horny_capture(victim)
-	return TRUE
+	return horny_swallow_can_snatch(victim, HORNY_MOB_TYPE_MANEATERS)
 
+// Maneaters are sexless plants, so opting into either ordinary horny-mob target sex enables them.
 /obj/structure/flora/grass/maneater/real/proc/victim_allows_horny_capture(mob/living/victim)
-	if(!ishuman(victim) || victim.stat == DEAD || victim.status_flags & GODMODE)
-		return FALSE
-	if(HAS_TRAIT(victim, TRAIT_DEFEAT_REFUSE_ADVANCES))
-		return FALSE
-	if(!(victim.get_cached_horny_mob_family_flags() & HORNY_MOB_TYPE_MANEATERS))
-		return FALSE
-	// Maneaters are sexless plants, so opting into either ordinary horny-mob target sex enables them.
-	return !!victim.get_cached_horny_mob_pref_flags()
+	return horny_swallow_consents(victim, HORNY_MOB_TYPE_MANEATERS)
 
 /obj/structure/flora/grass/maneater/real/proc/get_sex_proxy()
 	if(sex_proxy && !QDELETED(sex_proxy))
@@ -344,46 +341,49 @@
 			var/action_type = pick_n_take(action_choices)
 			if(scene_controller.try_start_action(action_type, "ai"))
 				break
-		scene_controller.set_current_force(rand(SEX_FORCE_MID, SEX_FORCE_MAX))
-		scene_controller.set_current_speed(rand(SEX_SPEED_MID, SEX_SPEED_MAX))
+		scene_controller.set_current_force(rand(SEX_FORCE_MID, SEX_FORCE_EXTREME))
+		scene_controller.set_current_speed(rand(SEX_SPEED_MID, SEX_SPEED_EXTREME))
 
 	visible_message(span_warningbig("[src]'s flowering vines close around [victim] and begin drawing them toward its maw!"))
-	to_chat(victim, span_userdanger("The maneater's vines tease and restrain you, peeling your clothes away while its throat slowly opens beneath you. You have [DisplayTimeText(swallow_time)] to break free!"))
-	swallow_timer = addtimer(CALLBACK(src, PROC_REF(complete_horny_swallow)), swallow_time, TIMER_STOPPABLE | TIMER_DELETE_ME)
+	to_chat(victim, span_userdanger("The maneater's vines hold you and start to take your clothes off, one piece at a time. Its throat opens below you. It will not swallow you while you still have clothes on, and not before [DisplayTimeText(swallow_time)] have passed. Get free!"))
+	swallow_timer = addtimer(CALLBACK(src, PROC_REF(swallow_time_up)), swallow_time, TIMER_STOPPABLE | TIMER_DELETE_ME)
 	strip_timer = addtimer(CALLBACK(src, PROC_REF(strip_next_garment)), strip_interval, TIMER_STOPPABLE | TIMER_DELETE_ME)
 	return TRUE
 
-/// Peels the outermost strippable garment off the victim being swallowed and flings it beside the plant.
+/// Ends swallow_time; the plant swallows now if nothing is left to take, else right after the last garment.
+/obj/structure/flora/grass/maneater/real/proc/swallow_time_up()
+	swallow_timer = null
+	swallow_due = TRUE
+	if(!strip_timer)
+		strip_next_garment()
+
+/// Takes one piece off the victim being swallowed and returns it; swallows once nothing is left and time is up.
 /obj/structure/flora/grass/maneater/real/proc/strip_next_garment()
 	strip_timer = null
 	var/mob/living/carbon/human/victim = horny_victim_ref?.resolve()
 	if(!istype(victim) || QDELETED(victim) || victim.buckled != src)
+		reset_horny_capture()
 		return FALSE
-	var/list/garments = list(victim.cloak, victim.wear_armor, victim.wear_shirt, victim.wear_pants, victim.head, victim.gloves, victim.shoes, victim.legwear_socks, victim.undershirt, victim.underwear)
-	for(var/obj/item/garment as anything in garments)
-		if(!garment || garment.loc != victim || !garment.canStrip(sex_proxy, victim))
-			continue
-		// Stockings are shredded where they sit rather than peeled off; already torn ones stay.
-		if(garment == victim.legwear_socks && istype(garment, /obj/item/clothing/legwears))
-			var/obj/item/clothing/legwears/stockings = garment
-			if(stockings.obj_broken)
-				continue
-			var/stockings_name = stockings.name
-			if(stockings.tear_open())
-				visible_message(span_danger("[src]'s vines rake [victim]'s [stockings_name] into ragged ladders!"))
-				strip_timer = addtimer(CALLBACK(src, PROC_REF(strip_next_garment)), strip_interval, TIMER_STOPPABLE | TIMER_DELETE_ME)
-				return garment
-		if(!victim.dropItemToGround(garment))
-			continue
-		visible_message(span_danger("[src]'s vines peel [victim]'s [garment.name] away and fling it aside!"))
-		var/list/landing_turfs = list()
-		for(var/turf/open/candidate in orange(2, src))
-			if(!candidate.is_blocked_turf(TRUE))
-				landing_turfs += candidate
-		if(length(landing_turfs))
-			garment.throw_at(pick(landing_turfs), 2, 1)
+	var/list/taken = horny_swallow_take_garment(victim, sex_proxy, strip_tear_ratio)
+	if(taken)
+		var/obj/item/garment = taken[1]
+		var/garment_name = taken[2]
+		switch(taken[3])
+			if("stockings")
+				visible_message(span_danger("[src]'s vines rake [victim]'s [garment_name] into ragged ladders!"))
+			if("gear")
+				visible_message(span_danger("[src]'s vines unhook [victim]'s [garment_name] and throw it aside!"))
+			if("torn")
+				visible_message(span_danger("[src]'s vines tear [victim]'s [garment_name] at the seam, pull it off and throw it aside!"))
+			else
+				visible_message(span_danger("[src]'s vines pry [victim]'s [garment_name] loose, pull it off and throw it aside!"))
+		// Torn stockings stay on; some items delete themselves when they come off.
+		if(taken[3] != "stockings" && !QDELETED(garment))
+			horny_swallow_throw_garment(garment, src)
 		strip_timer = addtimer(CALLBACK(src, PROC_REF(strip_next_garment)), strip_interval, TIMER_STOPPABLE | TIMER_DELETE_ME)
 		return garment
+	if(swallow_due)
+		complete_horny_swallow()
 	return FALSE
 
 /obj/structure/flora/grass/maneater/real/proc/stop_stripping()
@@ -400,6 +400,7 @@
 	if(swallow_timer)
 		deltimer(swallow_timer)
 		swallow_timer = null
+	swallow_due = FALSE
 	stop_stripping()
 	horny_victim_ref = null
 	stop_horny_actions()
@@ -407,7 +408,10 @@
 		QDEL_NULL(sex_proxy)
 
 /obj/structure/flora/grass/maneater/real/proc/complete_horny_swallow()
-	swallow_timer = null
+	if(swallow_timer)
+		deltimer(swallow_timer)
+		swallow_timer = null
+	swallow_due = FALSE
 	stop_stripping()
 	var/mob/living/victim = horny_victim_ref?.resolve()
 	horny_victim_ref = null
@@ -420,18 +424,7 @@
 	unbuckle_mob(victim, TRUE)
 
 	var/mob/living/simple_animal/hostile/retaliate/maneater_tendrils/vines = get_sex_proxy()
-	var/added_knockout = !victim.has_status_effect(/datum/status_effect/defeat_knockout)
-	// The swallow is a horny defeat, so the knockout must carry a horny snapshot, not a stale one.
-	if(added_knockout && !victim.enter_defeat(DEFEAT_REASON_HORNY, DEFEAT_SEVERITY_NORMAL, vines))
-		var/datum/defeat_snapshot/snapshot = new
-		if(iscarbon(victim) && snapshot.capture_from(victim, DEFEAT_REASON_HORNY, DEFEAT_SEVERITY_NORMAL, vines))
-			victim.last_defeat_snapshot = snapshot
-		else
-			qdel(snapshot)
-		victim.apply_status_effect(/datum/status_effect/defeat_knockout)
-	if(!victim.kidnap_to_pocket(/datum/defeat_captivity_profile/carrier/maneater, vines, list("maneater"), "maneater_stomach"))
-		if(added_knockout)
-			victim.remove_status_effect(/datum/status_effect/defeat_knockout)
+	if(!horny_swallow_into_pocket(victim, vines, /datum/defeat_captivity_profile/carrier/maneater, list("maneater"), "maneater_stomach"))
 		maneater_spit_out(victim)
 		return FALSE
 
@@ -581,9 +574,9 @@
 
 /obj/structure/flora/grass/maneater/real/juvenile
 	name = "juvenile maneater"
-	desc = "Green and vivid. This one seems smaller than usual."
-	icon = 'icons/roguetown/mob/monster/maneater.dmi'
-	icon_state = "maneater-hidden"
+	desc = "A bud the size of a fist on a mat of dry roots. Its lips part now and then."
+	icon = 'modular_rmh/icons/mob/monster/maneater_juvenile.dmi'
+	icon_state = "juvenile_1"
 	max_integrity = 50
 	seednutrition = 0
 	max_seednutrition = 50
@@ -594,7 +587,7 @@
 
 /obj/structure/flora/grass/maneater/real/juvenile/Initialize()
 	. = ..()
-	transform = transform.Scale(0.5, 0.5)  // Start at half size
+	update_icon()
 	addtimer(CALLBACK(src, .proc/try_grow), growth_time)
 
 // Juveniles still eat loose food in the parent Crossed(), but never seize a living victim.
@@ -604,8 +597,7 @@
 /obj/structure/flora/grass/maneater/real/juvenile/proc/try_grow()
 	if(growth_stage < max_growth_stage)
 		growth_stage++
-		// We end up at 1.0 size by final stage
-		transform = transform.Scale(1.26, 1.26)
+		update_icon()
 		visible_message(span_warning("[src] grows bigger!"))
 		playsound(loc, list('sound/vo/mobs/plant/attack (1).ogg','sound/vo/mobs/plant/attack (2).ogg','sound/vo/mobs/plant/attack (3).ogg','sound/vo/mobs/plant/attack (4).ogg'), 100, FALSE, -1)
 		addtimer(CALLBACK(src, .proc/try_grow), growth_time)
@@ -618,9 +610,21 @@
 	myboy.planter = planter
 	qdel(src)
 
+// Overrides the adult's grass and maw states; only a broken bud falls back to the adult's dead sprite.
 /obj/structure/flora/grass/maneater/real/juvenile/update_icon()
 	. = ..()
-	name = "juvenile " + name
+	name = "juvenile maneater"
+	if(obj_broken)
+		icon = 'icons/roguetown/mob/monster/maneater.dmi'
+		return
+	icon_state = "juvenile_[growth_stage]"
+	switch(growth_stage)
+		if(1)
+			desc = "A bud the size of a fist on a mat of dry roots. Its lips part now and then."
+		if(2)
+			desc = "A plump green bud with a seam of small teeth. It turns slowly toward movement."
+		else
+			desc = "A heavy bud, almost grown. A red tongue tests the air between its teeth."
 
 
 //MANEATER SEEDS

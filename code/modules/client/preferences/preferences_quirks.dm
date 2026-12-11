@@ -22,6 +22,16 @@
 	if(pref_species && islist(customizer_entries))
 		validate_customizer_entries()
 
+/// Rewrites quirk paths from before the positive/negative/neutral rename in saved or exported text.
+/proc/migrate_legacy_quirk_text(text)
+	var/static/regex/old_addictions = regex(@"/datum/quirk/vice/(alcoholic|smoker|junkie|kleptomaniac|godfearing|sadist|lovefiend|masochist)\b", "g")
+	var/static/regex/old_maniac = regex(@"/datum/quirk/vice/maniac\b", "g")
+	text = old_addictions.Replace(text, "/datum/quirk/negative/addiction/$1")
+	text = old_maniac.Replace(text, "/datum/quirk/negative/addiction/sadist")
+	text = replacetext(text, "/datum/quirk/vice/", "/datum/quirk/negative/")
+	text = replacetext(text, "/datum/quirk/boon/", "/datum/quirk/positive/")
+	return replacetext(text, "/datum/quirk/peculiarity/", "/datum/quirk/neutral/")
+
 /// Fills the quirk lists from the savefile without validating them. Returns FALSE when the slot has no quirk data.
 /datum/preferences/proc/read_saved_quirks(savefile/S)
 	quirks = list()
@@ -30,18 +40,6 @@
 
 	var/list/quirk_data
 	S["quirks"] >> quirk_data
-	var/static/list/legacy_addiction_paths = list(
-		/datum/quirk/vice/alcoholic = /datum/quirk/vice/addiction/alcoholic,
-		/datum/quirk/vice/smoker = /datum/quirk/vice/addiction/smoker,
-		/datum/quirk/vice/junkie = /datum/quirk/vice/addiction/junkie,
-		/datum/quirk/vice/pyromaniac = /datum/quirk/vice/addiction/pyromaniac,
-		/datum/quirk/vice/kleptomaniac = /datum/quirk/vice/addiction/kleptomaniac,
-		/datum/quirk/vice/godfearing = /datum/quirk/vice/addiction/godfearing,
-		/datum/quirk/vice/maniac = /datum/quirk/vice/addiction/sadist,
-		/datum/quirk/vice/sadist = /datum/quirk/vice/addiction/sadist,
-		/datum/quirk/vice/lovefiend = /datum/quirk/vice/addiction/lovefiend,
-		/datum/quirk/vice/masochist = /datum/quirk/vice/addiction/masochist,
-	)
 
 	if(!islist(quirk_data))
 		return FALSE
@@ -50,7 +48,6 @@
 		if(!islist(entry))
 			continue
 		var/quirk_type = entry["type"]
-		quirk_type = legacy_addiction_paths[quirk_type] || quirk_type
 		var/custom_val = entry["value"]
 		var/list/extra_val = entry["extra"]
 
@@ -63,12 +60,91 @@
 	return TRUE
 
 
-/datum/preferences/proc/set_quirk_customization(quirk_type, value)
-	if(quirk_type in quirks)
+/datum/preferences/proc/set_quirk_customization(quirk_type, value, pick_index = 1)
+	if(!(quirk_type in quirks))
+		return FALSE
+	var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+	if(singleton?.max_picks > 1)
+		if(!(value in singleton.return_customization(src)))
+			return FALSE
+		var/list/picks = singleton.get_picks(quirk_customizations[quirk_type])
+		pick_index = clamp(round(text2num("[pick_index]") || 1), 1, max(length(picks), 1))
+		if(!length(picks))
+			picks += list(value)
+		else if(value in picks)
+			return FALSE
+		else
+			picks[pick_index] = value
+		quirk_customizations[quirk_type] = picks
+	else
 		quirk_customizations[quirk_type] = value
-		save_character()
-		return TRUE
-	return FALSE
+	save_character()
+	return TRUE
+
+/// Adds one more pick to a multi-pick quirk, using the first option not picked yet.
+/datum/preferences/proc/add_quirk_pick(quirk_type)
+	var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+	if(!(quirk_type in quirks) || !singleton || singleton.max_picks <= 1)
+		return FALSE
+	var/list/picks = singleton.get_picks(quirk_customizations[quirk_type])
+	if(!length(picks) || length(picks) >= singleton.max_picks)
+		return FALSE
+	var/list/free_options = singleton.return_customization(src) - picks
+	if(!length(free_options))
+		return FALSE
+	picks += list(free_options[1])
+	quirk_customizations[quirk_type] = picks
+	save_character()
+	return TRUE
+
+/// Drops one pick from a multi-pick quirk; the first pick always stays.
+/datum/preferences/proc/remove_quirk_pick(quirk_type, pick_index)
+	var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+	if(!(quirk_type in quirks) || !singleton || singleton.max_picks <= 1)
+		return FALSE
+	var/list/picks = singleton.get_picks(quirk_customizations[quirk_type])
+	pick_index = round(text2num("[pick_index]"))
+	if(!pick_index || pick_index < 2 || pick_index > length(picks))
+		return FALSE
+	picks.Cut(pick_index, pick_index + 1)
+	quirk_customizations[quirk_type] = picks
+	trim_unaffordable_boons()
+	save_character()
+	return TRUE
+
+/// Valid picks for a multi-pick quirk: offered options only, no repeats, at most max_picks.
+/datum/preferences/proc/clean_quirk_picks(datum/quirk/singleton, value)
+	var/list/options = singleton.return_customization(src)
+	var/list/picks = list()
+	for(var/pick in singleton.get_picks(value))
+		if(istext(pick) && !(pick in options))
+			pick = text2path(pick) || pick
+		if(!(pick in options) || (pick in picks))
+			continue
+		picks += list(pick)
+		if(length(picks) >= singleton.max_picks)
+			break
+	return picks
+
+/// Quirk points the extra picks of a multi-pick negative quirk give.
+/datum/preferences/proc/quirk_extra_pick_points(quirk_type)
+	var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+	if(!singleton || singleton.max_picks <= 1 || singleton.quirk_category != QUIRK_NEGATIVE)
+		return 0
+	var/list/picks = singleton.get_picks(quirk_customizations[quirk_type])
+	return max(length(picks) - 1, 0) * QUIRK_EXTRA_PICK_POINTS
+
+/// Removes the most expensive positive quirks until the balance is no longer negative.
+/datum/preferences/proc/trim_unaffordable_boons()
+	var/balance = calculate_quirk_balance()
+	while(balance < 0 && length(quirks))
+		var/datum/quirk/most_expensive = find_most_expensive_boon()
+		if(!most_expensive)
+			break
+		quirks -= most_expensive
+		quirk_customizations -= most_expensive
+		quirk_extra_customizations -= most_expensive
+		balance = calculate_quirk_balance()
 
 /datum/preferences/proc/get_quirk_customization(quirk_type)
 	return quirk_customizations[quirk_type]
@@ -161,7 +237,7 @@
 
 	// Check boon limit
 	var/boon_count = count_boons_in_list()
-	while(boon_count > MAX_BOONS)
+	while(boon_count > MAX_POSITIVE)
 		var/datum/quirk/first_boon = find_first_boon()
 		if(first_boon)
 			quirks -= first_boon
@@ -172,24 +248,35 @@
 	var/list/valid_customizations = list()
 	var/list/valid_extra_customizations = list()
 	for(var/quirk_type in quirks)
-		if(quirk_customizations[quirk_type])
-			valid_customizations[quirk_type] = quirk_customizations[quirk_type]
+		var/custom_value = quirk_customizations[quirk_type]
+		var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+		if(singleton?.max_picks > 1)
+			custom_value = clean_quirk_picks(singleton, custom_value)
+		else if(islist(custom_value))
+			var/list/old_picks = custom_value
+			custom_value = length(old_picks) ? old_picks[1] : null
+		if(islist(custom_value) ? length(custom_value) : custom_value)
+			valid_customizations[quirk_type] = custom_value
 		var/list/extra_values = quirk_extra_customizations[quirk_type]
 		if(islist(extra_values) && length(extra_values))
 			valid_extra_customizations[quirk_type] = extra_values.Copy()
 	quirk_customizations = valid_customizations
 	quirk_extra_customizations = valid_extra_customizations
+	trim_unaffordable_boons()
+	trim_unaffordable_prosthetics() // RMH EDIT
 
 /datum/preferences/proc/calculate_quirk_balance()
 	var/balance = STARTING_QUIRK_POINTS
 	for(var/datum/quirk/quirk as anything in quirks)
-		balance += initial(quirk.point_value)
+		balance += initial(quirk.point_value) + quirk_extra_pick_points(quirk)
+	balance += prosthetic_point_value() // RMH EDIT - Prosthetics window choices share the quirk balance
+	balance += phobia_point_value() // RMH EDIT - so do Phobias window choices
 	return balance
 
 /datum/preferences/proc/count_boons_in_list()
 	var/count = 0
 	for(var/datum/quirk/quirk as anything in quirks)
-		if(initial(quirk.quirk_category) == QUIRK_BOON)
+		if(initial(quirk.quirk_category) == QUIRK_POSITIVE)
 			count++
 	return count
 
@@ -197,7 +284,7 @@
 	var/most_expensive = null
 	var/lowest_value = 0
 	for(var/datum/quirk/quirk as anything in quirks)
-		if(initial(quirk.quirk_category) == QUIRK_BOON)
+		if(initial(quirk.quirk_category) == QUIRK_POSITIVE)
 			if(initial(quirk.point_value) < lowest_value)
 				lowest_value = initial(quirk.point_value)
 				most_expensive = quirk
@@ -205,53 +292,49 @@
 
 /datum/preferences/proc/find_first_boon()
 	for(var/datum/quirk/quirk in quirks)
-		if(initial(quirk.quirk_category) == QUIRK_BOON)
+		if(initial(quirk.quirk_category) == QUIRK_POSITIVE)
 			return quirk
 	return null
 
 /datum/preferences/proc/can_add_quirk(quirk_type)
-	if(!ispath(quirk_type, /datum/quirk))
-		return FALSE
+	return isnull(quirk_refusal_reason(quirk_type))
 
-	// Check if already have this quirk
+/// Plain sentence saying why this character cannot take quirk_type, or null when it can.
+/datum/preferences/proc/quirk_refusal_reason(quirk_type)
+	var/datum/quirk/singleton = ispath(quirk_type, /datum/quirk) ? GLOB.quirk_singletons[quirk_type] : null
+	if(!singleton)
+		return "That quirk does not exist."
 	if(quirk_type in quirks)
-		return FALSE
-
-	var/datum/quirk/new_quirk = quirk_type
-
-	// Check if quirk is available for this character
-	var/datum/quirk/temp_quirk = new quirk_type()
-	if(!temp_quirk.is_available(src))
-		qdel(temp_quirk)
-		return FALSE
-	qdel(temp_quirk)
-
-	// Check boon limit
-	if(initial(new_quirk.quirk_category) == QUIRK_BOON)
-		if(count_boons_in_list() >= MAX_BOONS)
-			return FALSE
-
-	// Check point balance
+		return "You already have [singleton.name]."
+	if(!singleton.is_available(src))
+		return quirk_unavailable_reason(singleton)
+	if(singleton.quirk_category == QUIRK_POSITIVE && count_boons_in_list() >= MAX_POSITIVE)
+		return "You cannot take more than [MAX_POSITIVE] positive quirks."
 	var/balance = calculate_quirk_balance()
-	if(initial(new_quirk.point_value) < 0) // Costs points
-		if(balance + initial(new_quirk.point_value) < 0)
-			return FALSE
+	if(singleton.point_value < 0 && balance + singleton.point_value < 0)
+		return "Not enough quirk points: [singleton.name] costs [-singleton.point_value], you have [balance]."
+	for(var/existing_type in quirks)
+		var/datum/quirk/existing = GLOB.quirk_singletons[existing_type]
+		if((existing_type in singleton.incompatible_quirks) || (existing && (quirk_type in existing.incompatible_quirks)))
+			return "[singleton.name] conflicts with [existing ? existing.name : "a quirk you have"]."
+	return null
 
-	// Check incompatibilities
-	var/datum/quirk/singleton = GLOB.quirk_singletons[new_quirk]
-	var/list/incompatible = singleton.incompatible_quirks
-	for(var/quirk_type_existing in quirks)
-		if(quirk_type_existing in incompatible)
-			return FALSE
-		var/datum/quirk/existing_singleton = GLOB.quirk_singletons[quirk_type_existing]
-		var/list/existing_incompatible = existing_singleton.incompatible_quirks
-		if(quirk_type in existing_incompatible)
-			return FALSE
+/// Names the failed age or species gate of is_available(); other gates get a general line.
+/datum/preferences/proc/quirk_unavailable_reason(datum/quirk/singleton)
+	var/age = read_preference(/datum/preference/choiced/age)
+	if((length(singleton.allowed_ages) && !(age in singleton.allowed_ages)) || (age in singleton.blocked_ages))
+		return "[singleton.name] is not available at your character's age."
+	var/species_type = pref_species?.type
+	if((length(singleton.allowed_species) && !(species_type in singleton.allowed_species)) || (species_type in singleton.blocked_species))
+		return "[singleton.name] is not available to the [pref_species.name] species."
+	return "[singleton.name] does not fit your character's current setup."
 
-	return TRUE
-
-/datum/preferences/proc/add_quirk(quirk_type, custom_value = null)
-	if(!can_add_quirk(quirk_type))
+/// Adds quirk_type; when refused, tells user why in chat.
+/datum/preferences/proc/add_quirk(quirk_type, custom_value = null, mob/user = null)
+	var/refusal = quirk_refusal_reason(quirk_type)
+	if(refusal)
+		if(user)
+			to_chat(user, span_warning(refusal))
 		return FALSE
 	quirks += quirk_type
 	if(custom_value)
@@ -266,19 +349,8 @@
 		quirk_customizations -= quirk_type
 		quirk_extra_customizations -= quirk_type
 
-		// After removing a quirk, validate that the remaining quirks are still affordable
-		var/balance = calculate_quirk_balance()
-
-		// If balance is now negative, we need to remove some boons
-		while(balance < 0 && length(quirks))
-			var/datum/quirk/most_expensive = find_most_expensive_boon()
-			if(most_expensive)
-				quirks -= most_expensive
-				quirk_customizations -= most_expensive
-				quirk_extra_customizations -= most_expensive
-				balance = calculate_quirk_balance()
-			else
-				break
+		// The remaining positive quirks must still be affordable.
+		trim_unaffordable_boons()
 
 		validate_customizer_entries()
 		save_character()
@@ -312,7 +384,7 @@
 			continue
 
 		// Special handling for backstory quirk
-		if(istype(Q, /datum/quirk/boon/backstory))
+		if(istype(Q, /datum/quirk/positive/backstory))
 			var/custom_val = quirk_customizations[quirk_type]
 			if(custom_val && ispath(custom_val, /datum/backstory))
 				var/datum/backstory/B = new custom_val()
@@ -350,6 +422,12 @@
 	// Apply valid quirks to character
 	for(var/quirk_type in quirks)
 		var/custom_val = quirk_customizations[quirk_type]
+		if(islist(custom_val))
+			var/list/picks = custom_val
+			custom_val = picks.Copy()
+		var/datum/quirk/singleton = GLOB.quirk_singletons[quirk_type]
+		if(singleton)
+			custom_val = singleton.resolve_customization(src, custom_val)
 		var/list/extra_val = quirk_extra_customizations[quirk_type]
 		H.add_quirk(quirk_type, custom_val, extra_val)
 
@@ -377,7 +455,7 @@
 	dat += "<div class='quirk-stats'>"
 	dat += "<span class='stat-label'>Point Balance:</span> <span class='stat-value [balance < 0 ? "negative" : ""]'>[balance]</span>"
 	dat += "<span class='stat-separator'>|</span>"
-	dat += "<span class='stat-label'>Boons:</span> <span class='stat-value [boon_count >= MAX_BOONS ? "at-limit" : ""]'>[boon_count]/[MAX_BOONS]</span>"
+	dat += "<span class='stat-label'>Positive:</span> <span class='stat-value [boon_count >= MAX_POSITIVE ? "at-limit" : ""]'>[boon_count]/[MAX_POSITIVE]</span>"
 	dat += "</div>"
 	dat += "<div class='quirk-actions'>"
 	dat += "<a href='byond://?src=\ref[src];quirk_clear=1' class='action-button clear-button'>Clear All</a>"
@@ -393,9 +471,9 @@
 
 	// Tab navigation
 	dat += "<div class='quirk-tabs'>"
-	dat += "<button class='tab-button active' data-tab='boons'>Boons</button>"
-	dat += "<button class='tab-button' data-tab='vices'>Vices</button>"
-	dat += "<button class='tab-button' data-tab='peculiarities'>Peculiarities</button>"
+	dat += "<button class='tab-button active' data-tab='boons'>Positive</button>"
+	dat += "<button class='tab-button' data-tab='vices'>Negative</button>"
+	dat += "<button class='tab-button' data-tab='peculiarities'>Neutral</button>"
 	dat += "</div>"
 
 	// Tab content
@@ -403,17 +481,17 @@
 
 	// Boons tab
 	dat += "<div class='tab-panel active' id='tab-boons'>"
-	dat += get_quirk_category_content(QUIRK_BOON, "boon")
+	dat += get_quirk_category_content(QUIRK_POSITIVE, "positive")
 	dat += "</div>"
 
 	// Vices tab
 	dat += "<div class='tab-panel' id='tab-vices'>"
-	dat += get_quirk_category_content(QUIRK_VICE, "vice")
+	dat += get_quirk_category_content(QUIRK_NEGATIVE, "negative")
 	dat += "</div>"
 
 	// Peculiarities tab
 	dat += "<div class='tab-panel' id='tab-peculiarities'>"
-	dat += get_quirk_category_content(QUIRK_PECULIARITY, "peculiarity")
+	dat += get_quirk_category_content(QUIRK_NEUTRAL, "neutral")
 	dat += "</div>"
 
 	dat += "</div>" // tab-panels
@@ -435,11 +513,14 @@
 	var/dat = "<div class='quirk-list'>"
 
 	for(var/quirk_data in GLOB.quirk_points_by_type[category])
+		if(quirk_data["admin_only"])
+			continue
 		var/quirk_type = quirk_data["type"]
 		var/is_selected = FALSE
 		if(quirk_type in quirks)
 			is_selected = TRUE
-		var/can_add = can_add_quirk(quirk_type)
+		var/refusal = is_selected ? null : quirk_refusal_reason(quirk_type)
+		var/can_add = isnull(refusal)
 
 		var/card_classes = "quirk-card [category_class]"
 		if(is_selected)
@@ -458,7 +539,7 @@
 		if(is_selected)
 			dat += "<div class='quirk-status'>Selected</div>"
 		else if(!can_add)
-			dat += "<div class='quirk-status disabled-text'>Cannot add</div>"
+			dat += "<div class='quirk-status disabled-text'>[html_encode(refusal)]</div>"
 		dat += "</div>"
 
 	dat += "</div>"
@@ -476,17 +557,17 @@
 		var/category_class = ""
 
 		switch(category)
-			if(QUIRK_BOON)
-				category_class = "boon"
-			if(QUIRK_VICE)
-				category_class = "vice"
-			if(QUIRK_PECULIARITY)
-				category_class = "peculiarity"
+			if(QUIRK_POSITIVE)
+				category_class = "positive"
+			if(QUIRK_NEGATIVE)
+				category_class = "negative"
+			if(QUIRK_NEUTRAL)
+				category_class = "neutral"
 
 		dat += "<div class='quirk-card [category_class] selected' data-quirk='\ref[quirk_type]'>"
 		dat += "<div class='quirk-card-header'>"
 		dat += "<span class='quirk-name'>[quirk.name]</span>"
-		dat += "<span class='quirk-points'>[quirk.point_value] pts</span>"
+		dat += "<span class='quirk-points'>[quirk.point_value + quirk_extra_pick_points(quirk_type)] pts</span>"
 		dat += "</div>"
 		dat += "<div class='quirk-desc'>[quirk.get_desc(src)]</div>"
 		dat += "<div class='quirk-desc_hint'>[quirk.get_desc_hint(src)]</div>"
@@ -506,6 +587,33 @@
 			dat += "placeholder='[placeholder]' value='[current_value ? current_value : ""]' "
 			dat += "onclick='event.stopPropagation()' />"
 			dat += "</div>"
+
+		else if(length(options) && quirk.max_picks > 1)
+			// One dropdown per pick, plus buttons to add or drop picks
+			var/list/picks = quirk.get_picks(quirk_customizations[quirk_type])
+			if(!length(picks))
+				picks += list(null)
+			for(var/pick_index in 1 to length(picks))
+				var/current_pick = picks[pick_index]
+				dat += "<div class='quirk-customization'>"
+				dat += "<label>[quirk.customization_label][length(picks) > 1 ? " [pick_index]" : ""]:</label>"
+				dat += "<select class='quirk-select' data-quirk='\ref[quirk_type]' data-pick='[pick_index]'>"
+				if(!current_pick)
+					dat += "<option value='' selected>-- Select --</option>"
+				for(var/option in options)
+					if(option != current_pick && (option in picks))
+						continue
+					var/selected = (current_pick == option) ? "selected" : ""
+					dat += "<option value='\ref[option]' [selected]>[quirk.get_option_name(option)]</option>"
+				dat += "</select>"
+				if(pick_index > 1)
+					dat += "<button type='button' class='quirk-color-button quirk-pick-button' data-quirk='\ref[quirk_type]' data-pick='[pick_index]' onclick='event.stopPropagation(); removeQuirkPick(this);'>Remove</button>"
+				dat += "</div>"
+			if(length(picks) < quirk.max_picks && picks[1])
+				var/pick_bonus = quirk.quirk_category == QUIRK_NEGATIVE ? " (+[QUIRK_EXTRA_PICK_POINTS] pt)" : ""
+				dat += "<div class='quirk-customization'>"
+				dat += "<button type='button' class='quirk-color-button quirk-pick-button' data-quirk='\ref[quirk_type]' onclick='event.stopPropagation(); addQuirkPick(this);'>Add another[pick_bonus]</button>"
+				dat += "</div>"
 
 		else if(length(options))
 			// Dropdown customization
@@ -599,8 +707,8 @@
 	if(href_list["quirk_add"])
 		var/quirk_ref = locate(href_list["quirk_add"])
 		if(quirk_ref && ispath(quirk_ref, /datum/quirk))
-			prefs.add_quirk(quirk_ref)
-			prefs.open_quirk_menu(usr)
+			if(prefs.add_quirk(quirk_ref, user = usr))
+				prefs.open_quirk_menu(usr)
 		return TRUE
 
 	if(href_list["quirk_remove"])
@@ -621,7 +729,19 @@
 				// If locate fails, it's plain text (for text inputs)
 				actual_value = value_ref
 
-			prefs.set_quirk_customization(quirk_ref, actual_value)
+			prefs.set_quirk_customization(quirk_ref, actual_value, href_list["pick"] || 1)
+			prefs.open_quirk_menu(usr)
+		return TRUE
+
+	if(href_list["quirk_add_pick"])
+		var/quirk_ref = locate(href_list["quirk_add_pick"])
+		if(quirk_ref && prefs.add_quirk_pick(quirk_ref))
+			prefs.open_quirk_menu(usr)
+		return TRUE
+
+	if(href_list["quirk_remove_pick"])
+		var/quirk_ref = locate(href_list["quirk_remove_pick"])
+		if(quirk_ref && prefs.remove_quirk_pick(quirk_ref, href_list["pick"]))
 			prefs.open_quirk_menu(usr)
 		return TRUE
 

@@ -65,14 +65,14 @@
 
 // ---- Slaps ----
 
-/// A slap for [kind] by force: spanks soft to a crack, flat claps for breasts and pussy, the ball slap; old foley otherwise.
+/// A slap for [kind] by force: spanks soft to hard, belt-punish smacks at high force and up, flat claps for breasts and pussy, the ball slap; old foley otherwise.
 /datum/sex_action/proc/get_slap_sound(kind = "spank")
 	switch(kind)
 		if("spank")
-			if(force >= SEX_FORCE_EXTREME)
-				return pick('modular_rmh/sound/erp/crack1.ogg', 'modular_rmh/sound/erp/crack2.ogg')
 			if(force >= SEX_FORCE_HIGH)
-				return pick('modular_rmh/sound/erp/spank_hard1.ogg', 'modular_rmh/sound/erp/spank_hard2.ogg', 'modular_rmh/sound/erp/spank_hard3.ogg')
+				return pick('modular_rmh/sound/effects/slap1.ogg', 'modular_rmh/sound/effects/slap2.ogg')
+			if(force >= SEX_FORCE_MID)
+				return pick('modular_rmh/sound/erp/spank_hard1.ogg', 'modular_rmh/sound/erp/spank_hard3.ogg')
 			return pick('modular_rmh/sound/erp/spank_soft1.ogg', 'modular_rmh/sound/erp/spank_soft2.ogg', 'modular_rmh/sound/erp/spank_soft3.ogg')
 		if("clap")
 			if(force >= SEX_FORCE_EXTREME)
@@ -86,7 +86,7 @@
 
 // ---- Rubbing ----
 
-/// Rubbing at [at]; kinds finger, handjob, fap, skin, grind, boob; [hole_slot] names the hole whose lube decides wet or dry.
+/// Rubbing at [at]; kinds finger, handjob, fap, skin, thigh, grind, boob; lube in [hole_slot] decides wet or dry.
 /datum/sex_action/proc/play_rub_sound(kind, mob/living/at, vol = 30, hole_slot)
 	var/clip = get_rub_sound(kind, at, hole_slot)
 	playsound(at, clip, vol, TRUE, -2, ignore_walls = FALSE)
@@ -107,6 +107,10 @@
 			return pick('modular_rmh/sound/erp/fap_dry1.ogg', 'modular_rmh/sound/erp/fap_dry2.ogg')
 		if("skin")
 			return pick('modular_rmh/sound/erp/skin_rub1.ogg', 'modular_rmh/sound/erp/skin_rub2.ogg', 'modular_rmh/sound/erp/skin_rub3.ogg')
+		if("thigh")
+			if(force >= SEX_FORCE_HIGH)
+				return pick('modular_rmh/sound/erp/thigh_fast1.ogg', 'modular_rmh/sound/erp/thigh_fast2.ogg', 'modular_rmh/sound/erp/thigh_fast3.ogg', 'modular_rmh/sound/erp/thigh_fast4.ogg')
+			return pick('modular_rmh/sound/erp/thigh_slow1.ogg', 'modular_rmh/sound/erp/thigh_slow2.ogg', 'modular_rmh/sound/erp/thigh_slow3.ogg', 'modular_rmh/sound/erp/thigh_slow4.ogg')
 		if("grind")
 			return pick('modular_rmh/sound/erp/grind1.ogg', 'modular_rmh/sound/erp/grind2.ogg')
 		if("boob")

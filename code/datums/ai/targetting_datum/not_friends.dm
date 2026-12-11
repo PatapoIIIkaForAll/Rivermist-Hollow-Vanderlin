@@ -20,7 +20,7 @@
 		var/mob/living/living_target = target
 		if(is_protected_by_active_mob_sex(living_mob, living_target))
 			return FALSE
-		if(ishuman(living_target) && should_use_nonlethal_mob_erp_handling(living_mob, living_target))
+		if(ishuman(living_target) && should_use_nonlethal_mob_erp_handling(living_mob, living_target) && !grudge_ends_mercy(living_mob, living_target))
 			return FALSE
 
 	if (living_mob.see_invisible < target.invisibility)
@@ -39,7 +39,7 @@
 		return TRUE
 
 ///friends dont care about factions
-/datum/targetting_datum/basic/not_friends/faction_check(mob/living/living_mob, mob/living/the_target)
+/datum/targetting_datum/basic/not_friends/faction_check(mob/living/living_mob, mob/living/the_target, ignore_neutral = FALSE)
 	return FALSE
 
 /datum/targetting_datum/basic/not_friends/attack_closed_turfs

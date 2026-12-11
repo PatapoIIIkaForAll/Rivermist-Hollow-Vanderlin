@@ -168,6 +168,10 @@
 /// Max distance a newly-arrived client may be from the pawn to arm the client alert grace period. Farther passers-by crossing our wide tracking radius must not keep us awake.
 #define AI_ALERT_ON_CLIENT_DIST 7
 #define AI_RANGED_HOT_PURSUIT_TIME (15 SECONDS)
+/// world.time of the last hit the pawn took from someone else.
+#define BB_LAST_ATTACKED_AT "bb_last_attacked_at"
+/// After a hit, the pawn counts as in combat for this long.
+#define AI_COMBAT_CALM_TIME (10 SECONDS)
 #define BB_HEALING_SOURCE "healing_source" // Who last healed the mob
 #define BB_SNEAKING "bb_sneaking"
 #define BB_SNEAK_COOLDOWN "bb_sneak_cooldown"
@@ -373,6 +377,12 @@
 #define BB_WAVE_COORDINATOR "wave_coordinator"
 #define BB_WAVE_TARGET_POINT "wave_target_point"
 #define BB_WAVE_ATTACK_TARGET "wave_attack_target"
+/// Combat target a wave participant is chasing, the closest it got, and when it last got closer.
+#define BB_WAVE_CHASE_TARGET "wave_chase_target"
+#define BB_WAVE_CHASE_BEST_DISTANCE "wave_chase_best_distance"
+#define BB_WAVE_CHASE_PROGRESS_AT "wave_chase_progress_at"
+/// Lazy assoc list: targets a wave participant gave up on -> world.time it may engage them again.
+#define BB_WAVE_IGNORED_TARGETS "wave_ignored_targets"
 
 #define ACTION_STATE_CONTINUE 1
 #define ACTION_STATE_COMPLETE 2
@@ -419,3 +429,7 @@ GLOBAL_LIST_INIT(ai_item_flags, list(
 
 #define WAVE_DEFENSE_POINT_RADIUS 5
 #define WAVE_DEFENSE_MAX_TRAVEL_DISTANCE 100
+/// A wave participant that chases one target this long without closing in or being hit gives up on it.
+#define WAVE_DEFENSE_CHASE_GIVE_UP (20 SECONDS)
+/// How long a given-up target is ignored.
+#define WAVE_DEFENSE_IGNORE_TIME (1 MINUTES)

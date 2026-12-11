@@ -19,16 +19,16 @@
 	//Gets encapsulated with a warning span
 	var/list/msg = list()
 
-	var/temp = getBruteLoss() + getFireLoss()
-	// Damage
-	switch(temp)
-		if(5 to 25)
+	// Damage as a share of max health, same steps as carbons
+	var/damage_share = (getBruteLoss() + getFireLoss()) / max(maxHealth, 1)
+	switch(damage_share)
+		if(0.0625 to 0.125)
 			msg += "[m1] a little wounded."
-		if(25 to 50)
+		if(0.125 to 0.25)
 			msg += "[m1] wounded."
-		if(50 to 100)
+		if(0.25 to 0.5)
 			msg += "<B>[m1] severely wounded.</B>"
-		if(100 to INFINITY)
+		if(0.5 to INFINITY)
 			msg += "<span class='danger'>[m1] gravely wounded.</span>"
 
 	// Blood volume
@@ -63,11 +63,6 @@
 	//Fire/water stacks
 	if(on_fire)
 		var/fire_text = "[m1] on fire!"
-		if(isliving(user))
-			var/mob/living/liver = user
-			if(liver.has_quirk(/datum/quirk/vice/addiction/pyromaniac))
-				fire_text += span_boldred(" IT'S BEAUTIFUL!")
-				liver.sate_addiction(/datum/quirk/vice/addiction/pyromaniac)
 		msg += fire_text
 	if(fire_stacks + divine_fire_stacks > 0)
 		msg += "[m1] covered in something flammable."
@@ -80,6 +75,8 @@
 
 	if(stat >= UNCONSCIOUS)
 		msg += "[m1] unconscious."
+	else if(has_status_effect(/datum/status_effect/mob_horny_knockout))
+		msg += "[m1] spent and senseless."
 
 	if(length(msg))
 		. += "<span class='warning'>[msg.Join("\n")]</span>"

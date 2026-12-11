@@ -6,6 +6,8 @@
 
 	RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_DEATHCOMA), PROC_REF(on_deathcoma_trait_gain))
 	RegisterSignal(src, SIGNAL_REMOVETRAIT(TRAIT_DEATHCOMA), PROC_REF(on_deathcoma_trait_loss))
+	RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_RUNE_SEVERED), PROC_REF(on_rune_severed_trait_gain))
+	RegisterSignal(src, SIGNAL_REMOVETRAIT(TRAIT_RUNE_SEVERED), PROC_REF(on_rune_severed_trait_loss))
 
 	RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_IMMOBILIZED), PROC_REF(on_immobilized_trait_gain))
 	RegisterSignal(src, SIGNAL_REMOVETRAIT(TRAIT_IMMOBILIZED), PROC_REF(on_immobilized_trait_loss))
@@ -145,42 +147,6 @@
 	SIGNAL_HANDLER
 	REMOVE_TRAIT(src, TRAIT_HANDS_BLOCKED, TRAIT_RESTRAINED)
 	restrained_since = 0
-
-/* ROGUE */
-
-/datum/attribute_holder/sheet/job/leper_vice
-	raw_attribute_list = list(
-		STAT_STRENGTH = -3,
-		STAT_ENDURANCE = -3,
-		STAT_CONSTITUTION = -3,
-		STAT_PERCEPTION = -3,
-		STAT_SPEED = -3,
-		STAT_INTELLIGENCE = -3,
-		STAT_FORTUNE = -3
-	)
-///Called when TRAIT_LEPROSY is added to the mob.
-/mob/living/proc/on_leprosy_trait_gain(datum/source)
-	SIGNAL_HANDLER
-	if(has_quirk(/datum/quirk/vice/leprosy))
-		attributes?.add_sheet(/datum/attribute_holder/sheet/job/leper_vice)
-
-	else
-		adjust_stat_modifier(TRAIT_LEPROSY, list(
-			STAT_STRENGTH = -3,
-			STAT_ENDURANCE = -3,
-			STAT_CONSTITUTION = -3,
-			STAT_PERCEPTION = -3,
-			STAT_SPEED = -3,
-			STAT_INTELLIGENCE = -3,
-			STAT_FORTUNE = -3
-		))
-
-///Called when TRAIT_LEPROSY is removed from the mob.
-/mob/living/proc/on_leprosy_trait_loss(datum/source)
-	SIGNAL_HANDLER
-	if(has_quirk(/datum/quirk/vice/leprosy))
-		attributes?.subtract_sheet(/datum/attribute_holder/sheet/job/leper_vice)
-	remove_stat_modifier(TRAIT_LEPROSY)
 
 ///Called when TRAIT_CRATEMOVER is added to the mob.
 /mob/living/proc/on_cratemover_trait_gain(datum/source)

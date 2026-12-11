@@ -8,10 +8,10 @@
 	keys = list(/obj/item/key/manor, /obj/item/key/guest)
 
 /obj/item/storage/keyring/watch_captain
-	keys = list(/obj/item/key/garrison, /obj/item/key/forrestgarrison, /obj/item/key/veteran, /obj/item/key/lieutenant, /obj/item/key/dungeon, /obj/item/key/captain, /obj/item/key/atarms)
+	keys = list(/obj/item/key/garrison, /obj/item/key/forrestgarrison, /obj/item/key/veteran, /obj/item/key/lieutenant, /obj/item/key/dungeon, /obj/item/key/captain, /obj/item/key/atarms, /obj/item/key/manor, /obj/item/key/guest)
 
 /obj/item/storage/keyring/watch_captain
-	keys = list(/obj/item/key/garrison, /obj/item/key/forrestgarrison, /obj/item/key/veteran, /obj/item/key/lieutenant, /obj/item/key/dungeon, /obj/item/key/captain, /obj/item/key/atarms)
+	keys = list(/obj/item/key/garrison, /obj/item/key/forrestgarrison, /obj/item/key/veteran, /obj/item/key/lieutenant, /obj/item/key/dungeon, /obj/item/key/captain, /obj/item/key/atarms, /obj/item/key/manor, /obj/item/key/guest)
 
 /obj/item/storage/keyring/town_chapel
 	keys = list(/obj/item/key/priest, /obj/item/key/church)
@@ -30,3 +30,18 @@
 
 /obj/item/storage/keyring/tavern_keeper
 	keys = list(/obj/item/key/tavern, /obj/item/key/roomi, /obj/item/key/roomii, /obj/item/key/roomiii, /obj/item/key/roomiv, /obj/item/key/roomv, /obj/item/key/roomvi, /obj/item/key/roomvii, /obj/item/key/roomviii, /obj/item/key/roomix)
+
+/obj/item/storage/keyring/tavern_room1
+	keys = list(/obj/item/key/roomi, /obj/item/key/roomi)
+
+/obj/item/storage/keyring/tavern_room2
+	keys = list(/obj/item/key/roomii, /obj/item/key/roomii, /obj/item/key/roomii)
+
+/obj/item/storage/keyring/tavern_room3
+	keys = list(/obj/item/key/roomiii, /obj/item/key/roomiii)
+
+/obj/item/storage/keyring/tavern_room8
+	keys = list(/obj/item/key/roomviii, /obj/item/key/roomviii)
+
+/obj/item/storage/keyring/tavern_room9
+	keys = list(/obj/item/key/roomix, /obj/item/key/roomix)

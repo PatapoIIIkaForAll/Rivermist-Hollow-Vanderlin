@@ -26,6 +26,7 @@
 
 /datum/action/cooldown/spell/undirected/touch/orison
 	name = "Orison"
+	// Temporary: Orison uses stamina instead of devotion; restore the devotion costs when this workaround is retired.
 	desc = "The basic precept of holy magic orients around the power of prayer and soliciting a Divine Patron for a tiny sliver of Their might."
 	button_icon_state = "thaumaturgy"
 	can_cast_on_self = TRUE
@@ -93,8 +94,11 @@
 		var/fatigue_spent = 0
 		var/fatigue_used = max(3, holy_skill)
 		while(do_after(user, drip_speed, victim))
-			if(victim.reagents.holder_full() || (user.cleric.devotion - fatigue_used <= 0))
+			if(victim.reagents.holder_full())
 				break
+			// TODO: Restore the intended devotion gate when devotion charging is re-enabled.
+			// if(user.cleric.devotion - fatigue_used <= 0)
+			// 	break
 
 			var/water_qty = max(1, holy_skill) + 1
 			var/list/water_contents = list(/datum/reagent/water/blessed = water_qty)
@@ -107,7 +111,8 @@
 
 			fatigue_spent += fatigue_used
 			user.adjust_stamina(fatigue_used)
-			user.cleric?.update_devotion(-1)
+			// TODO: Restore devotion cost when devotion charging is re-enabled.
+			// user.cleric?.update_devotion(-1)
 
 			if(prob(80))
 				playsound(user, 'sound/items/fillcup.ogg', 55, TRUE)
@@ -143,7 +148,9 @@
 		var/did_flicker = FALSE
 		for(var/obj/machinery/light/other_lights in view(3 + holy_skill, get_turf(victim)))
 			other_lights.flicker(holy_skill * 5)
-			user.cleric?.update_devotion(-1)
+			user.adjust_stamina(1)
+			// TODO: Restore devotion cost when devotion charging is re-enabled.
+			// user.cleric?.update_devotion(-1)
 			did_flicker = TRUE
 
 		if(did_flicker)
@@ -203,6 +210,7 @@
 	description = "A gift of Devotion. Very slightly heals wounds."
 
 /datum/reagent/water/blessed/on_mob_life(mob/living/carbon/M, efficiency)
+	var/volume_before = volume
 	. = ..()
 	if (M.mob_biotypes & MOB_UNDEAD)
 		M.adjustFireLoss(0.5*REM * efficiency)
@@ -215,6 +223,8 @@
 			var/upd = M.heal_wounds(1 * efficiency)
 			if (upd)
 				M.update_damage_overlays()
+	var/datum/antagonist/succubus_thrall/thrall_datum = M.mind?.has_antag_datum(/datum/antagonist/succubus_thrall)
+	thrall_datum?.absorb_blessed_water(volume_before - volume)
 
 /datum/reagent/water/blessed/reaction_mob(mob/living/M, method=TOUCH, reac_volume)
 	if (!istype(M))

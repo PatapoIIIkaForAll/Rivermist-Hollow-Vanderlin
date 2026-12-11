@@ -42,13 +42,13 @@
 			arousal_amt = 1.1
 			pain_amt = 4.5
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "brutally smacks"
 			arousal_amt = 0.8
 			pain_amt = 7
 			orgasm_amt = 0.3
 
-	playsound(user, get_slap_sound("balls"), 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(user, get_slap_sound("balls"), get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [user.p_their()] balls."))
 	perform_sex_action(user, user, arousal_amt, pain_amt, orgasm_amt)
@@ -72,13 +72,13 @@
 	mage_hand_overlay_zone = MAGE_HAND_ZONE_GROIN
 
 /datum/sex_action/masturbate/other/slap_balls/shows_on_menu(mob/living/user, mob/living/target)
-	return user != target && target.has_testicles()
+	return reaches_as_partner(user, target) && target.has_testicles()
 
 /datum/sex_action/masturbate/other/slap_balls/can_perform(mob/living/user, mob/living/target)
 	. = ..()
 	if(!.)
 		return FALSE
-	if(user == target || !target.has_testicles())
+	if(!reaches_as_partner(user, target) || !target.has_testicles())
 		return FALSE
 	if(!check_location_accessible(user, target, BODY_ZONE_PRECISE_GROIN, TRUE))
 		return FALSE
@@ -108,13 +108,13 @@
 			arousal_amt = 1.1
 			pain_amt = 4.5
 			orgasm_amt = 0.5
-		if(SEX_FORCE_EXTREME)
+		if(SEX_FORCE_EXTREME, SEX_FORCE_UNRELENTING)
 			action_text = "brutally smacks"
 			arousal_amt = 0.8
 			pain_amt = 7
 			orgasm_amt = 0.3
 
-	playsound(target, get_slap_sound("balls"), 45, TRUE, -2, ignore_walls = FALSE)
+	playsound(target, get_slap_sound("balls"), get_sound_volume(user, 45), TRUE, -2, ignore_walls = FALSE)
 	if(can_show_action_message(user, target))
 		user.visible_message(spanify_force("[user] [action_text] [target]'s balls."))
 	perform_sex_action(target, user, arousal_amt, pain_amt, orgasm_amt)

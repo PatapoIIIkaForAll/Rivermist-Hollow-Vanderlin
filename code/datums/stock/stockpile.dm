@@ -186,9 +186,9 @@
 	desc = "Raw unrefined silver."
 	item_type = /obj/item/ore/silver
 	held_items = 4
-	payout_price = 6
-	withdraw_price = 15
-	export_price = 26
+	payout_price = 10
+	withdraw_price = 22
+	export_price = 30
 	importexport_amt = 5
 	stockpile_id = STOCK_METAL
 
@@ -197,8 +197,8 @@
 	desc = "Raw unrefined gold."
 	item_type = /obj/item/ore/gold
 	held_items = 4
-	payout_price = 7
-	withdraw_price = 17
-	export_price = 30
+	payout_price = 15
+	withdraw_price = 35
+	export_price = 40
 	importexport_amt = 5
 	stockpile_id = STOCK_METAL

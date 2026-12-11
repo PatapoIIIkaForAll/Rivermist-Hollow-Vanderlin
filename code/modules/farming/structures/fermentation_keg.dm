@@ -1,5 +1,8 @@
 GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 
+/// Liquid levels an open keg shows
+#define KEG_FILL_LEVELS 4
+
 /obj/structure/fermentation_keg
 	name = "fermentation keg"
 	desc = "A simple keg that is meant for making fermented goods and drinks."
@@ -40,8 +43,12 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	var/heat = 300
 	///When the recipe starts
 	var/start_time
-	///our brew progress time
-	var/heated_progress_time
+	///Time spent above the recipe's heat_required during the current cycle
+	var/heated_progress_time = 0
+	///Length of the current brew cycle, after skill speed
+	var/current_brew_duration = 0
+	///Share of a heated cycle that must be spent hot for it to succeed
+	var/min_heated_fraction = 0.75
 	///when our heat can decay
 	var/heat_decay = 0
 	///How many times have we done this recipe
@@ -78,15 +85,51 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	if(icon_state != initial(icon_state))
 		return
 	var/used_alpha = mix_alpha_from_reagents(reagents.reagent_list)
+	var/fill_state = get_fill_state()
 	. += mutable_appearance(
 		icon,
-		"filling",
+		fill_state,
 		color = mix_color_from_reagents(reagents.reagent_list),
 		alpha = used_alpha,
 	)
 	var/datum/reagent/master = reagents.get_master_reagent()
 	if(master?.glows)
-		. += emissive_appearance(icon, "filling", alpha = used_alpha)
+		. += emissive_appearance(icon, fill_state, alpha = used_alpha)
+
+/// Liquid surface state for the current volume: "filling1" to "filling3", or "filling" above three quarters.
+/obj/structure/fermentation_keg/proc/get_fill_state()
+	var/level = clamp(CEILING(KEG_FILL_LEVELS * reagents.total_volume / reagents.maximum_volume, 1), 1, KEG_FILL_LEVELS)
+	return level == KEG_FILL_LEVELS ? "filling" : "filling[level]"
+
+/obj/structure/fermentation_keg/on_reagent_change(changetype)
+	. = ..()
+	update_appearance(UPDATE_OVERLAYS)
+
+/obj/structure/fermentation_keg/onbite(mob/living/user)
+	. = ..()
+	if(.)
+		return
+	if(!reagents?.total_volume)
+		to_chat(user, span_warning("[src] is empty."))
+		return TRUE
+	user.visible_message(span_info("[user] starts drinking from [src]."))
+	if(!do_after(user, 2.5 SECONDS, src))
+		return TRUE
+	if(!reagents.total_volume)
+		to_chat(user, span_warning("[src] is empty."))
+		return TRUE
+	drink_gulp(user)
+	while(user.auto_consume_continues(TRUE, FALSE, reagents?.total_volume))
+		if(!user.auto_consume_wait(2.5 SECONDS, src) || !reagents?.total_volume)
+			break
+		drink_gulp(user)
+	return TRUE
+
+/// One gulp from this keg.
+/obj/structure/fermentation_keg/proc/drink_gulp(mob/living/user)
+	reagents.trans_to(user, min(5, reagents.total_volume), transfered_by = user, method = INGEST)
+	update_appearance(UPDATE_OVERLAYS)
+	playsound(user, pick('sound/items/drink_gen (1).ogg', 'sound/items/drink_gen (2).ogg', 'sound/items/drink_gen (3).ogg'), 100, TRUE)
 
 /obj/structure/fermentation_keg/attack_hand_secondary(mob/user, list/modifiers)
 	. = ..()
@@ -145,7 +188,7 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 		return ..()
 
 	if(try_n_brew(user))
-		start_brew()
+		start_brew(user)
 		to_chat(user, span_info("[src] begins [selected_recipe.start_verb] [selected_recipe.name]."))
 	..()
 
@@ -324,7 +367,9 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 				if((selected_recipe.brew_time * multiplier) >= 1 MINUTES)
 					message += "Once set, will take [(selected_recipe.brew_time / 600) * multiplier] Minutes.\n"
 				else
-					message += "Once set, will take [(selected_recipe.brew_time / 10) & multiplier] Seconds.\n"
+					message += "Once set, will take [(selected_recipe.brew_time / 10) * multiplier] Seconds.\n"
+		if(selected_recipe.heat_required)
+			message += "Must stay above [selected_recipe.heat_required - 271.3]C for most of each cycle.\n"
 
 		//How many are brewed
 		if(selected_recipe.brewed_amount)
@@ -484,6 +529,8 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	if(closed_icon_state)
 		icon_state = closed_icon_state
 	start_time = world.time
+	current_brew_duration = real_brew_time
+	heated_progress_time = 0
 	update_appearance(UPDATE_OVERLAYS)
 
 /obj/structure/fermentation_keg/proc/end_brew(success = TRUE)
@@ -491,6 +538,9 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	if(!brewing)
 		return
 	brewing = FALSE
+	if(success && !check_cycle_heat())
+		success = FALSE
+		visible_message(span_warning("[src] went cold, ruining the [LOWER_TEXT(selected_recipe.name)]."))
 	if(success)
 		sellprice += selected_recipe.sell_value
 
@@ -517,6 +567,18 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	else
 		icon_state = initial(icon_state)
 	update_appearance(UPDATE_OVERLAYS)
+
+/// Adds heated time since the last tick. FALSE if a heated recipe was not kept hot for enough of this cycle.
+/obj/structure/fermentation_keg/proc/check_cycle_heat()
+	if(!selected_recipe?.heat_required)
+		return TRUE
+	track_heat()
+	return heated_progress_time >= current_brew_duration * min_heated_fraction
+
+/obj/structure/fermentation_keg/proc/track_heat()
+	if(heat > selected_recipe.heat_required)
+		heated_progress_time += world.time - start_time
+	start_time = world.time
 
 /obj/structure/fermentation_keg/proc/try_n_brew(mob/user)
 	if(!selected_recipe)
@@ -702,12 +764,7 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 			reagents.add_reagent(incoming_reagent, transfer_amount)
 
 	if(brewing && selected_recipe.heat_required)
-		var/end_time = world.time + (selected_recipe.brew_time - heated_progress_time)
-		if(world.time > end_time)
-			end_brew(FALSE)
-		if((heat > selected_recipe.heat_required))
-			heated_progress_time += world.time - start_time
-		start_time = world.time
+		track_heat()
 
 	if(heat_decay < world.time)
 		heat = max(300, heat-5)
@@ -775,15 +832,17 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	update_appearance(UPDATE_OVERLAYS)
 
 /obj/structure/fermentation_keg/whitewine
-	desc = "A barrel that contains a Darkholdian luxury. A sweeter tasting wine that often serves to highlight and enhance savoury notes. The rarer the vintage, the harder the find. The names of the ingredients often grow more ostentatious the closer you get to the capital."
+	desc = "A barrel of Amnian Dessert Wine. A sweet wine from the vineyards of Amn, best enjoyed slowly after a generous meal."
 
 /obj/structure/fermentation_keg/whitewine/Initialize()
 	. = ..()
 	reagents.add_reagent(/datum/reagent/consumable/ethanol/whitewine,900)
 
 /obj/structure/fermentation_keg/redwine
-	desc = "A barrel that contains a Darkholdian luxury. It was originally served as part of Psydonic communion, eventually becoming wildly enjoyed within Darkhold to the point of being oft paired with EVERY meal."
+	desc = "A barrel of Farlindell Red. A red wine from the halfling vineyards of Tethyr's Purple Hills, carrying the pleasant character of the southern countryside."
 
 /obj/structure/fermentation_keg/redwine/Initialize()
 	. = ..()
 	reagents.add_reagent(/datum/reagent/consumable/ethanol/redwine,900)
+
+#undef KEG_FILL_LEVELS
