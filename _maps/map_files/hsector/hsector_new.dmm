@@ -24839,9 +24839,7 @@
 /turf/open/floor/churchmarble,
 /area/indoors/town/rmh/chapel)
 "fOV" = (
-/obj/structure/giantfur/small{
-	pixel_y = -16
-	},
+/obj/structure/giantfur/small,
 /turf/open/floor/wood,
 /area/indoors/town/rmh/tavern)
 "fOW" = (
@@ -55350,9 +55348,7 @@
 /area/indoors/cave/rmh_cave/mine)
 "rwP" = (
 /obj/effect/decal/cleanable/dirt/dust,
-/obj/structure/giantfur/small{
-	pixel_y = -16
-	},
+/obj/structure/giantfur/small,
 /turf/open/floor/wood,
 /area/indoors/town/rmh/town_hall)
 "rxb" = (

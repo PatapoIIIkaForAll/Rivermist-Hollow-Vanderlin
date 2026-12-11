@@ -1449,9 +1449,7 @@
 /turf/open/floor/blocks/newstone,
 /area/under/town/basement)
 "aLF" = (
-/obj/structure/giantfur/small{
-	pixel_y = 6
-	},
+/obj/structure/giantfur/small,
 /turf/open/floor/wood,
 /area/indoors/town/keep/magician)
 "aMc" = (

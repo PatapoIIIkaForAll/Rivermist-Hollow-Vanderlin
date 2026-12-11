@@ -248,6 +248,10 @@
 /obj/item/flashlight/flare/torch/spark_act()
 	fire_act()
 
+// Only the use intent in combat mode sets a bag alight; otherwise the torch goes in.
+/obj/item/flashlight/flare/torch/ignites_storage_on_purpose(mob/user)
+	return on && user?.cmode && user.used_intent?.type == /datum/intent/use
+
 /obj/item/flashlight/flare/torch/get_temperature()
 	if(on)
 		return 150+T0C

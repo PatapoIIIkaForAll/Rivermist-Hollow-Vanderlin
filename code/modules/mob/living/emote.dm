@@ -358,6 +358,8 @@
 	nomsg = TRUE
 	only_forced_audio = TRUE
 	ignore_silent = TRUE
+	// Unconscious drowners still gulp; only code can trigger it, never the player.
+	stat_allowed = HARD_CRIT
 
 // ............... E ..................
 /datum/emote/living/embed

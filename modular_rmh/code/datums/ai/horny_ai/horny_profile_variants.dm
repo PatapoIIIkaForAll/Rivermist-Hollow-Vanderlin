@@ -666,47 +666,8 @@
 	words["hear"] = "snuffling and panting"
 	return words
 
-/// Mimics: a chest that springs, a tongue that wraps.
+/// Mimics never hunt; this profile only words the acts of the swallow.
 /datum/horny_family_profile/beasts/mimic
-	notice_time = 0
-	break_off = HORNY_BREAK_OFF_ENRAGE
-	seize_move = HORNY_MOVE_COIL
-	squeeze_fatigue = 6
-	circles_behind = FALSE
-	follows_scent = FALSE
-	pack_call = FALSE
-
-/datum/horny_family_profile/beasts/mimic/get_notice_message(mob/living/hunter, mob/living/target)
-	return "[hunter]'s lid creaks open, and a long tongue slides out toward [target]."
-
-/datum/horny_family_profile/beasts/mimic/get_hold_message(mob/living/hunter, mob/living/target)
-	return "[hunter]'s tongue wraps round [target] and reels [target.p_them()] in!"
-
-/datum/horny_family_profile/beasts/mimic/get_unsatisfied_message(mob/living/hunter)
-	return "[hunter] slams its lid shut with a bang!"
-
-/datum/horny_family_profile/beasts/mimic/get_sated_message(mob/living/hunter, mob/living/target, heavy = FALSE)
-	return heavy ? "[hunter] shuts its lid with a contented creak and leaves [target] be for now." : "[hunter]'s lid rattles, pleased."
-
-/datum/horny_family_profile/beasts/mimic/get_flinch_message(mob/living/hunter, atom/source)
-	return "[hunter] snaps its lid and lurches forward!"
-
-/datum/horny_family_profile/beasts/mimic/get_break_off_message(mob/living/hunter, mob/living/target)
-	return "[hunter] gnashes its lid and comes on harder!"
-
-/datum/horny_family_profile/beasts/mimic/get_present_message(mob/living/hunter, mob/living/target)
-	return "[hunter]'s lid falls open and its tongue lolls out."
-
-/datum/horny_family_profile/beasts/mimic/get_squeeze_message(mob/living/hunter, mob/living/target, to_target = FALSE)
-	if(to_target)
-		return "[hunter]'s tongue tightens round me!"
-	return "[hunter]'s tongue tightens round [target]!"
-
-/datum/horny_family_profile/beasts/mimic/get_pounce_message(mob/living/hunter, mob/living/target)
-	return "[hunter] hops at [target], lid gaping!"
-
-/datum/horny_family_profile/beasts/mimic/get_bear_down_message(mob/living/hunter, mob/living/target)
-	return "[hunter]'s tongue whips round [target]'s ankles and yanks [target.p_them()] down!"
 
 /datum/horny_family_profile/beasts/mimic/get_act_words(mob/living/user, mob/living/target)
 	var/list/words = ..()

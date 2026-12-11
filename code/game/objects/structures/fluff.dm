@@ -923,23 +923,40 @@
 	icon = 'icons/roguetown/misc/96x96.dmi'
 	icon_state = "moonrug"
 	density = FALSE
-	anchored = FALSE
+	layer = ABOVE_OPEN_TURF_LAYER
+	// The 64 px rug sits in the corner of a 96 px canvas; this centres it on its tile.
+	base_pixel_x = -16
+	base_pixel_y = -16
+	pixel_x = -16
+	pixel_y = -16
+
+/obj/structure/fluff/moonrug/Initialize()
+	. = ..()
+	AddElement(/datum/element/floor_rug)
+
+/obj/structure/fluff/fibermat
+	density = FALSE
+	layer = ABOVE_OPEN_TURF_LAYER
+
+/obj/structure/fluff/fibermat/Initialize()
+	. = ..()
+	AddElement(/datum/element/floor_rug)
 
 /obj/structure/fluff/fibermat/square
 	name = "square fiber mat"
 	desc = "A rustic mat woven from fiber."
 	icon = 'icons/roguetown/misc/64x64.dmi'
 	icon_state = "fibermat"
-	density = FALSE
-	anchored = FALSE
+	base_pixel_x = -16
+	base_pixel_y = -16
+	pixel_x = -16
+	pixel_y = -16
 
 /obj/structure/fluff/fibermat/round
 	icon = 'icons/roguetown/misc/structure.dmi'
 	name = "round fiber mat"
 	desc = "A rustic mat woven from fiber."
 	icon_state = "fibermat_round"
-	density = FALSE
-	anchored = FALSE
 
 /obj/structure/fluff/telescope/attack_hand(mob/user)
 	if(!ishuman(user))

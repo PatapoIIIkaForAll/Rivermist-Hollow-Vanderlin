@@ -75,6 +75,20 @@
 			user.visible_message("<span class='warning'>[user] kicks [src]!</span>", \
 				"<span class='warning'>I kick [src]!</span>")
 
+// An empty hand opens or closes a standing bin on the floor; it is too heavy to pick up.
+/obj/item/bin/attack_hand(mob/living/user, list/modifiers)
+	. = ..()
+	if(. || kover || !isturf(loc))
+		return
+	var/datum/component/storage/STR = GetComponent(/datum/component/storage)
+	if(!STR)
+		return
+	if(user.active_storage == STR)
+		STR.close(user)
+		return TRUE
+	STR.open_storage(user)
+	return TRUE
+
 /obj/item/bin/attack_hand_secondary(mob/user, list/modifiers)
 	. = SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 	if(kover)

@@ -159,6 +159,12 @@
 	blueprint_image.alpha = 190 // Set desired alpha on the image
 	blueprint_image.pixel_x = stored_pixel_x
 	blueprint_image.pixel_y = stored_pixel_y
+	// Centred rugs are built at their base offset, so their preview shows it too.
+	var/static/list/centred_rug_results = typecacheof(list(/obj/structure/fluff/moonrug, /obj/structure/fluff/fibermat))
+	var/atom/result = recipe?.result_type
+	if(ispath(result) && centred_rug_results[result])
+		blueprint_image.pixel_x += initial(result.base_pixel_x)
+		blueprint_image.pixel_y += initial(result.base_pixel_y)
 	blueprint_image.override = TRUE
 	blueprint_image.appearance_flags = RESET_ALPHA | KEEP_APART
 	cached_image = blueprint_image

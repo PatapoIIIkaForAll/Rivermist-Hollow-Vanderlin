@@ -105,11 +105,33 @@
 	if(QDELETED(room))
 		return found
 	for(var/mob/occupant as anything in room.get_occupants())
-		if(QDELETED(occupant) || !isliving(occupant))
+		if(QDELETED(occupant) || !isliving(occupant) || istype(occupant, /mob/living/brain))
 			continue
 		if((occupant.mind || occupant.client) && is_run_participant(occupant))
 			found += occupant
 	return found
+
+/// Brain mobs of participants whose severed heads lie in a given room.
+/datum/dungeon_run/proc/get_member_brains_in_room(datum/pocket_dimension/dungeon/room)
+	var/list/mob/living/brain/found = list()
+	if(QDELETED(room))
+		return found
+	for(var/mob/living/brain/brain_mob in room.get_occupants())
+		if(QDELETED(brain_mob) || !(brain_mob.mind || brain_mob.client))
+			continue
+		if(is_run_participant(brain_mob))
+			found += brain_mob
+	return found
+
+/// Carries a participant's severed head through with the party; a mob carrying it brings it instead.
+/datum/dungeon_run/proc/move_member_head_through(mob/living/brain/brain_mob, datum/pocket_dimension/dungeon/target, datum/pocket_dimension/dungeon/source_room)
+	var/turf/entry_turf = target.get_entry_turf()
+	if(!entry_turf || QDELETED(source_room))
+		return FALSE
+	var/atom/movable/carrier = source_room.get_brain_carrier(brain_mob)
+	if(!carrier)
+		return FALSE
+	return source_room.transfer_foreign_movable(carrier, entry_turf)
 
 /// All minded/client members currently anywhere in the run.
 /datum/dungeon_run/proc/get_present_members()
@@ -188,6 +210,8 @@
 		if(QDELETED(member))
 			continue
 		move_member_through(member, target, source_room)
+	for(var/mob/living/brain/brain_mob as anything in get_member_brains_in_room(source_room))
+		move_member_head_through(brain_mob, target, source_room)
 
 	// The path is chosen: sibling onward passages fuse shut for good. Only the
 	// taken door stays open for backtracking.
@@ -209,6 +233,8 @@
 
 /// Moves a single member to a target room's entry turf with what they pull, grab or carry.
 /datum/dungeon_run/proc/move_member_through(mob/living/member, datum/pocket_dimension/dungeon/target, datum/pocket_dimension/dungeon/source_room)
+	if(istype(member, /mob/living/brain))
+		return move_member_head_through(member, target, source_room)
 	var/turf/entry_turf = target.get_entry_turf()
 	if(!entry_turf)
 		return FALSE

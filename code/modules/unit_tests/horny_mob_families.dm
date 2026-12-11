@@ -40,7 +40,6 @@
 		list(/mob/living/simple_animal/hostile/retaliate/direbear, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/bear, FALSE),
 		list(/mob/living/simple_animal/hostile/retaliate/bigrat, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/rat, FALSE),
 		list(/mob/living/simple_animal/hostile/retaliate/mole, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/mole, FALSE),
-		list(/mob/living/simple_animal/hostile/retaliate/mimic, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/mimic, FALSE),
 		list(/mob/living/simple_animal/hostile/retaliate/infernal/hellhound, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/hellhound, FALSE),
 		list(/mob/living/simple_animal/hostile/retaliate/shark, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/shark, FALSE),
 		list(/mob/living/simple_animal/hostile/retaliate/bobcat, HORNY_MOB_TYPE_BEASTS, /datum/horny_family_profile/beasts/bobcat, FALSE),
@@ -72,6 +71,17 @@
 			TEST_FAIL("[mob_type] claims the fallen: [controller.horny_claims_fallen], expected [claims].")
 		if(hunter.gender != MALE && hunter.gender != FEMALE)
 			TEST_FAIL("[mob_type] has gender [hunter.gender]; no target's preferences can ever match it.")
+
+	// The mimic never hunts; it keeps its family and profile for the swallow.
+	var/mob/living/mimic = allocate(/mob/living/simple_animal/hostile/retaliate/mimic)
+	var/datum/ai_controller/mimic_controller = mimic.ai_controller
+	if((locate(/datum/ai_planning_subtree/simple_find_horny) in mimic_controller.planning_subtrees) || (locate(/datum/ai_planning_subtree/horny) in mimic_controller.planning_subtrees))
+		TEST_FAIL("The mimic must not hunt: its only horny act is the swallow.")
+	if(mimic_controller.horny_pref_family_flag != HORNY_MOB_TYPE_BEASTS)
+		TEST_FAIL("The mimic swallows under family [mimic_controller.horny_pref_family_flag], expected beasts.")
+	var/datum/horny_family_profile/mimic_profile = mimic.get_horny_family_profile()
+	if(mimic_profile.type != /datum/horny_family_profile/beasts/mimic)
+		TEST_FAIL("The mimic acts with [mimic_profile.type], expected the mimic profile.")
 
 /// A family flag gets its root, a variant keeps its family's flag, and every consent flag has a root profile.
 /datum/unit_test/horny_mob_families/variant_registry

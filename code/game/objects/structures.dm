@@ -124,6 +124,20 @@
 	user.forceMove(our_turf)
 	to_chat(user, span_warning("I come out from [hide_preposition == "in" ? "" : "[hide_preposition] "][src]!"))
 
+/// Finds and pushes out our hider when the searcher's Perception is at least 8 + 2 x the hider's Sneak.
+/obj/structure/proc/search_for_hider(mob/living/searcher)
+	var/mob/living/hider = hiddenguy
+	if(!hider || hider == searcher || hider.loc != src)
+		return FALSE
+	var/sneak = GET_MOB_SKILL_VALUE_OLD(hider, /datum/attribute/skill/misc/sneaking)
+	if(searcher.STAPER < 8 + (sneak * 2))
+		return FALSE
+	unhide(hider)
+	to_chat(hider, span_danger("[searcher] finds me!"))
+	searcher.visible_message(span_warning("[searcher] finds [hider] hiding [hide_preposition] [src]!"), \
+		span_notice("I find [hider] hiding [hide_preposition] [src]!"))
+	return TRUE
+
 // Hiding spots never nag mobs buckled to them, as the old per-type copies did.
 /obj/structure/relaymove(mob/living/user, direction)
 	if(!hidingspot)

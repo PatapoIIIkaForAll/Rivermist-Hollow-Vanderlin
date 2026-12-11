@@ -154,7 +154,7 @@ GLOBAL_LIST_EMPTY(active_dungeon_runs)
 		for(var/datum/pocket_dimension/dungeon/room as anything in doomed)
 			if(QDELETED(room))
 				continue
-			for(var/mob/living/occupant as anything in get_members_in_room(room))
+			for(var/mob/living/occupant as anything in get_members_in_room(room) + get_member_brains_in_room(room))
 				if(occupant.client && occupant.ckey && is_party_member(occupant))
 					banking_clients_by_ckey[ckey(occupant.ckey)] = occupant
 		for(var/datum/weakref/exiter_ref as anything in safe_exit_refs)

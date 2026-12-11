@@ -640,9 +640,42 @@
 	for(var/mob/occupant as anything in get_occupants())
 		if(!ismob(occupant) || QDELETED(occupant))
 			continue
+		if(istype(occupant, /mob/living/brain))
+			eject_brain_mob(occupant, target, message)
+			continue
 		if(message)
 			to_chat(occupant, span_warning(message))
 		occupant.forceMove(target)
+
+/// Moves the head or brain holding a minded brain mob, so the brain stays inside its head.
+/datum/pocket_dimension/proc/eject_brain_mob(mob/living/brain/brain_mob, atom/target, message = null)
+	if(!brain_mob.mind && !brain_mob.key)
+		return FALSE
+	var/atom/movable/carrier = get_brain_carrier(brain_mob)
+	if(!carrier)
+		return FALSE
+	if(message)
+		to_chat(brain_mob, span_warning(message))
+	return transfer_foreign_movable(carrier, target)
+
+/// Outermost body part or organ holding brain_mob; null when a mob carries it.
+/datum/pocket_dimension/proc/get_brain_carrier(mob/living/brain/brain_mob)
+	var/atom/movable/carrier = brain_mob.loc
+	if(!isitem(carrier))
+		return null
+	while(istype(carrier.loc, /obj/item/bodypart) || istype(carrier.loc, /obj/item/organ))
+		carrier = carrier.loc
+	for(var/atom/holder = carrier.loc; holder && !isturf(holder); holder = holder.loc)
+		if(ismob(holder))
+			return null
+	return carrier
+
+/// TRUE when movable holds a brain mob that belongs to a player.
+/datum/pocket_dimension/proc/holds_minded_brain(atom/movable/movable)
+	for(var/mob/living/brain/brain_mob in movable.get_all_contents())
+		if(brain_mob.mind || brain_mob.key)
+			return TRUE
+	return FALSE
 
 /datum/pocket_dimension/proc/eject_all(message = null, atom/override_destination = null)
 	return eject_occupants(message, override_destination)

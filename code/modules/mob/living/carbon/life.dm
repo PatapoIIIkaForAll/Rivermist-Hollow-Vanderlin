@@ -117,7 +117,7 @@
 	//var/drown_damage = has_world_trait(/datum/world_trait/abyssor_rage) ? (is_ascendant(ABYSSOR) ? 15 : 10) : 5
 	if(!is_laying && W.water_height < WATER_HEIGHT_SHALLOW)
 		return
-	if(is_laying && !(HAS_TRAIT(src, TRAIT_WATER_BREATHING) || HAS_TRAIT(src, TRAIT_NOBREATH)))
+	if(is_laying && face_under_water(W) && !(HAS_TRAIT(src, TRAIT_WATER_BREATHING) || HAS_TRAIT(src, TRAIT_NOBREATH)))
 		//adjustOxyLoss(drown_damage)
 		if(stat == DEAD && client)
 			record_round_statistic(STATS_PEOPLE_DROWNED)
@@ -128,6 +128,12 @@
 	var/datum/reagents/reagents = new()
 	reagents.add_reagent(W.water_reagent, react_volume)
 	reagents.reaction(src, react_type, W.level / 2)
+
+/// Below full depth only an unconscious body nobody holds up has its face under and swallows water.
+/mob/living/carbon/proc/face_under_water(turf/open/water/W)
+	if(W.water_height >= WATER_HEIGHT_FULL)
+		return TRUE
+	return stat >= UNCONSCIOUS && !head_held_above_water()
 
 /mob/living/carbon/human/handle_inwater()
 	. = ..()
