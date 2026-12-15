@@ -61,6 +61,7 @@
 		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(tool, spot))
 		return ITEM_INTERACT_BLOCKING
+	server = WEAKREF(user)
 	user.visible_message(span_notice("[user] serves [tool] to [patron]."), span_notice(russian ? "Я подаю гостю [tool]." : "I serve [tool] to [patron]."))
 	return ITEM_INTERACT_SUCCESS
 
@@ -98,6 +99,9 @@
 /datum/enterprise_order/bar_drink/get_stay_chance()
 	return 100
 
+/datum/enterprise_order/bar_drink/wants_another()
+	return patron.drinks_had < ENTERPRISE_BAR_ROUNDS && prob(enterprise.get_mood_entry(enterprise.another_chances, patron.guest_mood))
+
 /datum/enterprise_order/bar_drink/get_served_turfs()
 	var/list/turf/pieces = enterprise.get_bar_turfs()
 	var/turf/front = get_step(patron, patron.dir)
@@ -122,9 +126,14 @@
 	return get_order_wait(level) * ENTERPRISE_BAR_WAIT_SHARE
 
 /datum/enterprise/proc/make_bar_order(mob/living/simple_animal/enterprise_patron/patron)
-	var/drink = pick_drink()
+	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
+	var/budget = patron.purse
+	if(ENTERPRISE_PATRON_GOAL_ORDER in patron.goals)
+		budget -= get_cheapest_price(drinks) + get_cheapest_price(get_offer(ENTERPRISE_MENU_KITCHEN))
+	var/drink = pick_from_offer(drinks, patron, budget)
 	if(!drink)
 		return null
+	patron.drinks_had++
 	var/datum/enterprise_order/bar_drink/order = new(patron, src)
 	order.set_drink(drink)
 	patron.meal_order = order

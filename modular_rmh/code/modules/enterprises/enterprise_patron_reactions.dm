@@ -145,6 +145,7 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 	. = ..()
 	if(enterprise && stat == CONSCIOUS && isliving(user) && user != src)
 		var/russian = get_preferred_ui_language(user) == "ru"
+		. += span_info(get_standing_text(russian))
 		var/wish = meal_order?.get_wish_text(russian)
 		if(wish)
 			. += span_notice(wish)

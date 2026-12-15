@@ -27,18 +27,11 @@
 	var/stay_until = 0
 	var/walk_until = 0
 	var/leaving = FALSE
-	var/displeasure = 0
-	var/max_displeasure = 3
 	var/bar_time = 45 SECONDS
 	var/table_time = 2 MINUTES
 	var/walk_time = 3 MINUTES
 	var/list/remarks = list()
 	var/static/list/lines = list(
-		ENTERPRISE_PATRON_LINE_ORDER = list(
-			"A mug of your best, keeper.",
-			"Something to wet the throat, if you please.",
-			"What is on the tap today?",
-		),
 		ENTERPRISE_PATRON_LINE_NO_BAR = list(
 			"No bar to stand at? What kind of house is this?",
 			"Where does one get a drink here?",
@@ -156,6 +149,7 @@
 	visited.patrons |= src
 	origin = get_turf(src)
 	leaves_at = world.time + ENTERPRISE_PATRON_STAY_TIME
+	fill_purse()
 
 /mob/living/simple_animal/enterprise_patron/proc/take_room(datum/enterprise_room/wanted)
 	if(wanted.tenant_name || wanted.get_patron() || wanted.kind != ENTERPRISE_ROOM_GUEST)
@@ -259,19 +253,17 @@
 	if(length(choices))
 		remarks += pick(choices)
 
-/mob/living/simple_animal/enterprise_patron/proc/complain(kind, weight = 1)
+/mob/living/simple_animal/enterprise_patron/proc/complain(kind)
 	remark(kind)
-	displeasure += weight
-	if(displeasure >= max_displeasure && !leaving)
-		remark(ENTERPRISE_PATRON_LINE_FED_UP)
-		enterprise?.note_chronicle("guest_fed_up", list("guest" = guest_kind))
-		start_leaving()
+	change_mood(-1, ENTERPRISE_MOOD_CAUSE_SEAT)
 
 /mob/living/simple_animal/enterprise_patron/proc/depart()
 	if(leaving)
 		return
-	if(displeasure < max_displeasure)
+	if(guest_mood > ENTERPRISE_MOOD_NEUTRAL)
 		remark(ENTERPRISE_PATRON_LINE_FAREWELL)
+	else
+		remark_mood(guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_FAREWELL_BITTER : ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN)
 	start_leaving()
 
 /mob/living/simple_animal/enterprise_patron/proc/start_leaving()
@@ -291,7 +283,9 @@
 	if(leaving)
 		return
 	remark(ENTERPRISE_PATRON_LINE_OFFENDED)
-	displeasure = max_displeasure
+	guest_mood = ENTERPRISE_MOOD_AGGRESSIVE
+	mood_cause = ENTERPRISE_MOOD_CAUSE_TABLE
+	show_mood_change(FALSE)
 	enterprise?.note_chronicle("guest_offended", list("guest" = guest_kind))
 	start_leaving()
 
@@ -316,13 +310,14 @@
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
 			if(!enterprise?.make_bar_order(src))
-				remark(ENTERPRISE_PATRON_LINE_ORDER)
+				remark_mood(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
 			stay_until = world.time + (slip_stay || table_time)
 			slip_stay = 0
 		if(ENTERPRISE_PATRON_GOAL_ROOM)
 			stay_until = leaves_at
+	judge_place(goal == ENTERPRISE_PATRON_GOAL_ROOM ? lodging : enterprise?.get_room(src))
 	enterprise?.guests_changed()
 
 /mob/living/simple_animal/enterprise_patron/proc/sit_down()

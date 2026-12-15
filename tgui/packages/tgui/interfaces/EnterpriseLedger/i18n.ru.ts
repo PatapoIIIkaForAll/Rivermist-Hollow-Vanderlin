@@ -146,7 +146,6 @@ const locale: Locale = {
     presentNone: 'Гостей нет.',
     who: 'Гость',
     doing: 'Занятие',
-    mood: 'Настроение',
     barStay: 'Сидит у стойки',
     barWalk: 'Идёт к стойке',
     tableStay: 'Сидит за столом',
@@ -155,8 +154,6 @@ const locale: Locale = {
     roomWalk: 'Идёт в комнату',
     leaving: 'Уходит',
     idle: 'Осматривается',
-    moodGood: 'Хорошее',
-    moodFedUp: 'Терпение лопнуло',
   },
   debug: {
     title: 'Дебаг',
@@ -175,6 +172,8 @@ const locale: Locale = {
     newDay: 'Начать новый день',
     evening: 'Вечер: постояльцы платят',
     tired: 'Сделать меня уставшим',
+    moodWorse: 'Настроение всех хуже',
+    moodBetter: 'Настроение всех лучше',
   },
   stock: {
     title: 'Место закупки',
@@ -225,7 +224,22 @@ const locale: Locale = {
   formatShare: (share) => `${share}% цены`,
   formatMorningCame: (kind) => `Гость уже пришёл: ${kind}`,
   formatCalls: (left, max) => `ещё ${left} из ${max}`,
-  formatGrumbling: (displeasure, max) => `Ворчит: ${displeasure} из ${max}`,
+  moods: ['Агрессивное', 'Паршивое', 'Нейтральное', 'Хорошее', 'Отличное'],
+  moodCauses: {
+    seat: 'не нашлось места',
+    table: 'за этим столом ел кто-то другой',
+    place_good: 'понравилось заведение',
+    place_bad: 'слишком бедная обстановка',
+    order_good: 'понравился заказ',
+    order_bad: 'заказ разочаровал',
+    late: 'заказ не принесли',
+    thrown: 'рядом швырнули посуду',
+    spilled: 'рядом разлили напиток',
+    music: 'играет музыка',
+  },
+  statuses: ['чернь', 'простолюдины', 'уважаемый люд', 'благородные'],
+  formatMood: (mood, cause) =>
+    cause ? `Настроение: ${mood}, ${cause}` : `Настроение: ${mood}`,
   orders: {
     walk: 'Идёт за свой стол',
     note: 'Несёт записку с заказом к стойке',
@@ -337,8 +351,7 @@ const locale: Locale = {
   },
   formatTaskWait: (guest, dish) => `${guest} ждёт: ${dish}`,
   formatTaskNote: (guest) => `${guest} несёт записку к стойке`,
-  formatTaskGrumble: (guest, displeasure, max) =>
-    `${guest} ворчит: ${displeasure} из ${max}`,
+  formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} настроение`,
   formatTaskDamaged: (room, count) => `${room}: не в порядке ${count}`,
   formatTaskCalls: (left) => `Можно позвать гостей: ещё ${left}`,
   formatTaskUpgrade: (room, level) =>
@@ -353,7 +366,9 @@ const locale: Locale = {
   formatChronicle: (entry, guest, room) => {
     switch (entry.kind) {
       case 'order_served':
-        return `${guest}: подан заказ «${entry.dish}», +${entry.paid}`;
+        return entry.tip
+          ? `${guest}: подан заказ «${entry.dish}», +${entry.paid}, чаевые ${entry.tip}`
+          : `${guest}: подан заказ «${entry.dish}», +${entry.paid}`;
       case 'order_failed':
         return `${guest}: заказ «${entry.dish}» так и не подали`;
       case 'guest_came':
@@ -368,6 +383,10 @@ const locale: Locale = {
           : `${guest}: гостя нашли мёртвым`;
       case 'guest_scared':
         return `${guest}: гостя спугнул крадущийся, гость ушёл`;
+      case 'guest_upset':
+        return entry.spilled
+          ? `${guest}: рядом с гостем разлили напиток`
+          : `${guest}: рядом с гостем швырнули посуду`;
       case 'rent':
         return `Постояльцы заплатили за ночь: +${entry.paid}`;
       case 'night':
@@ -394,7 +413,8 @@ const locale: Locale = {
     lodgingTitle: 'Постояльцы NPC',
     kindsTitle: 'Кто к нам ходит',
     kindsHint:
-      'Вес прихода по видам гостей: чем он больше, тем чаще приходит такой гость.',
+      'Среднее из уровня владельца, лучшего зала и лучшей комнаты. Чем слава выше, тем чаще приходят гости побогаче.',
+    kindsNever: 'не придёт',
     wish: 'по желанию',
     eating: 'Ест',
     carrying: 'Несёт записку к стойке',
@@ -402,6 +422,7 @@ const locale: Locale = {
     atBar: 'У стойки',
   },
   formatPortion: (portion) => `от ${portion} ед.`,
+  formatRenown: (numeral, max) => `Слава заведения: ${numeral} из ${max}`,
   formatLodging: (cap, rooms) =>
     `NPC занимают не больше половины жилых комнат: ${cap} из ${rooms}. Остальные остаются игрокам.`,
   formatLodgingTaken: (taken, cap) => `занято NPC: ${taken} из ${cap}`,

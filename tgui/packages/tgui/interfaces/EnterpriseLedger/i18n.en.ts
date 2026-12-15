@@ -147,7 +147,6 @@ const locale: Locale = {
     presentNone: 'No guests.',
     who: 'Guest',
     doing: 'Doing',
-    mood: 'Mood',
     barStay: 'At the bar',
     barWalk: 'On the way to the bar',
     tableStay: 'At a table',
@@ -156,8 +155,6 @@ const locale: Locale = {
     roomWalk: 'On the way to a room',
     leaving: 'Leaving',
     idle: 'Looking around',
-    moodGood: 'Good',
-    moodFedUp: 'Out of patience',
   },
   debug: {
     title: 'Debug',
@@ -176,6 +173,8 @@ const locale: Locale = {
     newDay: 'Start a new day',
     evening: 'Evening: lodgers pay',
     tired: 'Make me tired',
+    moodWorse: 'Worsen every mood',
+    moodBetter: 'Lift every mood',
   },
   stock: {
     title: 'Buying post',
@@ -226,7 +225,22 @@ const locale: Locale = {
   formatShare: (share) => `${share}% of the price`,
   formatMorningCame: (kind) => `Already here: ${kind}`,
   formatCalls: (left, max) => `${left} of ${max}`,
-  formatGrumbling: (displeasure, max) => `Grumbling: ${displeasure} of ${max}`,
+  moods: ['Aggressive', 'Lousy', 'Neutral', 'Good', 'Great'],
+  moodCauses: {
+    seat: 'found no place here',
+    table: 'someone else ate at their table',
+    place_good: 'likes the place',
+    place_bad: 'finds the place too poor',
+    order_good: 'liked the order',
+    order_bad: 'was let down by the order',
+    late: 'the order never came',
+    thrown: 'crockery was thrown nearby',
+    spilled: 'a drink was spilled nearby',
+    music: 'there is music',
+  },
+  statuses: ['rabble', 'commoners', 'respected folk', 'nobility'],
+  formatMood: (mood, cause) =>
+    cause ? `Mood: ${mood}, ${cause}` : `Mood: ${mood}`,
   orders: {
     walk: 'Going back to its table',
     note: 'Taking an order note to the counter',
@@ -339,8 +353,7 @@ const locale: Locale = {
   },
   formatTaskWait: (guest, dish) => `${guest} is waiting for ${dish}`,
   formatTaskNote: (guest) => `${guest} is taking an order note to the bar`,
-  formatTaskGrumble: (guest, displeasure, max) =>
-    `${guest} is grumbling: ${displeasure} of ${max}`,
+  formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} mood`,
   formatTaskDamaged: (room, count) => `${room}: ${count} out of order`,
   formatTaskCalls: (left) => `You can send for ${left} more guests`,
   formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
@@ -354,7 +367,9 @@ const locale: Locale = {
   formatChronicle: (entry, guest, room) => {
     switch (entry.kind) {
       case 'order_served':
-        return `${guest}: ${entry.dish} served, +${entry.paid}`;
+        return entry.tip
+          ? `${guest}: ${entry.dish} served, +${entry.paid}, a tip of ${entry.tip}`
+          : `${guest}: ${entry.dish} served, +${entry.paid}`;
       case 'order_failed':
         return `${guest}: ${entry.dish} never came`;
       case 'guest_came':
@@ -369,6 +384,10 @@ const locale: Locale = {
           : `${guest} was found dead`;
       case 'guest_scared':
         return `${guest} took fright at a sneaker and went off`;
+      case 'guest_upset':
+        return entry.spilled
+          ? `${guest}: a drink was spilled next to the guest`
+          : `${guest}: crockery was thrown next to the guest`;
       case 'rent':
         return `Lodgers paid for the night: +${entry.paid}`;
       case 'night':
@@ -395,7 +414,8 @@ const locale: Locale = {
     lodgingTitle: 'NPC lodgers',
     kindsTitle: 'Who comes here',
     kindsHint:
-      'How often each kind of guest comes: the larger the weight, the more often.',
+      'The average of the owner level, the best hall and the best room. The higher it is, the more often richer guests come.',
+    kindsNever: 'will not come',
     wish: 'if there is any',
     eating: 'Eating',
     carrying: 'Taking the note to the bar',
@@ -403,6 +423,7 @@ const locale: Locale = {
     atBar: 'At the bar',
   },
   formatPortion: (portion) => `${portion} units or more`,
+  formatRenown: (numeral, max) => `Renown of the house: ${numeral} of ${max}`,
   formatLodging: (cap, rooms) =>
     `NPCs take at most half of the guest rooms: ${cap} of ${rooms}. The rest stay for players.`,
   formatLodgingTaken: (taken, cap) => `${taken} of ${cap} taken by NPCs`,

@@ -31,8 +31,9 @@ export type GuestInfo = {
   goal: string | null;
   stage: string;
   place: string | null;
-  displeasure: number;
-  max_displeasure: number;
+  status: number;
+  mood: number;
+  cause: string | null;
   order: GuestOrder | null;
 };
 
@@ -63,6 +64,9 @@ export type GuestsData = {
   morning_locked: BooleanLike;
   present: GuestInfo[];
   lodging: LodgingData;
+  renown: number;
+  renown_max: number;
+  kinds: GuestKindWeight[];
 };
 
 export type ChronicleKind =
@@ -73,6 +77,7 @@ export type ChronicleKind =
   | 'guest_offended'
   | 'guest_killed'
   | 'guest_scared'
+  | 'guest_upset'
   | 'rent'
   | 'night'
   | 'upgrade'
@@ -87,6 +92,8 @@ export type ChronicleEntry = {
   killer?: string;
   dish?: string;
   paid?: number;
+  tip?: number;
+  spilled?: BooleanLike;
   room?: number;
   room_name?: string;
   purpose?: string | null;
@@ -118,6 +125,7 @@ export type LevelPerk = {
 
 export type GuestKindWeight = {
   kind: string;
+  status: number;
   weight: number;
 };
 
@@ -148,7 +156,6 @@ export type Data = {
   rooms: RoomInfo[];
   perks: LevelPerk[];
   upgrade_costs: number[];
-  guest_kinds: GuestKindWeight[];
   soon_pages: string[];
   menu_items: MenuItem[];
 
@@ -401,7 +408,6 @@ export type Locale = {
     presentNone: string;
     who: string;
     doing: string;
-    mood: string;
     barStay: string;
     barWalk: string;
     tableStay: string;
@@ -410,8 +416,6 @@ export type Locale = {
     roomWalk: string;
     leaving: string;
     idle: string;
-    moodGood: string;
-    moodFedUp: string;
   };
   debug: {
     title: string;
@@ -430,6 +434,8 @@ export type Locale = {
     newDay: string;
     evening: string;
     tired: string;
+    moodWorse: string;
+    moodBetter: string;
   };
   stock: {
     title: string;
@@ -478,7 +484,10 @@ export type Locale = {
   formatShare: (share: number) => string;
   formatMorningCame: (kind: string) => string;
   formatCalls: (left: number, max: number) => string;
-  formatGrumbling: (displeasure: number, max: number) => string;
+  moods: string[];
+  moodCauses: Record<string, string>;
+  statuses: string[];
+  formatMood: (mood: string, cause: string | undefined) => string;
   orders: {
     walk: string;
     note: string;
@@ -549,11 +558,7 @@ export type Locale = {
   };
   formatTaskWait: (guest: string, dish: string) => string;
   formatTaskNote: (guest: string) => string;
-  formatTaskGrumble: (
-    guest: string,
-    displeasure: number,
-    max: number,
-  ) => string;
+  formatTaskMood: (guest: string, mood: string) => string;
   formatTaskDamaged: (room: string, count: number) => string;
   formatTaskCalls: (left: number) => string;
   formatTaskUpgrade: (room: string, level: number) => string;
@@ -580,6 +585,7 @@ export type Locale = {
     lodgingTitle: string;
     kindsTitle: string;
     kindsHint: string;
+    kindsNever: string;
     wish: string;
     eating: string;
     carrying: string;
@@ -587,6 +593,7 @@ export type Locale = {
     atBar: string;
   };
   formatPortion: (portion: number) => string;
+  formatRenown: (numeral: string, max: string) => string;
   formatLodging: (cap: number, rooms: number) => string;
   formatLodgingTaken: (taken: number, cap: number) => string;
   perks: {

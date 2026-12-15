@@ -694,29 +694,46 @@ $tiers: (
   }
 }
 
-.RmhTavern__pips {
+.RmhTavern__mood {
   display: inline-flex;
-  gap: 2px;
-  vertical-align: middle;
+  align-items: center;
+  gap: 0.4rem;
+  color: $dim;
+  font-size: 0.9em;
+  white-space: nowrap;
+
+  .Icon {
+    font-size: 1.15rem;
+  }
 }
 
-.RmhTavern__pip {
-  width: 0.7rem;
-  height: 0.42rem;
-  background: $good;
-  border-radius: 1px;
+.RmhTavern__mood--bad {
+  color: $bad;
 }
 
-.RmhTavern__pip--spent {
-  background: #3a2d26;
+.RmhTavern__mood--warn {
+  color: $warn;
 }
 
-.RmhTavern__pips--warn .RmhTavern__pip:not(.RmhTavern__pip--spent) {
-  background: $warn;
+.RmhTavern__mood--good {
+  color: $good;
 }
 
-.RmhTavern__pips--bad .RmhTavern__pip:not(.RmhTavern__pip--spent) {
-  background: $bad;
+.RmhTavern__mood--gold {
+  color: $gold-hi;
+}
+
+.RmhTavern__guestStatus {
+  margin-left: 0.5rem;
+  color: $faint;
+  font-size: 0.85em;
+}
+
+.RmhTavern__renown {
+  margin-bottom: 0.35rem;
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.12em;
 }
 
 .RmhTavern__chip {
@@ -987,7 +1004,7 @@ $tiers: (
 
 .RmhTavern__kind {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr) 2rem;
+  grid-template-columns: 12.5rem minmax(0, 1fr) 6.5rem;
   gap: 0.55rem;
   align-items: center;
   margin-bottom: 0.3rem;
@@ -1000,6 +1017,20 @@ $tiers: (
 .RmhTavern__kindWeight {
   color: $dim;
   text-align: right;
+  white-space: nowrap;
+}
+
+.RmhTavern__kindGroup {
+  margin-top: 0.6rem;
+
+  .RmhTavern__overline {
+    margin-bottom: 0.2rem;
+  }
+}
+
+.RmhTavern__orderWho .RmhTavern__mood {
+  margin-right: 0.45rem;
+  font-size: 0.8em;
 }
 
 .RmhTavern__hero {

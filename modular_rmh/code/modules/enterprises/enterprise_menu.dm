@@ -33,6 +33,9 @@
 /datum/enterprise/proc/get_order_dish_price(dish_type)
 	return round(SSmerchant.get_item_base_value(dish_type))
 
+/datum/enterprise/proc/get_order_dish_tier(obj/item/reagent_containers/food/snacks/dish_type)
+	return clamp(initial(dish_type.faretype) - 1, 0, ENTERPRISE_ORDER_TOP_TIER)
+
 /datum/enterprise/proc/get_order_dishes()
 	if(order_dishes)
 		return order_dishes
@@ -42,7 +45,7 @@
 		if(!is_order_dish(dish) || get_order_dish_price(dish) <= 0 || (initial(dish.name) in names))
 			continue
 		names += initial(dish.name)
-		var/tier = "[clamp(initial(dish.faretype) - 1, 0, ENTERPRISE_ORDER_TOP_TIER)]"
+		var/tier = "[get_order_dish_tier(dish)]"
 		if(!order_dishes[tier])
 			order_dishes[tier] = list()
 		order_dishes[tier] += dish
@@ -78,15 +81,11 @@
 		note_order_drink(entry[1], entry[3])
 	return order_drinks
 
-/datum/enterprise/proc/pick_by_tier(list/pool, tier)
-	for(var/lower = tier, lower >= 0, lower--)
-		var/list/found = pool["[lower]"]
-		if(length(found))
-			return pick(found)
-	return null
-
 /datum/enterprise/proc/get_portion_price(drink_type)
 	return round(ENTERPRISE_ORDER_DRINK_PORTION * get_order_drink_price(drink_type) * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
+
+/datum/enterprise/proc/get_serving_price(dish_type)
+	return round(get_order_dish_price(dish_type) * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
 
 /datum/enterprise/proc/add_menu_item(department, type, name, tier, price, list/look)
 	menu_types += type
@@ -109,7 +108,7 @@
 	var/list/drinks = get_order_drinks()
 	for(var/tier in 0 to ENTERPRISE_ORDER_TOP_TIER)
 		for(var/obj/item/reagent_containers/food/snacks/dish as anything in dishes["[tier]"])
-			add_menu_item(ENTERPRISE_MENU_KITCHEN, dish, initial(dish.name), tier, round(get_order_dish_price(dish) * ENTERPRISE_ORDER_PRICE_MULTIPLIER), list(
+			add_menu_item(ENTERPRISE_MENU_KITCHEN, dish, initial(dish.name), tier, get_serving_price(dish), list(
 				"icon" = initial(dish.icon),
 				"icon_state" = initial(dish.icon_state),
 			))
@@ -119,23 +118,30 @@
 			))
 	return menu_items
 
-/datum/enterprise/proc/get_menu_choices(department)
-	var/list/items = get_menu_items()
+/datum/enterprise/proc/get_offer(department)
 	var/max_tier = get_order_max_tier()
-	var/list/choices = list()
-	for(var/id in menu[department])
-		var/list/item = items[id]
-		if(item["tier"] <= max_tier)
-			choices += menu_types[id]
-	return length(choices) >= ENTERPRISE_MENU_MIN ? choices : null
+	var/list/listing = menu[department]
+	var/list/everything = list()
+	var/list/listed = list()
+	for(var/list/item as anything in get_menu_items())
+		if(item["department"] != department || item["tier"] > max_tier)
+			continue
+		everything += list(item)
+		if(item["id"] in listing)
+			listed += list(item)
+	return length(listed) >= ENTERPRISE_MENU_MIN ? listed : everything
 
-/datum/enterprise/proc/pick_dish()
-	var/list/choices = get_menu_choices(ENTERPRISE_MENU_KITCHEN)
-	return choices ? pick(choices) : pick_by_tier(get_order_dishes(), rand(0, get_order_max_tier()))
+/datum/enterprise/proc/get_cheapest_price(list/offer)
+	. = INFINITY
+	for(var/list/item as anything in offer)
+		. = min(., item["price"])
 
-/datum/enterprise/proc/pick_drink()
-	var/list/choices = get_menu_choices(ENTERPRISE_MENU_BAR)
-	return choices ? pick(choices) : pick_by_tier(get_order_drinks(), rand(0, get_order_max_tier()))
+/datum/enterprise/proc/pick_from_offer(list/offer, mob/living/simple_animal/enterprise_patron/patron, budget)
+	var/list/weights = list()
+	for(var/list/item as anything in offer)
+		if(item["price"] <= budget)
+			weights["[item["id"]]"] = patron.get_appetite(item)
+	return length(weights) ? menu_types[text2num(pickweight(weights))] : null
 
 /datum/enterprise/proc/set_menu_item(mob/user, id, listed)
 	var/list/items = get_menu_items()

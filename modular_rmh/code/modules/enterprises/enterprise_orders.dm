@@ -155,7 +155,7 @@
 	SIGNAL_HANDLER
 	if(istype(arrived, /obj/item/plate))
 		watch_plate(arrived)
-	queue_check()
+	queue_check(arrived.throwing ? 5 : 1)
 
 /datum/enterprise_order/proc/on_plate_entered(obj/item/plate/source, atom/movable/arrived)
 	SIGNAL_HANDLER
@@ -167,8 +167,8 @@
 	plates -= source
 	UnregisterSignal(source, list(COMSIG_ATOM_ENTERED, COMSIG_PARENT_QDELETING))
 
-/datum/enterprise_order/proc/queue_check()
-	addtimer(CALLBACK(src, PROC_REF(check_served)), 1, TIMER_UNIQUE)
+/datum/enterprise_order/proc/queue_check(delay = 1)
+	addtimer(CALLBACK(src, PROC_REF(check_served)), delay, TIMER_UNIQUE)
 
 /datum/enterprise_order/proc/is_dish(obj/item/thing)
 	return istype(thing, /obj/item/reagent_containers/food/snacks) && initial(thing.name) == dish_name
@@ -184,6 +184,8 @@
 /datum/enterprise_order/proc/find_served(drink)
 	for(var/turf/spot as anything in watched)
 		for(var/obj/item/thing in spot)
+			if(thing.throwing)
+				continue
 			if(drink ? holds_drink(thing) : is_dish(thing))
 				return thing
 			if(!istype(thing, /obj/item/plate))
@@ -202,6 +204,7 @@
 		var/obj/item/reagent_containers/late_drink = find_served(TRUE)
 		if(!late_drink)
 			return FALSE
+		patron.change_mood(judge_drink(late_drink), ENTERPRISE_MOOD_CAUSE_ORDER_GOOD)
 		drink_from(late_drink)
 		unwatch()
 		return TRUE
@@ -230,7 +233,11 @@
 	drunk = TRUE
 
 /datum/enterprise_order/proc/start_meal(obj/item/reagent_containers/food/snacks/dish, obj/item/reagent_containers/cup)
+	judge_service(dish, cup)
+	if(!is_tended())
+		return
 	state = ENTERPRISE_ORDER_STATE_MEAL
+	served_at = get_turf(dish || cup)
 	meal_until = world.time + meal_time
 	bill += dish_price
 	if(dish)
@@ -268,13 +275,21 @@
 /datum/enterprise_order/proc/finish()
 	var/mob/living/simple_animal/enterprise_patron/eater = patron
 	var/datum/enterprise/house = enterprise
-	var/paid = round(bill * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
-	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid].")
-	house.log_order(src, TRUE, paid)
-	eater.remark_order(thanks_line)
+	var/paid = eater.spend(round(bill * ENTERPRISE_ORDER_PRICE_MULTIPLIER * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100))
+	var/tip = eater.spend(house.roll_tip(eater, paid))
+	var/another = wants_another()
+	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
+	house.log_order(src, TRUE, paid, tip)
+	if(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL)
+		eater.remark_mood(ENTERPRISE_PATRON_LINE_SHORT_PAY)
+	else
+		eater.remark_order(thanks_line)
+	if(tip)
+		give_tip(tip)
 	eater.end_order()
 	house.earn(paid)
-	eater.next_goal()
+	if(!another || !house.make_bar_order(eater))
+		eater.next_goal()
 
 /datum/enterprise_order/proc/get_stay_chance()
 	return morning ? 100 - enterprise.get_order_leave_chance() : ENTERPRISE_ORDER_STAY_CHANCE
@@ -283,10 +298,15 @@
 	var/mob/living/simple_animal/enterprise_patron/waiter = patron
 	var/datum/enterprise/house = enterprise
 	var/stays = prob(get_stay_chance())
+	var/forgiving = morning
 	log_game("[house.name]: [waiter.name] waited in vain for [get_title()] and [stays ? "stayed on" : "left"].")
 	house.log_order(src, FALSE, 0)
 	waiter.remark_order(late_line)
 	waiter.end_order()
+	if(!forgiving)
+		waiter.change_mood(-1, ENTERPRISE_MOOD_CAUSE_LATE)
+	if(waiter.leaving)
+		return
 	if(stays)
 		waiter.next_goal()
 	else
@@ -516,9 +536,11 @@
 	var/turf/stand = table_turf ? get_note_stand(table_turf, patron) : null
 	if(!stand)
 		return null
-	var/obj/item/reagent_containers/food/snacks/dish = pick_dish()
-	var/datum/reagent/consumable/drink = pick_drink()
-	if(!dish || !drink)
+	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
+	var/obj/item/reagent_containers/food/snacks/dish = pick_from_offer(get_offer(ENTERPRISE_MENU_KITCHEN), patron, patron.purse - get_cheapest_price(drinks))
+	var/datum/reagent/consumable/drink = dish ? pick_from_offer(drinks, patron, patron.purse - get_serving_price(dish)) : null
+	if(!drink)
+		patron.remark_mood(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 		return null
 	var/datum/enterprise_order/order = new(patron, src)
 	order.morning = morning

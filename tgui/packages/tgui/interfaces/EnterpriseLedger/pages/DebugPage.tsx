@@ -176,6 +176,20 @@ export const DebugPage = (props: PageProps) => {
           </Button>
         ))}
         <Button
+          icon="face-frown"
+          disabled={!debug.patrons}
+          onClick={() => act('debug_mood', { amount: -1 })}
+        >
+          {locale.debug.moodWorse}
+        </Button>
+        <Button
+          icon="face-smile"
+          disabled={!debug.patrons}
+          onClick={() => act('debug_mood', { amount: 1 })}
+        >
+          {locale.debug.moodBetter}
+        </Button>
+        <Button
           icon="user-xmark"
           color="bad"
           disabled={!debug.patrons}

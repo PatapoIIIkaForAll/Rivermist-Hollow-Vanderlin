@@ -13,6 +13,7 @@
 #include "enterprise_lodgers.dm"
 #include "enterprise_map.dm"
 #include "enterprise_menu.dm"
+#include "enterprise_mood.dm"
 #include "enterprise_orders.dm"
 #include "enterprise_patron_ai.dm"
 #include "enterprise_patron_reactions.dm"

@@ -53,7 +53,7 @@
 			orders += list(order.get_board_data(russian))
 	return orders
 
-/datum/enterprise/proc/log_order(datum/enterprise_order/order, served, paid)
+/datum/enterprise/proc/log_order(datum/enterprise_order/order, served, paid, tip = 0)
 	order_log.Insert(1, list(list(
 		"id" = ++order_log_seq,
 		"guest" = capitalize(order.patron.name),
@@ -66,7 +66,7 @@
 	)))
 	if(length(order_log) > ENTERPRISE_ORDER_LOG_MAX)
 		order_log.Cut(ENTERPRISE_ORDER_LOG_MAX + 1)
-	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid))
+	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid, "tip" = tip))
 
 /datum/enterprise_order/proc/get_board_data(russian)
 	return list(

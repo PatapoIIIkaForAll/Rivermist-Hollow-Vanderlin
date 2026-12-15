@@ -82,11 +82,13 @@
 	return perks
 
 /datum/enterprise/proc/get_guest_kinds_data()
+	var/renown = get_renown()
 	var/list/kinds = list()
 	for(var/mob/living/simple_animal/enterprise_patron/patron_type as anything in guest_kinds)
 		kinds += list(list(
 			"kind" = initial(patron_type.guest_kind),
-			"weight" = guest_kinds[patron_type],
+			"status" = initial(patron_type.guest_status),
+			"weight" = get_guest_weight(patron_type, renown),
 		))
 	return kinds
 

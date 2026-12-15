@@ -90,7 +90,6 @@
 		"frame" = list(frame_width, frame_height),
 		"perks" = get_level_perks(),
 		"upgrade_costs" = upgrade_costs,
-		"guest_kinds" = get_guest_kinds_data(),
 		"soon_pages" = soon_pages,
 		"menu_items" = get_menu_items(),
 	)
@@ -242,6 +241,13 @@
 				return FALSE
 			if(!summon_patron(patron_types[kind], get_exit_turf(user) || get_turf(user)))
 				return FALSE
+			return TRUE
+		if("debug_mood")
+			var/amount = params["amount"]
+			if(!isnum(amount) || !length(patrons))
+				return FALSE
+			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
+				patron.change_mood(SIGN(amount))
 			return TRUE
 		if("debug_clear_patrons")
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons.Copy())

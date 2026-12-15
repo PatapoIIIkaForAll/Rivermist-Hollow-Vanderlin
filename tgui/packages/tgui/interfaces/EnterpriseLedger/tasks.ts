@@ -1,5 +1,5 @@
 import { getUnsetDepartments } from './menu';
-import type { Tone } from './parts';
+import { getMoodLook, type Tone } from './parts';
 import { getPurposeLabel } from './purposes';
 import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
 
@@ -110,16 +110,14 @@ export const getTasks = (locale: Locale, data: Data) => {
         page: 'guests',
       });
     }
-    if (guest.displeasure > 0 && guest.displeasure < guest.max_displeasure) {
+    if (guest.mood < 0) {
+      const look = getMoodLook(locale, guest);
       tasks.push({
-        id: `grumble-${guest.id}`,
-        tone: 'warn',
-        icon: 'face-frown',
-        title: locale.formatTaskGrumble(
-          kind,
-          guest.displeasure,
-          guest.max_displeasure,
-        ),
+        id: `mood-${guest.id}`,
+        tone: look.tone,
+        icon: look.icon,
+        title: locale.formatTaskMood(kind, look.name),
+        detail: look.cause,
         page: 'guests',
       });
     }

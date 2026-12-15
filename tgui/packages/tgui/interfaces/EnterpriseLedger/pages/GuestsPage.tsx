@@ -10,7 +10,7 @@ import {
   Empty,
   Kpi,
   Meter,
-  Pips,
+  Mood,
   TimerMeter,
 } from '../parts';
 import { isUrgent, isWaiting } from '../tasks';
@@ -88,16 +88,6 @@ export const getDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
   }
 };
 
-const getMoodText = (locale: Locale, guest: GuestInfo) => {
-  if (guest.displeasure >= guest.max_displeasure) {
-    return locale.guests.moodFedUp;
-  }
-  if (guest.displeasure > 0) {
-    return locale.formatGrumbling(guest.displeasure, guest.max_displeasure);
-  }
-  return locale.guests.moodGood;
-};
-
 export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
   const { locale, guest } = props;
   const kind = getGuestKind(locale, guest);
@@ -107,14 +97,19 @@ export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
     <div className="RmhTavern__guest">
       <Avatar name={kind} />
       <div className="RmhTavern__guestText">
-        <div className="RmhTavern__guestName">{kind}</div>
+        <div className="RmhTavern__guestName">
+          {kind}
+          <span className="RmhTavern__guestStatus">
+            {locale.statuses[guest.status]}
+          </span>
+        </div>
         <div className="RmhTavern__guestDoing">
           {getDoing(locale, guest)}
           {!!place && <> · {place}</>}
         </div>
       </div>
-      <div className="RmhTavern__guestSide" title={getMoodText(locale, guest)}>
-        <Pips spent={guest.displeasure} total={guest.max_displeasure} />
+      <div className="RmhTavern__guestSide">
+        <Mood locale={locale} guest={guest} />
       </div>
     </div>
   );
@@ -160,6 +155,7 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
     >
       <div className="RmhTavern__orderHead">
         <span className="RmhTavern__orderWho">
+          <Mood locale={locale} guest={guest} compact />
           {getGuestKind(locale, guest)}
         </span>
         {!!place && <Chip tone="dim">{place}</Chip>}
@@ -273,19 +269,41 @@ const Lodging = (props: { locale: Locale; lodging: LodgingData }) => {
   );
 };
 
-const Kinds = (props: { locale: Locale; kinds: GuestKindWeight[] }) => {
-  const { locale, kinds } = props;
+const Kinds = (props: { locale: Locale; guests: GuestsData }) => {
+  const { locale, guests } = props;
+  const kinds = [...guests.kinds].sort((a, b) => b.weight - a.weight);
   const heaviest = Math.max(1, ...kinds.map((entry) => entry.weight));
+  const total = kinds.reduce((sum, entry) => sum + entry.weight, 0);
+  const statuses = [...new Set(kinds.map((entry) => entry.status))].sort(
+    (a, b) => a - b,
+  );
+  const numeral = (level: number) => locale.roman[level] || `${level}`;
+  const getShare = (entry: GuestKindWeight) =>
+    entry.weight
+      ? locale.formatPercent(Math.round((entry.weight * 100) / total))
+      : locale.board.kindsNever;
   return (
     <>
-      <div className="RmhTavern__hint" style={{ marginBottom: '0.5rem' }}>
-        {locale.board.kindsHint}
+      <div className="RmhTavern__renown">
+        {locale.formatRenown(
+          numeral(guests.renown),
+          numeral(guests.renown_max),
+        )}
+        <Meter value={guests.renown} max={guests.renown_max} tone="gold" />
       </div>
-      {kinds.map((entry) => (
-        <div key={entry.kind} className="RmhTavern__kind">
-          <span>{locale.guestKinds[entry.kind] || entry.kind}</span>
-          <Meter value={entry.weight} max={heaviest} />
-          <span className="RmhTavern__kindWeight">{entry.weight}</span>
+      <div className="RmhTavern__hint">{locale.board.kindsHint}</div>
+      {statuses.map((status) => (
+        <div key={status} className="RmhTavern__kindGroup">
+          <div className="RmhTavern__overline">{locale.statuses[status]}</div>
+          {kinds
+            .filter((entry) => entry.status === status)
+            .map((entry) => (
+              <div key={entry.kind} className="RmhTavern__kind">
+                <span>{locale.guestKinds[entry.kind] || entry.kind}</span>
+                <Meter value={entry.weight} max={heaviest} />
+                <span className="RmhTavern__kindWeight">{getShare(entry)}</span>
+              </div>
+            ))}
         </div>
       ))}
     </>
@@ -381,9 +399,9 @@ export const GuestsPage = (props: PageProps) => {
             <Lodging locale={locale} lodging={guests.lodging} />
           </Section>
         )}
-        {!!data.guest_kinds?.length && (
+        {!!guests.kinds?.length && (
           <Section title={locale.board.kindsTitle}>
-            <Kinds locale={locale} kinds={data.guest_kinds} />
+            <Kinds locale={locale} guests={guests} />
           </Section>
         )}
       </div>

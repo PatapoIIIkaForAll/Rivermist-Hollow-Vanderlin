@@ -153,8 +153,9 @@
 		"goal" = get_goal(),
 		"stage" = goal_stage,
 		"place" = place?.name,
-		"displeasure" = displeasure,
-		"max_displeasure" = max_displeasure,
+		"status" = guest_status,
+		"mood" = guest_mood,
+		"cause" = mood_cause,
 		"order" = get_order_data(),
 	)
 
@@ -179,6 +180,7 @@
 	name = "travelling merchant"
 	desc = "A merchant on the road, after a quiet table and a bed for the night."
 	guest_kind = "merchant"
+	guest_status = ENTERPRISE_STATUS_RESPECTED
 	goals = list(
 		ENTERPRISE_PATRON_GOAL_ORDER,
 		ENTERPRISE_PATRON_GOAL_ROOM,
@@ -224,6 +226,7 @@
 	name = "noble guest"
 	desc = "Someone of good family, who expects the best table and the best room."
 	guest_kind = "noble"
+	guest_status = ENTERPRISE_STATUS_NOBLE
 	goals = list(
 		ENTERPRISE_PATRON_GOAL_ORDER,
 		ENTERPRISE_PATRON_GOAL_ROOM,
@@ -237,6 +240,7 @@
 	name = "wanderer"
 	desc = "Someone with nowhere else to be."
 	guest_kind = "vagrant"
+	guest_status = ENTERPRISE_STATUS_RABBLE
 	goals = list(
 		ENTERPRISE_PATRON_GOAL_BAR,
 	)
@@ -257,7 +261,13 @@
 	SStgui.update_uis(src)
 
 /datum/enterprise/proc/pick_guest_type()
-	return length(guest_kinds) ? pickweight(guest_kinds) : null
+	var/renown = get_renown()
+	var/list/weights = list()
+	for(var/patron_type in guest_kinds)
+		var/weight = get_guest_weight(patron_type, renown)
+		if(weight > 0)
+			weights[patron_type] = weight
+	return length(weights) ? pickweight(weights) : null
 
 /datum/enterprise/proc/can_receive_guests()
 	return length(rooms) && length(guest_kinds)
@@ -294,6 +304,8 @@
 	morning_guest_due = TRUE
 	morning_guest_kind = null
 	morning_guest_locked = FALSE
+	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
+		patron.start_day()
 	welcome_morning_guest()
 	send_lodgers_to_order()
 
@@ -363,4 +375,7 @@
 		"morning_locked" = morning_guest_locked,
 		"present" = present,
 		"lodging" = get_lodging_data(),
+		"renown" = get_renown(),
+		"renown_max" = ENTERPRISE_RENOWN_MAX,
+		"kinds" = get_guest_kinds_data(),
 	)

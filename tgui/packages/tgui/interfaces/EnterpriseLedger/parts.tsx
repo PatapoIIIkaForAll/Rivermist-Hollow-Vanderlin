@@ -3,7 +3,7 @@ import { Box, Icon } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { getPurposeLabel } from './purposes';
-import type { Locale, RoomInfo } from './types';
+import type { GuestInfo, Locale, RoomInfo } from './types';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info' | 'gold' | 'plum' | 'dim';
 
@@ -141,30 +141,40 @@ export const TimerMeter = (props: {
   return <Meter value={remaining} max={props.total} tone={tone} />;
 };
 
-export const Pips = (props: { spent: number; total: number }) => {
-  const { spent, total } = props;
-  const left = total - spent;
-  const tone = left <= 0 ? 'bad' : spent > 0 ? 'warn' : undefined;
-  const pips: ReactNode[] = [];
-  for (let index = 0; index < total; index++) {
-    pips.push(
-      <span
-        key={index}
-        className={classes([
-          'RmhTavern__pip',
-          index >= left && 'RmhTavern__pip--spent',
-        ])}
-      />,
-    );
-  }
+const MOOD_LOOKS: { icon: string; tone: Tone }[] = [
+  { icon: 'face-angry', tone: 'bad' },
+  { icon: 'face-frown', tone: 'warn' },
+  { icon: 'face-meh', tone: 'dim' },
+  { icon: 'face-smile', tone: 'good' },
+  { icon: 'face-grin-stars', tone: 'gold' },
+];
+
+const LOWEST_MOOD = -2;
+
+export const getMoodLook = (locale: Locale, guest: GuestInfo) => {
+  const index = guest.mood - LOWEST_MOOD;
+  const name = locale.moods[index] || '';
+  return {
+    ...(MOOD_LOOKS[index] || MOOD_LOOKS[-LOWEST_MOOD]),
+    name,
+    cause: guest.cause ? locale.moodCauses[guest.cause] : undefined,
+  };
+};
+
+export const Mood = (props: {
+  locale: Locale;
+  guest: GuestInfo;
+  compact?: boolean;
+}) => {
+  const { locale, guest, compact } = props;
+  const look = getMoodLook(locale, guest);
   return (
     <span
-      className={classes([
-        'RmhTavern__pips',
-        tone && `RmhTavern__pips--${tone}`,
-      ])}
+      className={`RmhTavern__mood RmhTavern__mood--${look.tone}`}
+      title={locale.formatMood(look.name.toLowerCase(), look.cause)}
     >
-      {pips}
+      <Icon name={look.icon} />
+      {!compact && look.name}
     </span>
   );
 };
