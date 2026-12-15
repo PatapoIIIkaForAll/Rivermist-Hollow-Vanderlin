@@ -388,10 +388,9 @@
 		return
 
 	var/obj/effect/skill_tracker/footprint/old_track = locate() in new_turf
-	var/obj/effect/skill_tracker/footprint/new_track = theft ? theft.make_track(new_turf, ordinary) : new(new_turf, new_turf)
 	if(istype(old_track, /obj/effect/skill_tracker/footprint/clue))
 		return
-	var/obj/effect/skill_tracker/footprint/new_track = new(new_turf, new_turf)
+	var/obj/effect/skill_tracker/footprint/new_track = theft ? theft.make_track(new_turf, ordinary) : new(new_turf, new_turf)
 	if(old_track)
 		new_track.overwrites = old_track.overwrites + 1
 		qdel(old_track)

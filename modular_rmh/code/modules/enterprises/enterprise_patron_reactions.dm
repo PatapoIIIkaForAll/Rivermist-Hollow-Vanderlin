@@ -88,16 +88,18 @@
 			return watcher
 	return null
 
+GLOBAL_LIST_EMPTY(enterprise_murderers)
+
 /datum/enterprise/proc/brand_murderer(mob/living/carbon/human/killer)
 	GLOB.outlawed_players |= killer.real_name
-	var/datum/quirk/negative/wanted/wanted = killer.get_quirk(/datum/quirk/negative/wanted)
-	if(!wanted)
-		killer.add_quirk(/datum/quirk/negative/wanted, ENTERPRISE_MURDER_REASON)
-		return
-	var/reason = wanted.customization_value
-	if(reason && findtext(reason, ENTERPRISE_MURDER_REASON))
-		return
-	wanted.customization_value = reason ? "[reason]; [ENTERPRISE_MURDER_REASON]" : ENTERPRISE_MURDER_REASON
+	GLOB.enterprise_murderers |= killer.real_name
+
+/obj/structure/fluff/walldeco/wantedposter/collect_outlaws()
+	. = ..()
+	GLOB.enterprise_murderers &= GLOB.outlawed_players
+	for(var/list/card as anything in .)
+		if(card["name"] in GLOB.enterprise_murderers)
+			card["reason"] = card["reason"] ? "[ENTERPRISE_MURDER_REASON]. [card["reason"]]" : ENTERPRISE_MURDER_REASON
 
 /mob/living/simple_animal/enterprise_patron/proc/can_take_fright()
 	return !leaving && stat == CONSCIOUS && get_goal() != ENTERPRISE_PATRON_GOAL_ROOM
