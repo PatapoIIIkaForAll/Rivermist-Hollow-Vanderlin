@@ -211,6 +211,9 @@ export const DebugPage = (props: PageProps) => {
         <Button icon="bed" onClick={() => act('debug_tired')}>
           {locale.debug.tired}
         </Button>
+        <Button icon="forward" onClick={() => act('debug_shift_rest')}>
+          {locale.debug.shiftRest}
+        </Button>
       </Section>
       <Section title={locale.debug.rooms}>
         <Stack align="center" mb={1}>

@@ -10,6 +10,7 @@ const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
   guest_killed: 'bad',
   guest_scared: 'warn',
   guest_upset: 'warn',
+  shift_done: 'plum',
   rent: 'gold',
   night: 'gold',
   upgrade: 'plum',
@@ -32,9 +33,11 @@ export const Chronicle = (props: ChronicleProps) => {
   return (
     <div className="RmhTavern__events">
       {entries.map((entry) => {
-        const guest = entry.guest
-          ? locale.guestKinds[entry.guest] || entry.guest
-          : '';
+        const guest = entry.shift
+          ? locale.shifts.names[entry.shift] || entry.shift
+          : entry.guest
+            ? locale.guestKinds[entry.guest] || entry.guest
+            : '';
         const room = getGroupLabel(
           locale,
           enterprise,

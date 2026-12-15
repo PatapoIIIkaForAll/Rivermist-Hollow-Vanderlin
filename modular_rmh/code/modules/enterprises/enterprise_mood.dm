@@ -97,7 +97,7 @@
 	var/guest_mood = ENTERPRISE_MOOD_NEUTRAL
 	var/mood_cause
 	var/purse = 0
-	var/drinks_had = 0
+	var/rounds_had = 0
 	var/heard_music = FALSE
 	var/list/judged_places = list()
 	var/static/list/mood_lines = list(
@@ -184,7 +184,7 @@
 	change_mood(taste, taste > 0 ? ENTERPRISE_MOOD_CAUSE_PLACE_GOOD : ENTERPRISE_MOOD_CAUSE_PLACE_BAD)
 
 /mob/living/simple_animal/enterprise_patron/proc/mind_throw(spilled)
-	if(!COOLDOWN_FINISHED(src, throw_cooldown))
+	if(!COOLDOWN_FINISHED(src, throw_cooldown) || (!spilled && meal_order?.forgives_throws))
 		return
 	COOLDOWN_START(src, throw_cooldown, ENTERPRISE_MOOD_THROW_COOLDOWN)
 	remark_mood(spilled ? ENTERPRISE_PATRON_LINE_SPILLED : ENTERPRISE_PATRON_LINE_THROWN)
@@ -203,7 +203,7 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/start_day()
 	fill_purse()
-	drinks_had = 0
+	rounds_had = 0
 	heard_music = FALSE
 	guest_mood -= SIGN(guest_mood)
 	mood_cause = null
@@ -224,10 +224,14 @@
 /datum/enterprise_order/proc/wants_another()
 	return FALSE
 
+/datum/enterprise_order/proc/order_again()
+	return null
+
 /datum/enterprise_order/proc/has_cutlery()
 	for(var/turf/spot as anything in watched)
-		if((locate(/obj/item/kitchen/fork) in spot) || (locate(/obj/item/kitchen/spoon) in spot))
-			return TRUE
+		for(var/obj/item/kitchen/thing in spot)
+			if(is_cutlery(thing))
+				return TRUE
 	return FALSE
 
 /datum/enterprise_order/proc/judge_dish(obj/item/reagent_containers/food/snacks/dish)

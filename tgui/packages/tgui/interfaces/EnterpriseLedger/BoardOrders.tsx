@@ -8,9 +8,11 @@ export type BoardOrder = {
   place: string | null;
   bar: BooleanLike;
   dish: string | null;
-  drink: string;
+  drink: string | null;
   portion: number;
   wish: boolean;
+  urgent: BooleanLike;
+  cutlery: BooleanLike;
   state: 'wait' | 'meal';
   time_left: number | null;
   drunk: boolean;
@@ -21,7 +23,7 @@ export type BoardOrderEntry = {
   id: number;
   guest: string;
   dish: string | null;
-  drink: string;
+  drink: string | null;
   drunk: boolean;
   served: boolean;
   paid: number;
@@ -46,6 +48,9 @@ const STRINGS = {
     drinking: 'Drinking',
     atBar: 'at the bar',
     morning: 'morning order',
+    urgent: 'urgent',
+    cutlery: 'Cutlery',
+    forks: 'a fork or a spoon',
     noDrink: 'not served',
     failed: 'Nobody brought it',
     left: (minutes: number) => `${minutes} min left`,
@@ -68,6 +73,9 @@ const STRINGS = {
     drinking: 'Пьёт',
     atBar: 'у стойки',
     morning: 'утренний заказ',
+    urgent: 'срочно',
+    cutlery: 'Приборы',
+    forks: 'вилка или ложка',
     noDrink: 'не подали',
     failed: 'Никто не принёс',
     left: (minutes: number) => `ещё ${minutes} мин`,
@@ -118,13 +126,17 @@ const OrderCard = (props: { t: Locale; order: BoardOrder }) => {
         {order.guest}
         {order.morning ? `, ${t.morning}` : ''}
         {order.bar ? `, ${t.atBar}` : ''}
+        {order.urgent ? `, ${t.urgent}` : ''}
       </div>
       {!!order.place && <Row label={t.place}>{order.place}</Row>}
       {!!order.dish && <Row label={t.dish}>{order.dish}</Row>}
-      <Row label={t.drink}>
-        {`${order.drink}, ${order.portion} ${t.units}`}
-        {order.wish ? ` (${t.wish})` : ''}
-      </Row>
+      {!!order.drink && (
+        <Row label={t.drink}>
+          {`${order.drink}, ${order.portion} ${t.units}`}
+          {order.wish ? ` (${t.wish})` : ''}
+        </Row>
+      )}
+      {!!order.cutlery && <Row label={t.cutlery}>{t.forks}</Row>}
       <Row label={t.state}>{getState(t, order)}</Row>
     </div>
   );
@@ -138,10 +150,12 @@ const EntryCard = (props: { t: Locale; entry: BoardOrderEntry }) => {
         {entry.guest}, {entry.time}
       </div>
       {!!entry.dish && <Row label={t.dish}>{entry.dish}</Row>}
-      <Row label={t.drink}>
-        {entry.drink}
-        {entry.served && !entry.drunk ? `, ${t.noDrink}` : ''}
-      </Row>
+      {!!entry.drink && (
+        <Row label={t.drink}>
+          {entry.drink}
+          {entry.served && !entry.drunk ? `, ${t.noDrink}` : ''}
+        </Row>
+      )}
       <Row
         label={t.result}
         className={

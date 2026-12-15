@@ -1,0 +1,434 @@
+/datum/enterprise
+	var/list/shift_types = list()
+	var/list/datum/enterprise_shift/shifts = list()
+
+/datum/enterprise/proc/get_shifts()
+	if(!length(shifts))
+		for(var/shift_type in shift_types)
+			var/datum/enterprise_shift/shift = new shift_type(src)
+			shifts[shift.id] = shift
+	return shifts
+
+/datum/enterprise/proc/get_shift(id)
+	return istext(id) ? get_shifts()[id] : null
+
+/datum/enterprise/proc/process_shifts()
+	for(var/id in shifts)
+		var/datum/enterprise_shift/shift = shifts[id]
+		if(shift.active)
+			shift.tick()
+
+/datum/enterprise/proc/has_free_place(bar)
+	return !isnull(find_seating(bar, get_claimed_seats()))
+
+/datum/enterprise/proc/get_shift_rules()
+	var/list/rules = list()
+	var/list/known = get_shifts()
+	for(var/id in known)
+		var/datum/enterprise_shift/shift = known[id]
+		rules += list(shift.get_rules())
+	return rules
+
+/datum/enterprise/proc/get_shifts_data(mob/user)
+	var/list/data = list()
+	var/list/known = get_shifts()
+	for(var/id in known)
+		var/datum/enterprise_shift/shift = known[id]
+		data += list(shift.get_data(user))
+	return data
+
+/datum/enterprise_shift
+	abstract_type = /datum/enterprise_shift
+	var/id
+	var/datum/enterprise/enterprise
+	var/goal = ENTERPRISE_PATRON_GOAL_BAR
+	var/list/departments = list()
+	var/interval = 40 SECONDS
+	var/crowd = 4
+	var/wait = 4 MINUTES
+	var/urgent_wait = 75 SECONDS
+	var/urgent_chance = 30
+	var/trick_chance = 0
+	var/active = FALSE
+	var/closing = FALSE
+	var/started_at = 0
+	var/ends_at = 0
+	var/ready_at = 0
+	var/next_guest = 0
+	var/last_seen = 0
+	var/door_warned = FALSE
+	var/list/datum/weakref/workers = list()
+	var/list/mob/living/simple_animal/enterprise_patron/guests = list()
+	var/served = 0
+	var/missed = 0
+	var/earned = 0
+	var/tips = 0
+	var/list/results
+
+/datum/enterprise_shift/New(datum/enterprise/enterprise)
+	src.enterprise = enterprise
+
+/datum/enterprise_shift/Destroy()
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
+		guest.shift = null
+	guests = null
+	workers = null
+	enterprise = null
+	return ..()
+
+/datum/enterprise_shift/proc/get_rules()
+	return list(
+		"id" = id,
+		"departments" = departments,
+		"length" = ENTERPRISE_SHIFT_LENGTH,
+		"rest" = ENTERPRISE_SHIFT_REST,
+		"interval" = interval,
+		"crowd" = crowd,
+		"wait" = wait,
+		"urgent_wait" = urgent_wait,
+		"urgent_chance" = urgent_chance,
+		"trick_chance" = trick_chance,
+	)
+
+/datum/enterprise_shift/proc/get_block()
+	if(world.time < ready_at)
+		return "rest"
+	for(var/department in departments)
+		if(!enterprise.is_menu_set(department))
+			return "menu"
+	if(!enterprise.get_entrance_turf(TRUE))
+		return "locked"
+	if(!enterprise.has_free_place(goal == ENTERPRISE_PATRON_GOAL_BAR))
+		return "seats"
+	return null
+
+/datum/enterprise_shift/proc/get_data(mob/user)
+	var/list/names = list()
+	for(var/worker_ref in workers)
+		names += workers[worker_ref]
+	return list(
+		"id" = id,
+		"active" = active,
+		"closing" = closing,
+		"left" = active ? max(ends_at - world.time, 0) : null,
+		"rest_left" = max(ready_at - world.time, 0),
+		"block" = active ? null : get_block(),
+		"workers" = names,
+		"mine" = is_worker(user),
+		"guests" = count_guests(),
+		"served" = served,
+		"missed" = missed,
+		"earned" = earned,
+		"tips" = tips,
+		"results" = results,
+	)
+
+/datum/enterprise_shift/proc/is_worker(mob/user)
+	return user ? (WEAKREF(user) in workers) : FALSE
+
+/datum/enterprise_shift/proc/count_guests()
+	. = 0
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
+		if(!guest.leaving)
+			.++
+
+/datum/enterprise_shift/proc/tell(russian, english)
+	for(var/datum/weakref/worker_ref as anything in workers)
+		var/mob/worker = worker_ref.resolve()
+		if(worker?.client)
+			to_chat(worker, span_notice(get_preferred_ui_language(worker) == "ru" ? russian : english))
+
+/datum/enterprise_shift/proc/ring()
+	for(var/datum/weakref/worker_ref as anything in workers)
+		var/mob/worker = worker_ref.resolve()
+		if(worker?.client)
+			worker.playsound_local(worker, 'sound/items/servant_bell.ogg', 30, FALSE)
+
+/datum/enterprise_shift/proc/start(mob/living/user)
+	if(active || !enterprise.is_staff(user) || get_block())
+		return FALSE
+	active = TRUE
+	closing = FALSE
+	door_warned = FALSE
+	started_at = world.time
+	ends_at = world.time + ENTERPRISE_SHIFT_LENGTH
+	next_guest = world.time + ENTERPRISE_SHIFT_LEAD
+	last_seen = world.time
+	served = 0
+	missed = 0
+	earned = 0
+	tips = 0
+	results = null
+	workers = list()
+	workers[WEAKREF(user)] = user.real_name
+	log_game("[key_name(user)] started the [id] shift in the [enterprise.name].")
+	tell("Смена началась. Первый гость скоро подойдёт.", "The shift has begun. The first guest is on the way.")
+	enterprise.guests_changed()
+	return TRUE
+
+/datum/enterprise_shift/proc/join(mob/living/user)
+	if(!active || closing || is_worker(user) || !enterprise.is_staff(user))
+		return FALSE
+	tell("На смену вышел помощник: [user.real_name].", "[user.real_name] has joined the shift.")
+	workers[WEAKREF(user)] = user.real_name
+	return TRUE
+
+/datum/enterprise_shift/proc/quit(mob/living/user)
+	if(!active || !is_worker(user))
+		return FALSE
+	workers -= WEAKREF(user)
+	tell("Со смены ушёл помощник: [user.real_name].", "[user.real_name] has left the shift.")
+	if(!length(workers))
+		close()
+	return TRUE
+
+/datum/enterprise_shift/proc/stop(mob/living/user)
+	if(!active || closing || !(is_worker(user) || enterprise.is_manager(user)))
+		return FALSE
+	log_game("[key_name(user)] ended the [id] shift in the [enterprise.name].")
+	close()
+	return TRUE
+
+/datum/enterprise_shift/proc/act(action, mob/living/user)
+	switch(action)
+		if("shift_start")
+			return start(user)
+		if("shift_stop")
+			return stop(user)
+		if("shift_join")
+			return join(user)
+		if("shift_quit")
+			return quit(user)
+	return FALSE
+
+/datum/enterprise_shift/proc/is_attended()
+	for(var/datum/weakref/worker_ref as anything in workers)
+		var/mob/living/worker = worker_ref.resolve()
+		if(worker?.client && worker.stat == CONSCIOUS && enterprise.contains(worker))
+			return TRUE
+	return FALSE
+
+/datum/enterprise_shift/proc/tick()
+	if(closing)
+		if(world.time >= ends_at || !count_guests())
+			finish()
+		return
+	if(is_attended())
+		last_seen = world.time
+	if(world.time >= ends_at || world.time > last_seen + ENTERPRISE_SHIFT_ABSENCE)
+		close()
+		return
+	if(world.time < next_guest || count_guests() >= crowd)
+		return
+	if(!enterprise.has_free_place(goal == ENTERPRISE_PATRON_GOAL_BAR) || !let_guest_in())
+		next_guest = world.time + ENTERPRISE_SHIFT_RETRY
+		return
+	next_guest = world.time + get_interval()
+
+/datum/enterprise_shift/proc/get_interval()
+	var/progress = clamp((world.time - started_at) / ENTERPRISE_SHIFT_LENGTH, 0, 1)
+	return interval * (ENTERPRISE_SHIFT_SLOW_START - ENTERPRISE_SHIFT_RUSH * progress) * (1 - ENTERPRISE_SHIFT_RENOWN_RUSH * enterprise.get_renown())
+
+/datum/enterprise_shift/proc/let_guest_in()
+	var/turf/entrance = enterprise.get_entrance_turf(TRUE)
+	if(!entrance)
+		if(!door_warned)
+			tell("Все входы заперты: гости смены не могут войти.", "Every way in is locked: the guests of the shift cannot come in.")
+		door_warned = TRUE
+		return FALSE
+	door_warned = FALSE
+	var/mob/living/simple_animal/enterprise_patron/guest = enterprise.summon_patron(enterprise.pick_guest_type(), entrance, TRUE)
+	if(!guest)
+		return FALSE
+	guest.join_shift(src)
+	ring()
+	return TRUE
+
+/datum/enterprise_shift/proc/get_least_purse()
+	. = 0
+	for(var/department in departments)
+		. += enterprise.get_cheapest_price(enterprise.get_offer(department))
+
+/datum/enterprise_shift/proc/make_order(mob/living/simple_animal/enterprise_patron/patron)
+	return null
+
+/datum/enterprise_shift/proc/hand_order(datum/enterprise_order/order, mob/living/simple_animal/enterprise_patron/patron)
+	order.urgent = prob(urgent_chance)
+	order.wait_time = order.urgent ? urgent_wait : wait
+	patron.rounds_had++
+	patron.meal_order = order
+	return order
+
+/datum/enterprise_shift/proc/note_result(done, paid, tip)
+	if(done)
+		served++
+		earned += paid
+		tips += tip
+	else
+		missed++
+
+/datum/enterprise_shift/proc/close()
+	if(closing)
+		return
+	closing = TRUE
+	var/last_call = world.time + ENTERPRISE_SHIFT_CLOSING
+	ends_at = last_call + ENTERPRISE_SHIFT_LEAD
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
+		var/datum/enterprise_order/order = guest.meal_order
+		if(!order)
+			guest.depart()
+		else if(order.deadline)
+			order.deadline = min(order.deadline, last_call)
+		else
+			order.wait_time = min(order.get_wait(), ENTERPRISE_SHIFT_CLOSING)
+	tell("Новых гостей больше не будет. Осталось обслужить тех, кто в зале.", "No more guests will come. Only those inside are left to serve.")
+	enterprise.guests_changed()
+
+/datum/enterprise_shift/proc/finish()
+	var/total = served + missed
+	var/share = total ? served * 100 / total : 0
+	var/stars = 0
+	for(var/mark in list(50, 70, 90))
+		if(total && share >= mark)
+			stars++
+	results = list(
+		"served" = served,
+		"missed" = missed,
+		"earned" = earned,
+		"tips" = tips,
+		"stars" = stars,
+	)
+	active = FALSE
+	closing = FALSE
+	ready_at = world.time + ENTERPRISE_SHIFT_REST
+	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned], чаевые [tips].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned], tips [tips].")
+	log_game("The [id] shift in the [enterprise.name] is over: [served] served, [missed] missed, [earned] earned, [tips] in tips.")
+	enterprise.note_chronicle("shift_done", list("shift" = id, "count" = served, "missed" = missed, "paid" = earned, "tip" = tips))
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
+		guest.shift = null
+		if(!guest.meal_order)
+			guest.depart()
+	guests = list()
+	workers = list()
+	enterprise.guests_changed()
+
+/datum/enterprise_shift/bar
+	id = "bar"
+	departments = list(ENTERPRISE_MENU_BAR)
+
+/datum/enterprise_shift/bar/make_order(mob/living/simple_animal/enterprise_patron/patron)
+	var/drink = enterprise.pick_from_offer(enterprise.get_offer(ENTERPRISE_MENU_BAR), patron, patron.purse)
+	if(!drink)
+		return null
+	var/datum/enterprise_order/bar_drink/order = new(patron, enterprise)
+	order.set_drink(drink)
+	return hand_order(order, patron)
+
+/datum/enterprise_shift/waitress
+	id = "waitress"
+	goal = ENTERPRISE_PATRON_GOAL_ORDER
+	departments = list(ENTERPRISE_MENU_KITCHEN, ENTERPRISE_MENU_BAR)
+	interval = 50 SECONDS
+	crowd = 5
+	wait = 6 MINUTES
+	urgent_wait = 150 SECONDS
+
+/datum/enterprise_shift/waitress/make_order(mob/living/simple_animal/enterprise_patron/patron)
+	var/list/kitchen = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
+	var/list/bar = enterprise.get_offer(ENTERPRISE_MENU_BAR)
+	var/wants_drink = prob(ENTERPRISE_SHIFT_PART_CHANCE)
+	var/wants_dish = !wants_drink || prob(ENTERPRISE_SHIFT_PART_CHANCE)
+	var/dish = wants_dish ? enterprise.pick_from_offer(kitchen, patron, patron.purse - (wants_drink ? enterprise.get_cheapest_price(bar) : 0)) : null
+	var/drink = (wants_drink || !dish) ? enterprise.pick_from_offer(bar, patron, patron.purse - (dish ? enterprise.get_serving_price(dish) : 0)) : null
+	if(!dish && !drink)
+		return null
+	var/datum/enterprise_order/table_service/order = new(patron, enterprise)
+	if(dish)
+		order.set_dish(dish)
+		order.needs_cutlery = TRUE
+	if(drink)
+		order.set_drink(drink)
+	return hand_order(order, patron)
+
+/datum/enterprise_shift/cook
+	id = "cook"
+	departments = list(ENTERPRISE_MENU_KITCHEN)
+	interval = 60 SECONDS
+	crowd = 3
+	urgent_wait = 4 MINUTES
+	urgent_chance = 100
+	trick_chance = 15
+
+/datum/enterprise_shift/cook/make_order(mob/living/simple_animal/enterprise_patron/patron)
+	var/list/listed = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
+	var/trick = prob(trick_chance) ? enterprise.pick_from_offer(enterprise.get_department_items(ENTERPRISE_MENU_KITCHEN) - listed, patron, patron.purse) : null
+	var/dish = trick || enterprise.pick_from_offer(listed, patron, patron.purse)
+	if(!dish)
+		return null
+	var/datum/enterprise_order/hot_meal/order = new(patron, enterprise)
+	order.set_dish(dish)
+	hand_order(order, patron)
+	if(trick)
+		order.wait_time *= ENTERPRISE_SHIFT_TRICK_TIME
+		order.requests = order.tricks
+	return order
+
+/datum/enterprise_order/table_service
+	state = ENTERPRISE_ORDER_STATE_WAIT
+	meal_time = ENTERPRISE_SHIFT_MEAL_TIME
+	thanks_line = ENTERPRISE_PATRON_LINE_BAR_THANKS
+	requests = list(
+		"Over here! I will have the %WHAT.",
+		"The %WHAT for this table, if you please.",
+		"Could I get the %WHAT?",
+	)
+
+/datum/enterprise_order/table_service/get_stay_chance()
+	return 100
+
+/datum/enterprise_order/table_service/wants_another()
+	return patron.wants_round()
+
+/datum/enterprise_order/table_service/order_again()
+	return patron.shift?.make_order(patron)
+
+/datum/enterprise_order/hot_meal
+	goal = ENTERPRISE_PATRON_GOAL_BAR
+	state = ENTERPRISE_ORDER_STATE_WAIT
+	meal_time = 0
+	meal_emote = "wolfs it down."
+	thanks_line = ENTERPRISE_PATRON_LINE_HOT_THANKS
+	late_line = ENTERPRISE_PATRON_LINE_HOT_LATE
+	forgives_throws = TRUE
+	requests = list(
+		"I am starving! The %WHAT, and quickly!",
+		"Food! Give me the %WHAT, now!",
+		"The %WHAT, before I drop dead right here!",
+	)
+	var/list/tricks = list(
+		"I know it is not on your list. I still want the %WHAT!",
+		"Never mind the menu. Make me the %WHAT!",
+	)
+
+/datum/enterprise_order/hot_meal/get_stay_chance()
+	return 100
+
+/mob/living/simple_animal/enterprise_patron
+	var/datum/enterprise_shift/shift
+
+/mob/living/simple_animal/enterprise_patron/proc/join_shift(datum/enterprise_shift/joined)
+	shift = joined
+	joined.guests += src
+	goals = list(joined.goal)
+	purse = max(purse, joined.get_least_purse())
+
+/mob/living/simple_animal/enterprise_patron/proc/leave_shift()
+	if(!shift)
+		return
+	shift.guests -= src
+	shift = null
+
+/mob/living/simple_animal/enterprise_patron/proc/wants_round()
+	if(shift?.closing || rounds_had >= ENTERPRISE_BAR_ROUNDS)
+		return FALSE
+	return prob(enterprise.get_mood_entry(enterprise.another_chances, guest_mood))

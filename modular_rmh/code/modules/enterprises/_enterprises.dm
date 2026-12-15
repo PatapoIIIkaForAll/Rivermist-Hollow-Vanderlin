@@ -21,6 +21,7 @@
 #include "enterprise_purposes.dm"
 #include "enterprise_room.dm"
 #include "enterprise_seating.dm"
+#include "enterprise_shifts.dm"
 #include "enterprise_survey.dm"
 #include "enterprise_survey_rooms.dm"
 #include "enterprise_theft.dm"

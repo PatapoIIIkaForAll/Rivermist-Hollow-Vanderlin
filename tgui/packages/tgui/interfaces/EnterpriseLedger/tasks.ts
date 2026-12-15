@@ -75,9 +75,10 @@ export const isWaiting = (guest: GuestInfo) =>
   (guest.order.state === 'wait' || guest.order.state === 'note');
 
 export const isUrgent = (order: GuestOrder) =>
-  order.time_left !== null &&
-  order.time_left <
-    Math.min(URGENT_ORDER, (order.wait ?? Infinity) * URGENT_SHARE);
+  !!order.urgent ||
+  (order.time_left !== null &&
+    order.time_left <
+      Math.min(URGENT_ORDER, (order.wait ?? Infinity) * URGENT_SHARE));
 
 export const getTasks = (locale: Locale, data: Data) => {
   const tasks: TaskItem[] = [];
@@ -95,7 +96,7 @@ export const getTasks = (locale: Locale, data: Data) => {
         id: `wait-${guest.id}`,
         tone: isUrgent(order) ? 'bad' : 'warn',
         icon: order.dish ? 'utensils' : 'beer-mug-empty',
-        title: locale.formatTaskWait(kind, order.dish || order.drink),
+        title: locale.formatTaskWait(kind, order.dish || order.drink || ''),
         detail:
           guest.goal === 'bar' ? locale.board.atBar : guest.place || undefined,
         left: order.time_left,
@@ -220,5 +221,9 @@ export const getBadges = (locale: Locale, data: Data) => {
     overview: { count: pressing, tone: (urgent ? 'bad' : 'warn') as Tone },
     guests: { count: waiting, tone: 'warn' as Tone },
     premises: { count: damaged, tone: 'bad' as Tone },
+    shifts: {
+      count: (data.shifts || []).filter((shift) => shift.active).length,
+      tone: 'good' as Tone,
+    },
   };
 };

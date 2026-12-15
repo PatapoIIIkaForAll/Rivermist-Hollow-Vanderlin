@@ -118,18 +118,20 @@
 			))
 	return menu_items
 
-/datum/enterprise/proc/get_offer(department)
+/datum/enterprise/proc/get_department_items(department, listed_only = FALSE)
 	var/max_tier = get_order_max_tier()
 	var/list/listing = menu[department]
-	var/list/everything = list()
-	var/list/listed = list()
+	var/list/found = list()
 	for(var/list/item as anything in get_menu_items())
-		if(item["department"] != department || item["tier"] > max_tier)
-			continue
-		everything += list(item)
-		if(item["id"] in listing)
-			listed += list(item)
-	return length(listed) >= ENTERPRISE_MENU_MIN ? listed : everything
+		if(item["department"] == department && item["tier"] <= max_tier && (!listed_only || (item["id"] in listing)))
+			found += list(item)
+	return found
+
+/datum/enterprise/proc/is_menu_set(department)
+	return length(get_department_items(department, TRUE)) >= ENTERPRISE_MENU_MIN
+
+/datum/enterprise/proc/get_offer(department)
+	return get_department_items(department, is_menu_set(department))
 
 /datum/enterprise/proc/get_cheapest_price(list/offer)
 	. = INFINITY

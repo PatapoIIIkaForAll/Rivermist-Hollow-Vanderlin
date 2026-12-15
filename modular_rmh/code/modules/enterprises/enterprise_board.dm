@@ -66,7 +66,8 @@
 	)))
 	if(length(order_log) > ENTERPRISE_ORDER_LOG_MAX)
 		order_log.Cut(ENTERPRISE_ORDER_LOG_MAX + 1)
-	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid, "tip" = tip))
+	if(!order.patron.shift)
+		note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid, "tip" = tip))
 
 /datum/enterprise_order/proc/get_board_data(russian)
 	return list(
@@ -77,6 +78,8 @@
 		"dish" = dish_name,
 		"drink" = drink_name,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"urgent" = urgent,
+		"cutlery" = needs_cutlery,
 		"wish" = wish,
 		"state" = state,
 		"time_left" = deadline ? max(deadline - world.time, 0) : null,

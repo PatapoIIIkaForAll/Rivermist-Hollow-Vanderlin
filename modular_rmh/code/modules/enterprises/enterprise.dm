@@ -7,7 +7,6 @@
 	var/list/ledger_pages = list("overview")
 	var/list/owner_pages = list("premises")
 	var/list/obj/structure/fake_machine/enterprise_ledger/ledgers = list()
-	var/shift_active = FALSE
 	var/list/datum/enterprise_floor/floors = list()
 	var/premises_hint = "Place the ledger on an area that belongs to the enterprise."
 
@@ -25,6 +24,7 @@
 	fixture_refs = null
 	QDEL_LIST(room_templates)
 	QDEL_LIST(furnishings)
+	QDEL_LIST_ASSOC_VAL(shifts)
 	QDEL_LIST(patrons)
 	furnishing_by_type = null
 	rested_today = null
@@ -48,21 +48,6 @@
 
 /datum/enterprise/proc/is_staff(mob/user)
 	return is_manager(user) || is_type_in_list(user?.mind?.assigned_role, staff_jobs)
-
-/datum/enterprise/proc/start_shift(mob/user)
-	if(shift_active || !is_staff(user))
-		return FALSE
-	shift_active = TRUE
-	return TRUE
-
-/datum/enterprise/proc/end_shift(mob/user)
-	if(!shift_active || !is_staff(user))
-		return FALSE
-	shift_active = FALSE
-	return TRUE
-
-/datum/enterprise/proc/process_shift(delta_time)
-	return
 
 /datum/enterprise/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -92,6 +77,7 @@
 		"upgrade_costs" = upgrade_costs,
 		"soon_pages" = soon_pages,
 		"menu_items" = get_menu_items(),
+		"shift_rules" = get_shift_rules(),
 	)
 
 /datum/enterprise/ui_data(mob/user)
@@ -107,7 +93,7 @@
 		"debug" = debug,
 		"can_manage" = is_manager(user),
 		"is_staff" = is_staff(user),
-		"shift_active" = shift_active,
+		"shifts" = get_shifts_data(user),
 		"viewed_z" = get_viewer(user)?.z,
 		"book_balance" = book_balance,
 		"earned_round" = earned_round,
@@ -131,10 +117,9 @@
 		return debugged
 #endif
 	switch(action)
-		if("start_shift")
-			return press(ui.user, action) && start_shift(ui.user)
-		if("end_shift")
-			return press(ui.user, action) && end_shift(ui.user)
+		if("shift_start", "shift_stop", "shift_join", "shift_quit")
+			var/datum/enterprise_shift/shift = get_shift(params["shift"])
+			return shift && press(ui.user, "[action] [shift.id]") && shift.act(action, ui.user)
 		if("open_premises")
 			if(open_premises(ui.user))
 				ui.send_update()
@@ -249,6 +234,11 @@
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 				patron.change_mood(SIGN(amount))
 			return TRUE
+		if("debug_shift_rest")
+			for(var/id in shifts)
+				var/datum/enterprise_shift/shift = shifts[id]
+				shift.ready_at = 0
+			return TRUE
 		if("debug_clear_patrons")
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons.Copy())
 				patron.leave()
@@ -288,9 +278,14 @@
 		/datum/job/tavern_wench,
 		/datum/job/advclass/tavern_wench,
 	)
-	ledger_pages = list("overview", "guests", "menu", "premises", "prestige")
+	ledger_pages = list("overview", "guests", "menu", "shifts", "premises", "prestige")
 	soon_pages = list("staff", "commissions")
 	owner_pages = list("premises", "prestige")
+	shift_types = list(
+		/datum/enterprise_shift/bar,
+		/datum/enterprise_shift/waitress,
+		/datum/enterprise_shift/cook,
+	)
 	guest_kinds = list(
 		/mob/living/simple_animal/enterprise_patron = 30,
 		/mob/living/simple_animal/enterprise_patron/labourer = 25,
@@ -406,14 +401,12 @@ SUBSYSTEM_DEF(enterprises)
 		for(var/enterprise_type in enterprises)
 			currentrun += enterprises[enterprise_type]
 	var/list/datum/enterprise/current_run = currentrun
-	var/delta_time = wait * 0.1
 
 	while(length(current_run))
 		var/datum/enterprise/enterprise = current_run[length(current_run)]
 		current_run.len--
 		if(!QDELETED(enterprise))
-			if(enterprise.shift_active)
-				enterprise.process_shift(delta_time)
+			enterprise.process_shifts()
 			if(COOLDOWN_FINISHED(enterprise, upkeep_cooldown))
 				COOLDOWN_START(enterprise, upkeep_cooldown, ENTERPRISE_UPKEEP_INTERVAL)
 				enterprise.upkeep()

@@ -12,6 +12,7 @@ const locale: Locale = {
     premises: 'Помещения',
     prestige: 'Развитие',
     menu: 'Меню',
+    shifts: 'Смены',
     staff: 'Персонал',
     commissions: 'Поручения',
     debug: 'Дебаг',
@@ -48,10 +49,8 @@ const locale: Locale = {
     roleStaff: 'Сотрудник',
     roleOutsider: 'Посторонний',
     shift: 'Смена',
-    shiftActive: 'Идёт',
     shiftInactive: 'Не начата',
-    startShift: 'Начать смену',
-    endShift: 'Закончить смену',
+    shiftOpen: 'К сменам',
     sectionInProgress: 'Этот раздел книги пока пуст.',
     premises: 'Помещения',
     premisesMissing: 'Не найдены: книга стоит вне помещений.',
@@ -174,6 +173,7 @@ const locale: Locale = {
     tired: 'Сделать меня уставшим',
     moodWorse: 'Настроение всех хуже',
     moodBetter: 'Настроение всех лучше',
+    shiftRest: 'Сбросить перерыв смен',
   },
   stock: {
     title: 'Место закупки',
@@ -289,6 +289,59 @@ const locale: Locale = {
     `Цена справа — сколько гость заплатит за порцию, ${portion} ед.`,
   formatTaskMenu: (departments) =>
     `${departments.join(' и ')}: пока гости просят что угодно.`,
+  shifts: {
+    names: { bar: 'Бармен', waitress: 'Официантка', cook: 'Повар' },
+    about: {
+      bar: 'Гости садятся к стойке и просят налить.',
+      waitress: 'Гости садятся за столы и ждут, пока им принесут.',
+      cook: 'К стойке идут голодные, и всем нужна еда.',
+    },
+    extras: {
+      bar: ['Довольный гость может попросить ещё.'],
+      waitress: [
+        'К блюду нужна вилка или ложка на столе.',
+        'Довольный гость может закапризничать и заказать ещё.',
+      ],
+      cook: [
+        'Иногда просят блюдо, которого нет в меню.',
+        'Едят мгновенно и не обижаются, если еду бросить.',
+      ],
+    },
+    blocks: {
+      locked: 'Все входы заперты: гости не войдут.',
+      seats: 'Нет свободных мест.',
+    },
+    start: 'Начать смену',
+    stop: 'Закончить смену',
+    stopConfirm: 'Закончить?',
+    join: 'Выйти на смену',
+    quit: 'Уйти со смены',
+    toMenu: 'К меню',
+    left: 'до конца смены',
+    closing: 'закрываемся, новых гостей не будет',
+    served: 'подано',
+    missed: 'упущено',
+    guests: 'в зале',
+    earned: 'выручка',
+    tips: 'чаевые',
+    workers: 'На смене',
+    last: 'Прошлая смена',
+  },
+  formatSpan: (minutes, seconds) =>
+    [minutes && `${minutes} мин`, seconds && `${seconds} с`]
+      .filter(Boolean)
+      .join(' '),
+  formatShiftPace: (length, interval, crowd) =>
+    `Длится ${length}. Гость раз в ${interval} и чаще к концу, до ${crowd} сразу.`,
+  formatShiftWait: (wait, urgentWait, chance) =>
+    chance >= 100
+      ? `Спешат все: ждут не дольше ${urgentWait}.`
+      : `Ждут до ${wait}. Спешат ${chance}%: ждут ${urgentWait}.`,
+  formatShiftRest: (clock) => `Перерыв: ещё ${clock}`,
+  formatShiftMenu: (departments) =>
+    `Сначала составьте меню: ${departments.join(' и ').toLowerCase()}.`,
+  formatShiftResults: (results) =>
+    `Подано ${results.served} из ${results.served + results.missed}. Выручка ${results.earned}, чаевые ${results.tips}.`,
   nav: {
     manage: 'Управление',
     soon: 'Скоро',
@@ -299,6 +352,7 @@ const locale: Locale = {
     overview: 'Что требует внимания и что случилось за день.',
     guests: 'Кто в зале, что заказано и сколько ещё ждут.',
     menu: 'Что подают: гости заказывают только то, что в меню.',
+    shifts: 'Выберите роль, и гости пойдут один за другим.',
     premises: 'Карта этажей, уровни комнат и что не на месте.',
     prestige: 'Уровень владельца и что даёт следующий.',
     debug: 'Только в тестовой сборке.',
@@ -387,6 +441,8 @@ const locale: Locale = {
         return entry.spilled
           ? `${guest}: рядом с гостем разлили напиток`
           : `${guest}: рядом с гостем швырнули посуду`;
+      case 'shift_done':
+        return `Смена «${guest}»: подано ${entry.count}, упущено ${entry.missed}, +${entry.paid}, чаевые ${entry.tip}`;
       case 'rent':
         return `Постояльцы заплатили за ночь: +${entry.paid}`;
       case 'night':
@@ -420,6 +476,8 @@ const locale: Locale = {
     carrying: 'Несёт записку к стойке',
     walking: 'Идёт за свой стол',
     atBar: 'У стойки',
+    urgent: 'Срочно',
+    cutlery: 'вилка или ложка',
   },
   formatPortion: (portion) => `от ${portion} ед.`,
   formatRenown: (numeral, max) => `Слава заведения: ${numeral} из ${max}`,

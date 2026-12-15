@@ -138,13 +138,15 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
   const waiting = order.state === 'wait' && guest.stage === 'stay';
   const urgent = waiting && isUrgent(order);
   const place = guest.goal === 'bar' ? locale.board.atBar : guest.place;
-  const drink = [
-    order.drink,
-    locale.formatPortion(order.portion),
-    order.wish ? locale.board.wish : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const drink =
+    order.drink &&
+    [
+      order.drink,
+      locale.formatPortion(order.portion),
+      order.wish ? locale.board.wish : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <div
@@ -158,7 +160,10 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
           <Mood locale={locale} guest={guest} compact />
           {getGuestKind(locale, guest)}
         </span>
-        {!!place && <Chip tone="dim">{place}</Chip>}
+        <span className="RmhTavern__orderTags">
+          {!!order.urgent && <Chip tone="bad">{locale.board.urgent}</Chip>}
+          {!!place && <Chip tone="dim">{place}</Chip>}
+        </span>
       </div>
       {!!order.dish && (
         <div className="RmhTavern__orderLine">
@@ -166,10 +171,18 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
           <span>{order.dish}</span>
         </div>
       )}
-      <div className="RmhTavern__orderLine">
-        <Icon name="wine-glass" />
-        <span>{drink}</span>
-      </div>
+      {!!drink && (
+        <div className="RmhTavern__orderLine">
+          <Icon name="wine-glass" />
+          <span>{drink}</span>
+        </div>
+      )}
+      {!!order.cutlery && (
+        <div className="RmhTavern__orderLine">
+          <Icon name="utensils" />
+          <span>{locale.board.cutlery}</span>
+        </div>
+      )}
       <div className="RmhTavern__orderFoot">
         <span>{getStateText(locale, guest)}</span>
         {waiting && (

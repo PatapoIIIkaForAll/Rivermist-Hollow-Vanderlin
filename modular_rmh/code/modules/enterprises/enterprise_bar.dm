@@ -24,19 +24,55 @@
 	if(!check_served())
 		show_wish()
 
+/datum/enterprise_order/proc/announce()
+	if(!length(requests))
+		return
+	var/static/list/hurries = list(
+		"And be quick about it!",
+		"I have no time to lose!",
+		"Hurry, will you?",
+	)
+	var/what = (dish_name && drink_name) ? "[dish_name] and the [drink_name]" : get_title()
+	patron.remarks += replacetext(pick(requests), "%WHAT", what)
+	if(urgent)
+		patron.remarks += pick(hurries)
+	log_game("[enterprise.name]: [patron.name] asked for [what].")
+
+/datum/enterprise_order/proc/get_wants()
+	. = list()
+	if(dish_type && !find_served(FALSE))
+		. += enterprise_dish_sample(dish_type)
+	if(drink_type && !find_served(TRUE))
+		. += enterprise_drink_sample(drink_type)
+	if(needs_cutlery && !has_cutlery())
+		. += enterprise_dish_sample(/obj/item/kitchen/fork)
+
 /datum/enterprise_order/proc/show_wish()
-	showing_drink = !dish_type || !showing_drink
-	patron.create_point_bubble(showing_drink ? enterprise_drink_sample(drink_type) : enterprise_dish_sample(dish_type))
+	var/list/wants = get_wants()
+	if(length(wants))
+		patron.create_point_bubble(wants[wish_step++ % length(wants) + 1])
 
 /datum/enterprise_order/proc/get_wish_text(russian)
 	if(state != ENTERPRISE_ORDER_STATE_WAIT)
 		return null
-	var/portion = russian ? "от [ENTERPRISE_ORDER_DRINK_PORTION] ед." : "at least [ENTERPRISE_ORDER_DRINK_PORTION] units"
-	var/what = "[dish_name ? "[dish_name]; " : ""][drink_name], [portion]"
-	return russian ? "Ждёт: [what]" : "Waiting for: [what]"
+	var/list/parts = list()
+	if(dish_name)
+		parts += dish_name
+	if(drink_name)
+		parts += "[drink_name], [russian ? "от [ENTERPRISE_ORDER_DRINK_PORTION] ед." : "at least [ENTERPRISE_ORDER_DRINK_PORTION] units"]"
+	if(needs_cutlery)
+		parts += russian ? "вилка или ложка" : "a fork or a spoon"
+	var/what = jointext(parts, "; ")
+	var/seconds = (urgent && deadline) ? CEILING(max(deadline - world.time, 0) / (1 SECONDS), 1) : null
+	if(isnull(seconds))
+		return russian ? "Ждёт: [what]." : "Waiting for: [what]."
+	return russian ? "Срочно ждёт: [what]. Осталось [seconds] с." : "In a hurry for: [what]. [seconds] s left."
+
+/datum/enterprise_order/proc/is_cutlery(obj/item/thing)
+	return istype(thing, /obj/item/kitchen/fork) || istype(thing, /obj/item/kitchen/spoon)
 
 /datum/enterprise_order/proc/is_wanted(obj/item/thing)
-	if(is_dish(thing) || holds_drink(thing))
+	if(is_dish(thing) || holds_drink(thing) || (dish_type && is_cutlery(thing)))
 		return TRUE
 	if(istype(thing, /obj/item/plate))
 		for(var/obj/item/held in thing)
@@ -53,7 +89,7 @@
 
 /datum/enterprise_order/proc/take_from(mob/living/user, obj/item/tool)
 	var/turf/spot = is_tended() ? get_nearest_spot() : null
-	if(!spot || (!istype(tool, /obj/item/reagent_containers) && !istype(tool, /obj/item/plate)))
+	if(!spot || (!istype(tool, /obj/item/reagent_containers) && !istype(tool, /obj/item/plate) && !is_cutlery(tool)))
 		return NONE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(!is_wanted(tool))
@@ -84,25 +120,25 @@
 	)
 	thanks_line = ENTERPRISE_PATRON_LINE_BAR_THANKS
 	late_line = ENTERPRISE_PATRON_LINE_BAR_LATE
-	var/static/list/requests = list(
-		"%DRINK, keeper, if you please.",
-		"Pour me some %DRINK, keeper.",
-		"I will have the %DRINK.",
+	requests = list(
+		"%WHAT, keeper, if you please.",
+		"Pour me some %WHAT, keeper.",
+		"I will have the %WHAT.",
 	)
 
 /datum/enterprise_order/bar_drink/get_wait()
-	return enterprise.get_bar_wait()
-
-/datum/enterprise_order/bar_drink/get_title()
-	return drink_name
+	return wait_time || enterprise.get_bar_wait()
 
 /datum/enterprise_order/bar_drink/get_stay_chance()
 	return 100
 
 /datum/enterprise_order/bar_drink/wants_another()
-	return patron.drinks_had < ENTERPRISE_BAR_ROUNDS && prob(enterprise.get_mood_entry(enterprise.another_chances, patron.guest_mood))
+	return patron.wants_round()
 
-/datum/enterprise_order/bar_drink/get_served_turfs()
+/datum/enterprise_order/bar_drink/order_again()
+	return patron.shift ? patron.shift.make_order(patron) : enterprise.make_bar_order(patron)
+
+/datum/enterprise_order/proc/get_counter_turfs()
 	var/list/turf/pieces = enterprise.get_bar_turfs()
 	var/turf/front = get_step(patron, patron.dir)
 	if(front in pieces)
@@ -112,15 +148,6 @@
 		if(piece.z == patron.z && get_dist(piece, patron) <= 1)
 			spots += piece
 	return spots
-
-/datum/enterprise_order/bar_drink/check_served()
-	if(!is_tended() || state != ENTERPRISE_ORDER_STATE_WAIT)
-		return FALSE
-	var/obj/item/reagent_containers/cup = find_served(TRUE)
-	if(!cup)
-		return FALSE
-	start_meal(null, cup)
-	return TRUE
 
 /datum/enterprise/proc/get_bar_wait(level = owner_level)
 	return get_order_wait(level) * ENTERPRISE_BAR_WAIT_SHARE
@@ -133,12 +160,10 @@
 	var/drink = pick_from_offer(drinks, patron, budget)
 	if(!drink)
 		return null
-	patron.drinks_had++
+	patron.rounds_had++
 	var/datum/enterprise_order/bar_drink/order = new(patron, src)
 	order.set_drink(drink)
 	patron.meal_order = order
-	patron.remarks += replacetext(pick(order.requests), "%DRINK", order.drink_name)
-	log_game("[name]: [patron.name] asked for [order.drink_name] at the bar.")
 	return order
 
 /datum/ai_planning_subtree/enterprise_patron/find_bar/SelectBehaviors(datum/ai_controller/controller, seconds_per_tick)

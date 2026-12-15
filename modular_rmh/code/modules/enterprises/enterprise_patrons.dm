@@ -138,6 +138,7 @@
 	if(!enterprise)
 		return
 	var/datum/enterprise/visited = enterprise
+	leave_shift()
 	enterprise = null
 	visited.patrons -= src
 	visited.guests_changed()
@@ -309,7 +310,7 @@
 	goal_stage = ENTERPRISE_PATRON_STAGE_STAY
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
-			if(!enterprise?.make_bar_order(src))
+			if(!(shift ? shift.make_order(src) : enterprise?.make_bar_order(src)))
 				remark_mood(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
@@ -423,10 +424,11 @@
 			best_distance = distance
 	return best
 
-/datum/enterprise/proc/summon_patron(patron_type, turf/entrance)
+/datum/enterprise/proc/summon_patron(patron_type, turf/entrance, quiet = FALSE)
 	if(!ispath(patron_type, /mob/living/simple_animal/enterprise_patron) || !isturf(entrance))
 		return null
 	var/mob/living/simple_animal/enterprise_patron/patron = new patron_type(entrance)
 	patron.visit(src)
-	note_chronicle("guest_came", list("guest" = patron.guest_kind))
+	if(!quiet)
+		note_chronicle("guest_came", list("guest" = patron.guest_kind))
 	return patron

@@ -12,6 +12,7 @@ import { MenuPage } from './pages/MenuPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PremisesPage } from './pages/PremisesPage';
 import { PrestigePage } from './pages/PrestigePage';
+import { ShiftsPage } from './pages/ShiftsPage';
 import { Countdown, type Tone } from './parts';
 import { getBadges } from './tasks';
 import type { Data, DayData, DayPart, Locale, PageProps } from './types';
@@ -25,6 +26,7 @@ const PAGES: Record<string, PageDef> = {
   overview: { icon: 'scroll', component: OverviewPage },
   guests: { icon: 'users', component: GuestsPage },
   menu: { icon: 'utensils', component: MenuPage },
+  shifts: { icon: 'bell-concierge', component: ShiftsPage },
   premises: { icon: 'map', component: PremisesPage },
   prestige: { icon: 'crown', component: PrestigePage },
   debug: { icon: 'bug', component: DebugPage },
@@ -105,10 +107,13 @@ type SidebarProps = {
 
 const Sidebar = (props: SidebarProps) => {
   const { locale, pages, pageId, onSelect } = props;
-  const { act, data } = useBackend<Data>();
+  const { data } = useBackend<Data>();
   const badges: Record<string, Badge> = getBadges(locale, data);
   const soon = data.soon_pages || [];
   const enterpriseName = locale.enterpriseNames[data.name] || data.name;
+  const working = (data.shifts || [])
+    .filter((shift) => shift.active)
+    .map((shift) => locale.shifts.names[shift.id] || shift.id);
 
   return (
     <nav className="RmhTavern__side">
@@ -166,23 +171,15 @@ const Sidebar = (props: SidebarProps) => {
             </div>
             <div>
               {locale.labels.shift}:{' '}
-              {data.shift_active
-                ? locale.labels.shiftActive
-                : locale.labels.shiftInactive}
+              {working.join(', ') || locale.labels.shiftInactive}
             </div>
           </div>
-          {!!data.is_staff && (
+          {pages.includes('shifts') && (
             <Button
               compact
-              icon={data.shift_active ? 'stop' : 'play'}
-              tooltip={
-                data.shift_active
-                  ? locale.labels.endShift
-                  : locale.labels.startShift
-              }
-              onClick={() =>
-                act(data.shift_active ? 'end_shift' : 'start_shift')
-              }
+              icon="bell-concierge"
+              tooltip={locale.labels.shiftOpen}
+              onClick={() => onSelect('shifts')}
             />
           )}
         </div>

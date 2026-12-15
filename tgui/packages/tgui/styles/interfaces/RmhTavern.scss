@@ -1490,3 +1490,137 @@ $ink-red: #7c2417;
   border-top: none;
   border-radius: 0 0 4px 4px;
 }
+
+.RmhTavern__orderTags {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.3rem;
+}
+
+.RmhTavern__shiftCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.7rem;
+}
+
+.RmhTavern__shiftCard {
+  @include frame;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.9rem 0.95rem 1rem;
+}
+
+.RmhTavern__shiftCard--active {
+  border-color: $gold-lo;
+}
+
+.RmhTavern__shiftHead {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-height: 3.6rem;
+
+  h2 {
+    margin: 0 0 0.15rem;
+    color: $gold;
+    font-family: $serif;
+    font-size: 1.45em;
+    font-weight: normal;
+  }
+}
+
+.RmhTavern__shiftRules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.6rem;
+    line-height: 1.35;
+  }
+
+  .Icon {
+    flex: 0 0 1.1rem;
+    margin-top: 0.1rem;
+    color: $faint;
+    text-align: center;
+  }
+}
+
+.RmhTavern__shiftFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: auto;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.RmhTavern__shiftBlock {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  color: $warn;
+}
+
+.RmhTavern__shiftClock {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  color: $gold-hi;
+  font-family: $serif;
+  font-size: 2.1em;
+  font-variant-numeric: tabular-nums;
+
+  .RmhTavern__hint {
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 0.42em;
+  }
+}
+
+.RmhTavern__shiftStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem 0.4rem;
+}
+
+.RmhTavern__shiftNumber {
+  color: $text;
+  font-family: $serif;
+  font-size: 1.5em;
+  line-height: 1.1;
+}
+
+.RmhTavern__shiftNumber--bad {
+  color: $bad;
+}
+
+.RmhTavern__shiftWorkers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.RmhTavern__shiftResults {
+  padding-top: 0.5rem;
+  margin-top: 0.15rem;
+  color: $dim;
+  border-top: 1px solid $line;
+}
+
+.RmhTavern__star {
+  margin: 0.2rem 0.25rem 0.25rem 0;
+  color: #3a2d26;
+  font-size: 1.15rem;
+}
+
+.RmhTavern__star--won {
+  color: $gold-hi;
+}

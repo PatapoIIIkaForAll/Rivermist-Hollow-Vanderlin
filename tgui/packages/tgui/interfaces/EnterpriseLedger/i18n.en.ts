@@ -12,6 +12,7 @@ const locale: Locale = {
     premises: 'Premises',
     prestige: 'Standing',
     menu: 'Menu',
+    shifts: 'Shifts',
     staff: 'Staff',
     commissions: 'Commissions',
     debug: 'Debug',
@@ -48,10 +49,8 @@ const locale: Locale = {
     roleStaff: 'Staff',
     roleOutsider: 'Outsider',
     shift: 'Shift',
-    shiftActive: 'In progress',
     shiftInactive: 'Not started',
-    startShift: 'Start shift',
-    endShift: 'End shift',
+    shiftOpen: 'To the shifts',
     sectionInProgress: 'This section of the ledger is still blank.',
     premises: 'Premises',
     premisesMissing: 'Not found: the ledger stands outside the premises.',
@@ -175,6 +174,7 @@ const locale: Locale = {
     tired: 'Make me tired',
     moodWorse: 'Worsen every mood',
     moodBetter: 'Lift every mood',
+    shiftRest: 'Skip the break between shifts',
   },
   stock: {
     title: 'Buying post',
@@ -290,6 +290,59 @@ const locale: Locale = {
     `The price on the right is what a guest pays for one serving, ${portion} units.`,
   formatTaskMenu: (departments) =>
     `${departments.join(' and ')}: guests ask for anything until then.`,
+  shifts: {
+    names: { bar: 'Barkeep', waitress: 'Waitress', cook: 'Cook' },
+    about: {
+      bar: 'Guests sit down at the bar and ask for a drink.',
+      waitress: 'Guests sit down at the tables and wait to be served.',
+      cook: 'The hungry come to the bar, and they all want food.',
+    },
+    extras: {
+      bar: ['A happy guest may ask for another.'],
+      waitress: [
+        'A dish needs a fork or a spoon on the table.',
+        'A happy guest may grow fussy and order more.',
+      ],
+      cook: [
+        'Now and then they want a dish that is not on the menu.',
+        'They eat in an instant and do not mind thrown food.',
+      ],
+    },
+    blocks: {
+      locked: 'Every way in is locked: no guest can come in.',
+      seats: 'There is no free seat.',
+    },
+    start: 'Start the shift',
+    stop: 'End the shift',
+    stopConfirm: 'End it?',
+    join: 'Join the shift',
+    quit: 'Leave the shift',
+    toMenu: 'To the menu',
+    left: 'to the end of the shift',
+    closing: 'closing, no more guests will come',
+    served: 'served',
+    missed: 'missed',
+    guests: 'in the hall',
+    earned: 'takings',
+    tips: 'tips',
+    workers: 'On the shift',
+    last: 'The last shift',
+  },
+  formatSpan: (minutes, seconds) =>
+    [minutes && `${minutes} min`, seconds && `${seconds} s`]
+      .filter(Boolean)
+      .join(' '),
+  formatShiftPace: (length, interval, crowd) =>
+    `Lasts ${length}. A guest every ${interval}, faster towards the end, up to ${crowd} at once.`,
+  formatShiftWait: (wait, urgentWait, chance) =>
+    chance >= 100
+      ? `Everyone is in a hurry: they wait ${urgentWait} at most.`
+      : `They wait up to ${wait}. ${chance}% are in a hurry: ${urgentWait}.`,
+  formatShiftRest: (clock) => `A break: ${clock} left`,
+  formatShiftMenu: (departments) =>
+    `Set the menu first: ${departments.join(' and ').toLowerCase()}.`,
+  formatShiftResults: (results) =>
+    `Served ${results.served} of ${results.served + results.missed}. Takings ${results.earned}, tips ${results.tips}.`,
   nav: {
     manage: 'The house',
     soon: 'Coming',
@@ -300,6 +353,7 @@ const locale: Locale = {
     overview: 'What needs doing and what happened today.',
     guests: 'Who is in, what they ordered and how long they will wait.',
     menu: 'What the house serves: guests order only what is on the menu.',
+    shifts: 'Pick a role, and the guests will come one after another.',
     premises: 'The floor map, room levels and what is out of place.',
     prestige: 'Your owner level and what the next one brings.',
     debug: 'Test builds only.',
@@ -388,6 +442,8 @@ const locale: Locale = {
         return entry.spilled
           ? `${guest}: a drink was spilled next to the guest`
           : `${guest}: crockery was thrown next to the guest`;
+      case 'shift_done':
+        return `${guest} shift: ${entry.count} served, ${entry.missed} missed, +${entry.paid}, ${entry.tip} in tips`;
       case 'rent':
         return `Lodgers paid for the night: +${entry.paid}`;
       case 'night':
@@ -421,6 +477,8 @@ const locale: Locale = {
     carrying: 'Taking the note to the bar',
     walking: 'Going to the table',
     atBar: 'At the bar',
+    urgent: 'Urgent',
+    cutlery: 'a fork or a spoon',
   },
   formatPortion: (portion) => `${portion} units or more`,
   formatRenown: (numeral, max) => `Renown of the house: ${numeral} of ${max}`,

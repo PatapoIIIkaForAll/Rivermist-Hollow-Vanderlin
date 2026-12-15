@@ -143,3 +143,65 @@
 		if(!istype(walker) || walker.can_walk_to(best.get_free_chair(claimed, asking)))
 			return best
 	return null
+
+/datum/enterprise/proc/get_table_group(turf/start)
+	var/list/turf/group = list(start)
+	var/position = 1
+	while(position <= length(group))
+		var/turf/current = group[position]
+		position++
+		for(var/direction in GLOB.cardinals)
+			var/turf/next = get_step(current, direction)
+			if(next && !(next in group) && (locate(/obj/structure/table) in next) && contains(next))
+				group += next
+	return group
+
+/datum/enterprise/proc/find_note_table()
+	var/turf/best
+	var/best_distance = INFINITY
+	for(var/obj/structure/fake_machine/enterprise_ledger/ledger as anything in ledgers)
+		var/turf/origin = get_turf(ledger)
+		if(!origin)
+			continue
+		var/list/turf/checked = list()
+		for(var/obj/structure/table/table in range(ENTERPRISE_ORDER_NOTE_REACH, origin))
+			var/turf/spot = get_turf(table)
+			if(!spot || spot.z != origin.z || (spot in checked) || !contains(spot))
+				continue
+			var/list/turf/group = get_table_group(spot)
+			checked += group
+			if(length(group) < ENTERPRISE_ORDER_NOTE_TABLE_MIN)
+				continue
+			for(var/turf/piece as anything in group)
+				var/distance = get_dist(origin, piece)
+				if(distance < best_distance)
+					best = piece
+					best_distance = distance
+	return best
+
+/datum/enterprise/proc/get_note_stand(turf/table_turf, atom/near)
+	var/list/turf/spots = list()
+	for(var/direction in GLOB.cardinals)
+		var/turf/spot = get_step(table_turf, direction)
+		if(!spot || isclosedturf(spot) || !contains(spot) || spot.is_blocked_turf(FALSE) || (locate(/obj/structure/table) in spot))
+			continue
+		spots[spot] = get_dist(spot, near) + ((locate(/obj/structure/chair) in spot) ? ENTERPRISE_ORDER_CHAIR_PENALTY : 0)
+	var/mob/living/simple_animal/enterprise_patron/walker = near
+	while(length(spots))
+		var/turf/best
+		for(var/turf/spot as anything in spots)
+			if(!best || spots[spot] < spots[best])
+				best = spot
+		if(!istype(walker) || walker.can_walk_to(best))
+			return best
+		spots -= best
+	return null
+
+/mob/living/simple_animal/enterprise_patron/proc/can_walk_to(atom/target)
+	var/turf/start = get_turf(src)
+	var/turf/end = get_turf(target)
+	if(!start || !end)
+		return FALSE
+	if(start == end)
+		return TRUE
+	return length(AStar(src, end, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), ENTERPRISE_PATRON_PATH_REACH, ENTERPRISE_PATRON_PATH_REACH, 0)) > 0

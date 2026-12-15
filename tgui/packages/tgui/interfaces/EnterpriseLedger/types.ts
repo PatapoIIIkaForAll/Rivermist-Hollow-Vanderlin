@@ -42,9 +42,11 @@ export type GuestOrder = {
   time_left: number | null;
   morning: BooleanLike;
   dish: string | null;
-  drink: string;
+  drink: string | null;
   portion: number;
   wish: BooleanLike;
+  urgent: BooleanLike;
+  cutlery: BooleanLike;
   wait: number | null;
 };
 
@@ -78,6 +80,7 @@ export type ChronicleKind =
   | 'guest_killed'
   | 'guest_scared'
   | 'guest_upset'
+  | 'shift_done'
   | 'rent'
   | 'night'
   | 'upgrade'
@@ -94,6 +97,8 @@ export type ChronicleEntry = {
   paid?: number;
   tip?: number;
   spilled?: BooleanLike;
+  shift?: string;
+  missed?: number;
   room?: number;
   room_name?: string;
   purpose?: string | null;
@@ -149,6 +154,46 @@ export type MenuData = {
   portion: number;
 };
 
+export type ShiftRules = {
+  id: string;
+  departments: MenuDepartment[];
+  length: number;
+  rest: number;
+  interval: number;
+  crowd: number;
+  wait: number;
+  urgent_wait: number;
+  urgent_chance: number;
+  trick_chance: number;
+};
+
+export type ShiftResults = {
+  served: number;
+  missed: number;
+  earned: number;
+  tips: number;
+  stars: number;
+};
+
+export type ShiftBlock = 'rest' | 'menu' | 'locked' | 'seats';
+
+export type ShiftData = {
+  id: string;
+  active: BooleanLike;
+  closing: BooleanLike;
+  left: number | null;
+  rest_left: number;
+  block: ShiftBlock | null;
+  workers: string[];
+  mine: BooleanLike;
+  guests: number;
+  served: number;
+  missed: number;
+  earned: number;
+  tips: number;
+  results: ShiftResults | null;
+};
+
 export type Data = {
   name: string;
   map: string | null;
@@ -158,11 +203,12 @@ export type Data = {
   upgrade_costs: number[];
   soon_pages: string[];
   menu_items: MenuItem[];
+  shift_rules: ShiftRules[];
 
   pages: string[];
   can_manage: BooleanLike;
   is_staff: BooleanLike;
-  shift_active: BooleanLike;
+  shifts: ShiftData[];
   viewed_z: number | null;
   frame: number[] | null;
   book_balance: number;
@@ -316,10 +362,8 @@ export type Locale = {
     roleStaff: string;
     roleOutsider: string;
     shift: string;
-    shiftActive: string;
     shiftInactive: string;
-    startShift: string;
-    endShift: string;
+    shiftOpen: string;
     sectionInProgress: string;
     premises: string;
     premisesMissing: string;
@@ -436,6 +480,7 @@ export type Locale = {
     tired: string;
     moodWorse: string;
     moodBetter: string;
+    shiftRest: string;
   };
   stock: {
     title: string;
@@ -518,6 +563,33 @@ export type Locale = {
   formatMenuTier: (tier: number) => string;
   formatMenuBarHint: (portion: number) => string;
   formatTaskMenu: (departments: string[]) => string;
+  shifts: {
+    names: Record<string, string>;
+    about: Record<string, string>;
+    extras: Record<string, string[]>;
+    blocks: Record<string, string>;
+    start: string;
+    stop: string;
+    stopConfirm: string;
+    join: string;
+    quit: string;
+    toMenu: string;
+    left: string;
+    closing: string;
+    served: string;
+    missed: string;
+    guests: string;
+    earned: string;
+    tips: string;
+    workers: string;
+    last: string;
+  };
+  formatSpan: (minutes: number, seconds: number) => string;
+  formatShiftPace: (length: string, interval: string, crowd: number) => string;
+  formatShiftWait: (wait: string, urgentWait: string, chance: number) => string;
+  formatShiftRest: (clock: string) => string;
+  formatShiftMenu: (departments: string[]) => string;
+  formatShiftResults: (results: ShiftResults) => string;
   nav: {
     manage: string;
     soon: string;
@@ -591,6 +663,8 @@ export type Locale = {
     carrying: string;
     walking: string;
     atBar: string;
+    urgent: string;
+    cutlery: string;
   };
   formatPortion: (portion: number) => string;
   formatRenown: (numeral: string, max: string) => string;
