@@ -1,7 +1,7 @@
 // Character creator stats: putting the saved choices and the origin's bonuses on a spawned character.
 
 /mob/living/carbon/human
-	/// TRUE once creator stats were applied. Species sheets, job stats and the spawn roll then leave the stats alone.
+	/// TRUE once creator stats were applied. Species sheets, job stats and the spawn roll then leave the chosen stats alone.
 	var/creator_stats = FALSE
 	/// What the creator added to each raw stat: stat typepath = amount. A second application undoes it first.
 	var/list/creator_stat_deltas
@@ -37,6 +37,12 @@
 		var/bonus = (stat_key == major) ? STAT_ALLOC_BONUS_MAJOR : ((stat_key == minor) ? STAT_ALLOC_BONUS_MINOR : 0)
 		// Origin stats go into the raw value: a modifier would count as a debuff against governed skills.
 		deltas[stat_type] = values[stat_key] + bonus + (LAZYACCESS(origin?.stat_bonuses, stat_type) || 0) - ATTRIBUTE_DEFAULT
+	// Fortune is not bought: it keeps what the species sheet gave. The job and the spawn roll add theirs later.
+	var/fortune = LAZYACCESS(origin?.stat_bonuses, STAT_FORTUNE) || 0
+	var/datum/species/species = character.dna?.species
+	if(species && !species.forced_attribute_sheets)
+		fortune += sheet_fortune(species.get_gender_attribute_sheet(character.gender))
+	deltas[STAT_FORTUNE] = fortune
 	character.set_creator_stats(deltas)
 	character.set_origin_bonuses(origin)
 	character.impression_text_strong = impression_text_strong

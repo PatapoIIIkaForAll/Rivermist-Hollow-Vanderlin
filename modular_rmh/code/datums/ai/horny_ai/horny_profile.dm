@@ -1,12 +1,27 @@
+/// Root profile of each family, keyed by "[family_flag]".
 GLOBAL_LIST_EMPTY(horny_family_profiles)
+/// Every profile singleton, roots and variants, keyed by type.
+GLOBAL_LIST_EMPTY(horny_profiles_by_type)
 
-/// The profile for a family flag. Unknown flags and NONE get the base profile.
+/// Builds one singleton per profile type. A direct child of the base profile is its family's root; deeper types are variants.
+/proc/build_horny_profiles()
+	for(var/profile_type in typesof(/datum/horny_family_profile))
+		var/datum/horny_family_profile/profile = new profile_type
+		GLOB.horny_profiles_by_type[profile_type] = profile
+		if(profile_type == /datum/horny_family_profile || profile.parent_type == /datum/horny_family_profile)
+			GLOB.horny_family_profiles["[profile.family_flag]"] = profile
+
+/// The root profile for a family flag. Unknown flags and NONE get the base profile.
 /proc/horny_profile_for_flag(family_flag)
 	if(!length(GLOB.horny_family_profiles))
-		for(var/profile_type in typesof(/datum/horny_family_profile))
-			var/datum/horny_family_profile/profile = new profile_type
-			GLOB.horny_family_profiles["[profile.family_flag]"] = profile
+		build_horny_profiles()
 	return GLOB.horny_family_profiles["[family_flag]"] || GLOB.horny_family_profiles["[NONE]"]
+
+/// The profile singleton of a given type, or null for a type that is no profile.
+/proc/horny_profile_for_type(profile_type)
+	if(!length(GLOB.horny_profiles_by_type))
+		build_horny_profiles()
+	return GLOB.horny_profiles_by_type[profile_type]
 
 /// How one family of horny mobs hunts: tells, pain, break-off, prep steps, acts and lines. Singleton, keeps no mob refs.
 /datum/horny_family_profile
@@ -64,6 +79,8 @@ GLOBAL_LIST_EMPTY(horny_family_profiles)
 	var/pack_cap = HORNY_PACK_CAP
 	/// Spits its ranged web as a trap when angered.
 	var/spits_web = FALSE
+	/// Holds the target in place with a stare from a few tiles out.
+	var/gazes = FALSE
 	/// How long a knotted hunter stays tied before it lets go.
 	var/tie_time = 45 SECONDS
 	/// Hunters with hands get the hand acts and the hand-held lines.
@@ -84,6 +101,10 @@ GLOBAL_LIST_EMPTY(horny_family_profiles)
 
 /// Called when lust tops out; the hunt already stopped the act and dropped the hold.
 /datum/horny_family_profile/proc/on_overwhelmed(datum/ai_controller/controller, mob/living/hunter, mob/living/target)
+	return
+
+/// Called once when the hunter picks its target, right after the tell.
+/datum/horny_family_profile/proc/on_notice(datum/ai_controller/controller, mob/living/hunter, mob/living/target)
 	return
 
 // --- Lines ---------------------------------------------------------------------------------------
@@ -170,6 +191,18 @@ GLOBAL_LIST_EMPTY(horny_family_profiles)
 		return "[hunter]'s coils tighten and crush the breath out of me!"
 	return "[hunter]'s coils tighten around [target]!"
 
+/// A gaze landing and holding the target where it stands; to_target gives the victim's own line.
+/datum/horny_family_profile/proc/get_gaze_message(mob/living/hunter, mob/living/target, to_target = FALSE)
+	return to_target ? "[hunter] stares at me, and my legs stop answering!" : "[hunter] stares at [target], and [target.p_they()] stop[target.p_s()] dead!"
+
+/// Stone closing round a floored target's legs; to_target gives the victim's own line.
+/datum/horny_family_profile/proc/get_entomb_message(mob/living/hunter, mob/living/target, to_target = FALSE)
+	return to_target ? "[hunter] presses my legs into the ground, and stone closes over them!" : "[hunter] presses [target]'s legs into the ground, and stone closes over them!"
+
+/// One step of a hunter hauling its held target toward water; to_target gives the victim's own line.
+/datum/horny_family_profile/proc/get_drag_to_water_message(mob/living/hunter, mob/living/target, to_target = FALSE)
+	return to_target ? "[hunter] hauls me toward the water!" : "[hunter] hauls [target] toward the water!"
+
 /// The tell that brings the pack, and what others hear of it.
 /datum/horny_family_profile/proc/get_pack_call_message(mob/living/hunter, mob/living/target)
 	return "[hunter] shouts for [hunter.p_their()] friends and points at [target]!"
@@ -228,6 +261,10 @@ GLOBAL_LIST_EMPTY(horny_family_profiles)
 
 /// Adds this family's act types to a weighted list, heavier entries more likely.
 /datum/horny_family_profile/proc/add_act_choices(list/weighted_actions, mob/living/hunter, mob/living/target)
+	add_standard_act_choices(weighted_actions, hunter, target)
+
+/// The shared acts by body: eggs, funny bones, then cock and cunt acts. Families with their own acts can still fall back on these.
+/datum/horny_family_profile/proc/add_standard_act_choices(list/weighted_actions, mob/living/hunter, mob/living/target)
 	var/has_penis = !!hunter.getorganslot(ORGAN_SLOT_PENIS)
 	var/has_vagina = !!hunter.getorganslot(ORGAN_SLOT_VAGINA)
 	var/target_has_penis = !!target.getorganslot(ORGAN_SLOT_PENIS)

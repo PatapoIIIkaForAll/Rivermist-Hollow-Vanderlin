@@ -401,7 +401,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	var/message = speech_args[SPEECH_MESSAGE]
 	var/language = speech_args[SPEECH_LANGUAGE]
 
-	if(message)
+	if(message && GLOB.speech_autocorrect_enabled)
 		var/list/accent_words = strings("accents/spellcheck.json", "spellcheck")
 		var/mob/living/carbon/human/H
 		if(ismob(source))
@@ -437,7 +437,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		var/list/species_accent
 		var/special_accent = FALSE
 
-		if(ismob(source))
+		if(GLOB.speech_accents_enabled && ismob(source))
 			human = source
 			var/nativelang = human.dna.species.native_language
 			species_accent = human.dna.species.accent_language
@@ -1054,6 +1054,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 			C.attributes?.subtract_sheet(female_sheet)
 
 /datum/species/proc/on_gender_update(mob/living/carbon/human/C, old_gender)
+	SEND_SIGNAL(C, COMSIG_HUMAN_GENDER_UPDATED, old_gender)
 	if(!applies_attribute_sheets(C))
 		return
 	var/datum/attribute_holder/sheet/male_sheet = get_gender_attribute_sheet(MALE)
@@ -1371,7 +1372,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 				return FALSE
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_RING)
-			if(H.wear_ring)
+			if(!H.get_free_ring_index())
 				return FALSE
 			if( !(I.slot_flags & ITEM_SLOT_RING) )
 				return FALSE
@@ -2328,6 +2329,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		return
 	var/turf/T = get_turf(H)
 	var/loc_temp = T ? T.return_temperature() : AMBIENT_COMFORT_MIN + 5 // Default to comfortable
+	loc_temp = H.get_felt_temperature(loc_temp, T) //RMH EDITED
 
 	// Only start affecting body temperature outside comfort zone
 	var/should_affect_body_temp = FALSE
@@ -2345,12 +2347,15 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 			var/thermal_protection = calculate_thermal_protection(H, loc_temp)
 			var/temp_change = calculate_temperature_change(H, loc_temp, thermal_protection, natural_adjustment)
 			H.adjust_bodytemperature(temp_change)
+			H.bodytemperature_trend = temp_change //RMH EDITED
 		else
 			// Just natural regulation in comfort zone
 			H.adjust_bodytemperature(natural_adjustment)
+			H.bodytemperature_trend = natural_adjustment //RMH EDITED
 
 	// Apply temperature damage and effects
 	handle_temperature_effects(H)
+	H.handle_temperature_exposure() //RMH EDITED
 
 /datum/species/proc/calculate_thermal_protection(mob/living/carbon/human/H, loc_temp)
 	if(loc_temp < H.bodytemperature)
@@ -2399,6 +2404,10 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		H.remove_movespeed_modifier(MOVESPEED_ID_COLD)
 		var/burn_damage = calculate_heat_damage(H, heat_excess)
 		debuff_level = calculate_heat_debuff_level(heat_excess)
+		//RMH EDITED START
+		if(!H.on_fire && !H.can_take_environment_temperature_damage())
+			burn_damage = 0
+		//RMH EDITED END
 		// Apply damage
 		if(burn_damage > 0)
 			var/final_damage = CLAMP(burn_damage * H.physiology.heat_mod, 0, CONFIG_GET(number/per_tick/max_fire_damage))
@@ -2419,7 +2428,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		var/cold_damage = calculate_cold_damage(cold_deficit)
 		debuff_level = calculate_cold_debuff_level(cold_deficit)
 		// Apply damage
-		if(cold_damage > 0)
+		if(cold_damage > 0 && H.can_take_environment_temperature_damage()) //RMH EDITED
 			INVOKE_ASYNC(H, PROC_REF(apply_damage), cold_damage * H.physiology.cold_mod, BURN, flashes = FALSE)
 		// Apply building cold debuffs
 		apply_cold_debuffs(H, debuff_level, cold_deficit)

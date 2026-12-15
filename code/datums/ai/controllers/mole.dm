@@ -1,4 +1,5 @@
 /datum/ai_controller/mole
+	horny_profile_type = /datum/horny_family_profile/beasts/mole
 	movement_delay = 0.6 SECONDS
 
 	ai_movement = /datum/ai_movement/hybrid_pathing

@@ -452,3 +452,35 @@
 	desc = "I know the extent of my wounds to a terrifying scale."
 	point_value = -2
 	granted_traits = list(TRAIT_SELF_AWARE)
+
+/datum/quirk/positive/silk_weaver
+	name = "Silk Weaver"
+	desc = "I can spin silk: webs, soft bedding, and cocoons that hold the wounded until help arrives."
+	desc_hint = "Grants Weave Web, Spin Silk Bed and Weave Cocoon, and lets me pass through webs freely. Taur-Kin and Beast-Kin races only."
+	point_value = -3
+	preview_render = FALSE
+	allowed_species = list(
+		/datum/species/taur_kin,
+		/datum/species/anthromorph,
+		/datum/species/anthromorphsmall,
+	)
+
+/datum/quirk/positive/silk_weaver/on_spawn()
+	. = ..()
+	owner?.add_silk_weaving("[type]")
+
+/datum/quirk/positive/silk_weaver/on_remove()
+	if(!QDELETED(owner))
+		owner.remove_silk_weaving("[type]")
+	return ..()
+
+/datum/quirk/positive/goodman
+	name = "Good man"
+	desc = "I try to live by honor and law. I help those in need, respect the authorities, and avoid needless cruelty. \
+	My reputation as a good and honest man precedes me, and people often expect me to act with fairness and restraint. \
+	\nYou are expected to behave as a lawful and decent person. \
+	Criminal behavior, cruelty, and senseless violence go against your character. \
+	Others may seek your help, rely on your judgment, or hold you to higher moral standards. \
+	Play responsibly and stay true to your principles."
+	point_value = 1
+	incompatible_quirks = list(/datum/quirk/negative/wanted)

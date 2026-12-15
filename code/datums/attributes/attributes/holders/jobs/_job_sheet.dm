@@ -37,11 +37,11 @@
 				continue
 			clamped_adjustment[thing] = list(og_adj[1], og_adj[2])
 
-/datum/attribute_holder/sheet/job/on_add(datum/attribute_holder/plagiarist, skills_only = FALSE)
+/datum/attribute_holder/sheet/job/on_add(datum/attribute_holder/plagiarist, creator_stats = FALSE)
 	. = ..()
 	if(attribute_variance)
 		for(var/path in plagiarist.raw_attribute_list)
-			if(skills_only && !ispath(path, SKILL))
+			if(creator_stats && is_creator_stat(path))
 				continue
 			if(LAZYLEN(attribute_variance[path]) < 2)
 				continue
@@ -53,7 +53,7 @@
 
 	if(clamped_adjustment)
 		for(var/path in plagiarist.raw_attribute_list)
-			if(skills_only && !ispath(path, SKILL))
+			if(creator_stats && is_creator_stat(path))
 				continue
 			var/list/adj = clamped_adjustment[path]
 			if(!adj || LAZYLEN(adj) < 1)

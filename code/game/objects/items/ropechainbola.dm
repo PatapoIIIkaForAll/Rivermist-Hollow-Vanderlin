@@ -1,4 +1,6 @@
 
+#define SPIDER_SILK_UNRAVEL_TIME (2 SECONDS)
+
 /obj/item/rope
 	item_weight = 300 GRAMS
 	name = "rope"
@@ -31,6 +33,29 @@
 	icon_state = "stickyweb3"
 	breakouttime = 12 SECONDS
 	slipouttime = 36 SECONDS
+	/// Strands of plain silk this coil unravels into when pulled apart in hand; 0 means it cannot be.
+	var/silk_yield = 2
+
+/obj/item/rope/spider_silk/tentacle_resin
+	silk_yield = 0
+
+/obj/item/rope/spider_silk/attack_self(mob/user, list/modifiers)
+	. = ..()
+	if(. || !silk_yield)
+		return
+	to_chat(user, span_notice("I start pulling [src] apart into strands."))
+	if(!do_after(user, SPIDER_SILK_UNRAVEL_TIME, src))
+		return TRUE
+	if(QDELETED(src) || loc != user)
+		return TRUE
+	var/strands = silk_yield
+	var/turf/drop_turf = get_turf(user)
+	qdel(src)
+	for(var/i in 1 to strands)
+		user.put_in_hands(new /obj/item/natural/silk(drop_turf))
+	playsound(drop_turf, 'sound/foley/cloth_rip.ogg', 40, TRUE)
+	to_chat(user, span_notice("I unravel the coil into [strands] strands of silk."))
+	return TRUE
 
 /obj/item/rope/mob_can_equip(mob/living/M, mob/living/equipper, slot, disable_warning, bypass_equip_delay_self)
 	. = ..()
@@ -78,7 +103,7 @@
 		return
 
 	var/surrender_mod = 1
-	if(C.surrendering || HAS_TRAIT(C, TRAIT_BAGGED))
+	if(C.surrendering || C.is_compliant() || HAS_TRAIT(C, TRAIT_BAGGED))
 		surrender_mod = 0.5
 
 	if(user.aimheight >= 5)
@@ -86,6 +111,7 @@
 			if(C.num_hands)
 				C.visible_message(span_warning("[user] is trying to tie [C]'s arms with [src.name]!"), span_danger("[user] is trying to tie my arms with [src.name]!"))
 				playsound(src, tie_sound, 75, TRUE)
+				C.show_compliance_notice(user)
 
 				if(do_after(user, cuffing_time * surrender_mod, C) && C.num_hands)
 					if(apply_cuffs(C, user, leg = FALSE))
@@ -102,8 +128,9 @@
 			if(C.num_legs)
 				C.visible_message(span_warning("[user] is trying to tie [C]'s legs with [src.name]!"), span_danger("[user] is trying to tie my legs with [src.name]!"))
 				playsound(src, tie_sound, 75, TRUE)
+				C.show_compliance_notice(user)
 
-				if(do_after(user, cuffing_time * (C.surrendering ? 0.5 : 1), C) && C.num_legs)
+				if(do_after(user, cuffing_time * ((C.surrendering || C.is_compliant()) ? 0.5 : 1), C) && C.num_legs)
 					if(apply_cuffs(C, user, leg = TRUE))
 						C.visible_message(span_warning("[user] ties [C]' legs with [src.name]."), span_danger("[user] ties my legs up with [src.name]."))
 						SSblackbox.record_feedback("tally", "legcuffs", 1, type)
@@ -613,6 +640,12 @@
 	duration = 1 MINUTES
 	tick_interval = -1
 	effectedstats = list(STAT_SPEED = -2)
+	alert_type = /atom/movable/screen/alert/status_effect/debuff/bola_slow
+
+/atom/movable/screen/alert/status_effect/debuff/bola_slow
+	name = "Entangled"
+	desc = "A bola wraps my legs and slows me down."
+	icon_state = "restrained"
 
 /obj/item/rope/net/bola/mantrap
 	name = "throwing mantrap"
@@ -977,3 +1010,5 @@
 			buckled_mob.pixel_y = buckled_mob.base_pixel_y
 			buckled_mob.pixel_x = buckled_mob.base_pixel_x
 			unbuckle_all_mobs(force=1)
+
+#undef SPIDER_SILK_UNRAVEL_TIME

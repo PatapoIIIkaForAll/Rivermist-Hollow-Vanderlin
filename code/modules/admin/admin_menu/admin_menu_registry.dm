@@ -40,6 +40,7 @@ GLOBAL_LIST_INIT(admin_menu_extra_verbs, list(
 	"[R_FUN]" = list(
 		/client/proc/give_spell,
 		/client/proc/remove_spell,
+		/client/proc/status_effect_panel,
 		/client/proc/open_scene_editor,
 		/client/proc/cmd_give_control_to_player,
 		/client/proc/force_say,
@@ -167,6 +168,9 @@ GLOBAL_PROTECT(admin_menu_verbs_checked)
 /datum/preference/toggle/admin_new_menu
 	savefile_key = "admin_new_menu"
 	savefile_identifier = PREF_PLAYER
+	toggles_menu_category = "Admin"
+	toggles_menu_name = "New-Adm. menu"
+	toggles_menu_desc = "Admin commands live in the Admin Menu window. Off: the classic admin tabs on the right panel."
 	category = "ui"
 	can_randomize = FALSE
 	should_update_preview = FALSE

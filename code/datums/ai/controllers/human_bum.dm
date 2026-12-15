@@ -57,6 +57,8 @@
 		/datum/ai_planning_subtree/throw_grenade,
 		/datum/ai_planning_subtree/flee_target,
 
+		/datum/ai_planning_subtree/simple_find_horny,
+		/datum/ai_planning_subtree/horny,
 		/datum/ai_planning_subtree/tree_climb,
 		/datum/ai_planning_subtree/archer_base,
 		/datum/ai_planning_subtree/ranged_attack_subtree,
