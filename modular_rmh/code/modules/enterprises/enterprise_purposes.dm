@@ -510,7 +510,7 @@
 		return FALSE
 	var/datum/enterprise_room/room = get_room(eater)
 	var/datum/enterprise_seating/seating = room?.get_seating(seat)
-	if(!seating || !room.template)
+	if(!seating)
 		return FALSE
 	var/mob/living/simple_animal/enterprise_patron/patron = seating.get_patron()
 	if(patron && patron != eater)
@@ -521,4 +521,4 @@
 	for(var/datum/enterprise_room/head as anything in rooms)
 		if(head.get_leader() == head)
 			head.template?.on_house_meal(head, eater, seating)
-	return room.template.on_meal(room, eater, seating)
+	return room.template ? room.template.on_meal(room, eater, seating) : FALSE

@@ -31,7 +31,7 @@
 		: "Whoever eats seated at a table here gets for [minutes] minutes: [stats]."
 
 /datum/enterprise_room_template/kitchen/on_house_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
-	if(room.level < ENTERPRISE_LEVEL_WOOD)
+	if(room.level < ENTERPRISE_LEVEL_WOOD || !eater.mind?.key)
 		return FALSE
 	var/datum/enterprise/enterprise = room.enterprise
 	enterprise.check_rooms(room.get_members())

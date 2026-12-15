@@ -37,11 +37,16 @@
 	if(attacker)
 		attacked_at = world.time
 
+/mob/living/simple_animal/enterprise_patron/attack_hand(mob/living/user, list/modifiers)
+	if(user.used_intent?.type == INTENT_HARM && !HAS_TRAIT(user, TRAIT_PACIFISM))
+		set_last_attacker(user)
+	return ..()
+
 /mob/living/simple_animal/enterprise_patron/proc/get_killer()
 	if(!attacked_at || world.time > attacked_at + ENTERPRISE_MURDER_BLAME_TIME)
 		return null
 	var/mob/living/carbon/human/killer = lastattacker_weakref?.resolve()
-	if(!istype(killer) || QDELETED(killer) || !killer.mind)
+	if(!istype(killer) || QDELETED(killer) || !killer.mind?.key)
 		return null
 	return killer
 
