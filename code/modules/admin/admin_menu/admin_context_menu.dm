@@ -32,6 +32,7 @@
 			list("Send Messenger Bird Letter", /client/proc/send_bird_letter, /mob),
 			list("Give Spell", /client/proc/give_spell, /mob),
 			list("Remove Spell", /client/proc/remove_spell, /mob),
+			list("Status Effects", /client/proc/status_effect_panel, /mob/living),
 			list("Bless", /datum/admins/proc/admin_bless, /mob/living/carbon/human),
 			list("Curse", /datum/admins/proc/admin_curse, /mob/living/carbon/human),
 			list("Anoint New Priest", /datum/admins/proc/anoint_priest, /mob/living/carbon/human),
@@ -115,6 +116,7 @@ CLASSIC_ADMIN_CONTEXT_VERB(force_say, "Force Speech", mob/living/target in view(
 CLASSIC_ADMIN_CONTEXT_VERB(send_bird_letter, "Send Messenger Bird Letter", mob/target in view(), /client/proc/send_bird_letter)
 CLASSIC_ADMIN_CONTEXT_VERB(give_spell, "Give Spell", mob/target in view(), /client/proc/give_spell)
 CLASSIC_ADMIN_CONTEXT_VERB(remove_spell, "Remove Spell", mob/target in view(), /client/proc/remove_spell)
+CLASSIC_ADMIN_CONTEXT_VERB(status_effect_panel, "Status Effects", mob/living/target in view(), /client/proc/status_effect_panel)
 CLASSIC_ADMIN_CONTEXT_VERB(admin_bless, "Bless", mob/living/carbon/human/target in view(), /datum/admins/proc/admin_bless)
 CLASSIC_ADMIN_CONTEXT_VERB(admin_curse, "Curse", mob/living/carbon/human/target in view(), /datum/admins/proc/admin_curse)
 CLASSIC_ADMIN_CONTEXT_VERB(anoint_priest, "Anoint New Priest", mob/living/carbon/human/target in view(), /datum/admins/proc/anoint_priest)
@@ -162,6 +164,9 @@ CLASSIC_ADMIN_CONTEXT_VERB(callproc_datum, "Atom ProcCall", atom/target as mob|o
 /datum/preference/toggle/admin_classic_context_menu
 	savefile_key = "admin_classic_context_menu"
 	savefile_identifier = PREF_PLAYER
+	toggles_menu_category = "Admin"
+	toggles_menu_name = "Classic right-click menu"
+	toggles_menu_desc = "List admin right-click actions one by one instead of under Admin..., GM... and Debug..."
 	category = "ui"
 	can_randomize = FALSE
 	should_update_preview = FALSE

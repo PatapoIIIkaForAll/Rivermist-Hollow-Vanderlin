@@ -53,3 +53,6 @@
 #define COMSIG_SECURE_SPOT_ACTIVATED "secure_spot_activated"
 /// Sent to an item when it leaves a secure relic spot: (secure_id)
 #define COMSIG_SECURE_SPOT_DEACTIVATED "secure_spot_deactivated"
+
+/// Sent to a standalone dungeon entrance when its dungeon's last guardian falls: (datum/pocket_dimension/dungeon/instance, mob/living/last_guardian, list/mob/living/clearers)
+#define COMSIG_DUNGEON_ENTRANCE_CLEARED "dungeon_entrance_cleared"

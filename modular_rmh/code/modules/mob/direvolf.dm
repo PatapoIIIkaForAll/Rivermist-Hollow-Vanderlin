@@ -59,6 +59,7 @@
 	pixel_x = -8
 
 /datum/ai_controller/direvolf
+	horny_pref_family_flag = HORNY_MOB_TYPE_BEASTS
 	movement_delay = 0.3 SECONDS
 	ai_movement = /datum/ai_movement/hybrid_pathing
 	idle_behavior = /datum/idle_behavior/idle_random_walk

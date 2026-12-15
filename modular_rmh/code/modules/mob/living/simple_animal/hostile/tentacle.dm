@@ -137,7 +137,12 @@
 /datum/defeat_captivity_profile/shared/tentacle
 	stable_key = "tentacle_lair"
 	display_name = "tentacle lair"
+	surrender_line = "Slick tentacles slide around the still body and draw it close."
 	capacity = 12
+
+/datum/defeat_captivity_profile/shared/tentacle/get_anchor_types()
+	var/static/list/anchor_types = list(/obj/structure/bondage/flesh_wall, /obj/structure/bondage/chains/lair)
+	return anchor_types
 
 /// Mapper destination for independent and unbound tentacles. At least one must exist on the same
 /// z-level as the captor; the nearest valid marker is selected.

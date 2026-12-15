@@ -1,5 +1,6 @@
-// Stat editor of the Character Creator: a point budget spent on the eight stats,
+// Stat editor of the Character Creator: a point budget spent on seven stats,
 // two bonuses, and the examine lines for the impression Charisma gives.
+// Fortune is hidden here: the character learns it only in the world.
 
 import { Fragment, useState } from 'react';
 import { DmIcon } from 'tgui-core/components';
@@ -44,6 +45,8 @@ export type StatRules = {
   max: number;
   /** Steps above this value cost two points. */
   steep: number;
+  /** Steps above this value cost three points. */
+  steeper: number;
   bonus_major: number;
   bonus_minor: number;
   poor_max: number;
@@ -303,6 +306,7 @@ export const StatEditor = (props: {
           free: rules.free,
           max: rules.max,
           steep: rules.steep,
+          steeper: rules.steeper,
           major: rules.bonus_major,
           minor: rules.bonus_minor,
         })}

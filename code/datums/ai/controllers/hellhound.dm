@@ -1,4 +1,5 @@
 /datum/ai_controller/hellhound
+	horny_profile_type = /datum/horny_family_profile/beasts/hellhound
 	movement_delay = 0.4 SECONDS
 
 	ai_movement = /datum/ai_movement/hybrid_pathing

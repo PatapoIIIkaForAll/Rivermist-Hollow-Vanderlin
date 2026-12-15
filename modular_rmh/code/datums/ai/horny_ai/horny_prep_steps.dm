@@ -160,6 +160,86 @@
 	target.felt_visible_message(span_danger("[hunter] binds [target]'s thighs apart with silk."), span_userdanger("[hunter] binds my thighs apart with silk."), span_hear("I hear silk pulling tight."))
 	return TRUE
 
+// --- Stone and water -----------------------------------------------------------------------------
+
+/// Holds REF() of the last target this hunter entombed, so it entombs each target once.
+#define BB_HORNY_ENTOMBED "BB_horny_entombed"
+/// How long the stone holds a target's legs.
+#define HORNY_ENTOMB_TIME (8 SECONDS)
+
+/// An earthen hunter presses a floored target's legs into the ground and lets stone close over them; once per target.
+/datum/horny_prep_step/entomb
+
+/datum/horny_prep_step/entomb/can_run(datum/ai_controller/controller, mob/living/hunter, mob/living/carbon/human/target, datum/horny_family_profile/profile, has_valid_act)
+	if(target.body_position != LYING_DOWN || !hunter.Adjacent(target) || target.get_num_legs(FALSE) < 1)
+		return FALSE
+	if(!isturf(target.loc) || istype(target.loc, /turf/open/water))
+		return FALSE
+	return controller.blackboard[BB_HORNY_ENTOMBED] != REF(target)
+
+/datum/horny_prep_step/entomb/perform_step(datum/ai_controller/controller, mob/living/hunter, mob/living/carbon/human/target, datum/horny_family_profile/profile, has_valid_act)
+	controller.set_blackboard_key(BB_HORNY_ENTOMBED, REF(target))
+	horny_jolt(hunter, target)
+	target.Immobilize(HORNY_ENTOMB_TIME)
+	target.felt_visible_message(span_danger(profile.get_entomb_message(hunter, target)), span_userdanger(profile.get_entomb_message(hunter, target, TRUE)), span_hear("I hear stone grinding shut."))
+	return TRUE
+
+#undef HORNY_ENTOMB_TIME
+
+/// Holds REF() of the last target this hunter dragged to water, so it drags each target once.
+#define BB_HORNY_WATER_DRAGGED "BB_horny_water_dragged"
+/// Steps taken on the current drag.
+#define BB_HORNY_WATER_DRAG_STEPS "BB_horny_water_drag_steps"
+/// How far a hunter looks for water to drag its prey into.
+#define HORNY_WATER_DRAG_RANGE 5
+/// Steps after which the drag ends wherever it got to.
+#define HORNY_WATER_DRAG_MAX_STEPS 8
+
+/// Closest water turf to the target within the drag range, or null.
+/proc/horny_nearest_water(mob/living/target)
+	var/turf/start = get_turf(target)
+	if(!start)
+		return null
+	var/turf/open/water/best
+	var/best_distance
+	for(var/turf/open/water/water in range(HORNY_WATER_DRAG_RANGE, start))
+		var/distance = get_dist(start, water)
+		if(!best || distance < best_distance)
+			best = water
+			best_distance = distance
+	return best
+
+/// A deep one hauls its held prey a step at a time toward water before it takes it; once per target.
+/datum/horny_prep_step/drag_to_water
+
+/datum/horny_prep_step/drag_to_water/can_run(datum/ai_controller/controller, mob/living/hunter, mob/living/carbon/human/target, datum/horny_family_profile/profile, has_valid_act)
+	if(controller.blackboard[BB_HORNY_WATER_DRAGGED] == REF(target))
+		return FALSE
+	if(target.pulledby != hunter || !hunter.Adjacent(target) || target.buckled)
+		return FALSE
+	if(istype(target.loc, /turf/open/water))
+		return FALSE
+	return !isnull(horny_nearest_water(target))
+
+/datum/horny_prep_step/drag_to_water/perform_step(datum/ai_controller/controller, mob/living/hunter, mob/living/carbon/human/target, datum/horny_family_profile/profile, has_valid_act)
+	var/steps = (controller.blackboard[BB_HORNY_WATER_DRAG_STEPS] || 0) + 1
+	var/turf/water = horny_nearest_water(target)
+	// The hunter walks and the hold drags the prey along; a blocked step ends the drag where it is.
+	if(!water || steps > HORNY_WATER_DRAG_MAX_STEPS || !step_towards(hunter, water))
+		controller.set_blackboard_key(BB_HORNY_WATER_DRAGGED, REF(target))
+		controller.clear_blackboard_key(BB_HORNY_WATER_DRAG_STEPS)
+		return FALSE
+	controller.set_blackboard_key(BB_HORNY_WATER_DRAG_STEPS, steps)
+	if(steps == 1 || prob(40))
+		target.felt_visible_message(span_danger(profile.get_drag_to_water_message(hunter, target)), span_userdanger(profile.get_drag_to_water_message(hunter, target, TRUE)), span_hear("I hear something heavy dragged across the ground."))
+	if(istype(target.loc, /turf/open/water))
+		controller.set_blackboard_key(BB_HORNY_WATER_DRAGGED, REF(target))
+		controller.clear_blackboard_key(BB_HORNY_WATER_DRAG_STEPS)
+	return TRUE
+
+#undef HORNY_WATER_DRAG_RANGE
+#undef HORNY_WATER_DRAG_MAX_STEPS
+
 // --- Shared helpers ------------------------------------------------------------------------------
 
 /proc/get_horny_disarm_intent()
@@ -305,8 +385,11 @@
 	if(!target.dropItemToGround(stripped_item, force = FALSE, silent = FALSE))
 		return TRUE
 
-	if(damage_chance && prob(damage_chance) && !istype(stripped_item, /obj/item/storage) && !istype(stripped_item, /obj/item/clothing/ring))
+	if(!QDELETED(stripped_item) && damage_chance && prob(damage_chance) && !istype(stripped_item, /obj/item/storage) && !istype(stripped_item, /obj/item/clothing/ring))
 		stripped_item.take_damage(damage_amount = stripped_item.max_integrity * damage_ratio, sound_effect = FALSE)
+	// Dropping or damage can delete the piece; it still counts as stripped
+	if(QDELETED(stripped_item))
+		return stripped_item
 
 	if(target == hunter)
 		hunter.visible_message(span_danger("[hunter] tears off [hunter.p_their()] [stripped_item.name]!"))

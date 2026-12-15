@@ -133,6 +133,7 @@ GLOBAL_PROTECT(admin_verbs_admin)
 	/client/proc/set_ui_theme,
 	/client/proc/toggleadminhelpsound,
 	/client/proc/respawn_character,
+	/client/proc/ccg_admin_management, //RMH EDITED - gwynt collections
 	/client/proc/discord_id_manipulation,
 	/client/proc/ShowAllFamilies,
 	/client/proc/send_bird_letter,
@@ -155,6 +156,8 @@ GLOBAL_LIST_INIT(admin_verbs_fun, list(
 	/client/proc/forceEvent,
 	/client/proc/forceGamemode,
 	/client/proc/run_particle_weather,
+	/client/proc/spawn_weather_tornado_verb, //RMH EDITED
+	/client/proc/cmd_admin_set_holiday_decor, //RMH EDITED
 	/client/proc/show_tip,
 	/client/proc/smite,
 	/client/proc/cmd_assume_direct_control,
@@ -241,6 +244,7 @@ GLOBAL_PROTECT(admin_verbs_debug)
 	/client/proc/debugdailysalarypayroll,
 	/client/proc/DebugSocialRecognition,
 	/client/proc/timeskip_to,
+	/client/proc/cmd_admin_set_ic_date, //RMH EDITED
 	/client/proc/debug_technician_workshop_equipment,
 	/client/proc/anti_magic_add_global_whitelist,
 	/client/proc/anti_magic_remove_global_whitelist,
@@ -870,12 +874,13 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		dat += "<tr><td colspan='4' style='padding: 20px; text-align: center;'>No books found</td></tr>"
 
 	dat += "</table>"
+	dat += rmh_admin_private_table() //RMH EDITED - private entries (modular_rmh/modular/books/archive.dm)
 	var/datum/browser/popup = new(usr, "book_management", "Book Management", 800, 700)
 	popup.set_content(dat)
 	popup.open()
 
-/client/proc/show_book_content(title)
-	var/list/book = SSlibrarian.file2playerbook(title)
+/client/proc/show_book_content(title, list/book) //RMH EDITED - or an entry already loaded
+	book = book || SSlibrarian.file2playerbook(title) //RMH EDITED
 	if(!book || !book["book_title"])
 		to_chat(src, "<span class='warning'>Book not found!</span>")
 		return

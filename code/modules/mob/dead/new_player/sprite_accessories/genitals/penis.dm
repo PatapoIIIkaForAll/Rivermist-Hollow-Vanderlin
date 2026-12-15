@@ -45,9 +45,9 @@
 				else
 					return "slit_2"
 	if(penis.erect_state == ERECT_STATE_HARD)
-		return "[icon_state]_[penis.organ_size]_erect"
+		return "[icon_state]_[penis.get_shown_organ_size()]_erect"
 	else
-		return "[icon_state]_[penis.organ_size]"
+		return "[icon_state]_[penis.get_shown_organ_size()]"
 
 /datum/sprite_accessory/genitals/penis/proc/get_taur_icon_state(obj/item/organ/organ, mob/living/carbon/owner)
 	if(!is_taur_owner(owner) || !istype(organ, /obj/item/organ/genitals/penis))
@@ -66,7 +66,7 @@
 		return null
 
 	var/arousal_state = (penis.erect_state == ERECT_STATE_HARD) ? 1 : 0
-	return "m_penis_[taur_shape]_[penis.organ_size]_[arousal_state]_BEHIND"
+	return "m_penis_[taur_shape]_[penis.get_shown_organ_size()]_[arousal_state]_BEHIND"
 
 /datum/sprite_accessory/genitals/penis/proc/get_taur_shape_name()
 	switch(icon_state)

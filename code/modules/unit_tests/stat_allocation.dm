@@ -1,16 +1,18 @@
 /datum/attribute_holder/sheet/job/stat_allocation_test
 	raw_attribute_list = list(
 		STAT_STRENGTH = 3,
+		STAT_FORTUNE = 2,
 		/datum/attribute/skill/combat/swords = 20,
 	)
 
-/// One point a step up to 13, two points each for 14 and 15, nothing back below the free value.
+/// One point a step up to 12, two points for 13, three points each for 14 and 15, nothing back below the free value.
 /datum/unit_test/stat_allocation_cost/Run()
 	TEST_ASSERT_EQUAL(stat_alloc_cost(STAT_ALLOC_FLOOR), 0, "A stat under the free value gives no points back")
 	TEST_ASSERT_EQUAL(stat_alloc_cost(STAT_ALLOC_FREE), 0, "The free value costs nothing")
-	TEST_ASSERT_EQUAL(stat_alloc_cost(13), 5, "Steps up to 13 cost one point each")
-	TEST_ASSERT_EQUAL(stat_alloc_cost(14), 7, "The step to 14 costs two points")
-	TEST_ASSERT_EQUAL(stat_alloc_cost(15), 9, "The step to 15 costs two points")
+	TEST_ASSERT_EQUAL(stat_alloc_cost(12), 4, "Steps up to 12 cost one point each")
+	TEST_ASSERT_EQUAL(stat_alloc_cost(13), 6, "The step to 13 costs two points")
+	TEST_ASSERT_EQUAL(stat_alloc_cost(14), 9, "The step to 14 costs three points")
+	TEST_ASSERT_EQUAL(stat_alloc_cost(15), 12, "The step to 15 costs three points")
 	TEST_ASSERT_EQUAL(stat_alloc_cost(40), stat_alloc_cost(STAT_ALLOC_BUY_MAX), "Cost stops at the highest value points can buy")
 
 /// Saved choices outside the rules come back inside them.
@@ -23,6 +25,7 @@
 		STATKEY_INT = 15,
 		STATKEY_PER = 15,
 		STATKEY_CHA = -4,
+		STATKEY_LCK = 15,
 		"bogus" = 12,
 	)
 	prefs.stat_bonus_major = STATKEY_STR
@@ -34,6 +37,7 @@
 	TEST_ASSERT(prefs.stat_alloc_spent() <= prefs.stat_alloc_budget(), "Points over the budget must be taken back")
 	TEST_ASSERT_EQUAL(prefs.stat_allocation[STATKEY_CHA], STAT_ALLOC_FLOOR, "A value under the floor rises to the floor")
 	TEST_ASSERT_EQUAL(prefs.stat_allocation[STATKEY_END], STAT_ALLOC_DEFAULT, "A missing stat takes the default value")
+	TEST_ASSERT(!(STATKEY_LCK in prefs.stat_allocation), "Fortune from an old save is dropped")
 	TEST_ASSERT_EQUAL(prefs.stat_bonus_major, STATKEY_STR, "The larger bonus stays where it was")
 	TEST_ASSERT_NULL(prefs.stat_bonus_minor, "Both bonuses cannot sit on one stat")
 	TEST_ASSERT_EQUAL(prefs.impression_text_poor, "two lines", "A custom line is one trimmed line of text")
@@ -140,7 +144,7 @@
 	other.stat_alloc_read(list())
 	TEST_ASSERT(other.stat_alloc_auto, "A save without the option turns it on")
 
-/// Creator stats replace what the species gave, do not stack when applied twice, and keep job stats out.
+/// Creator stats replace what the species gave, do not stack when applied twice, and keep job stats out except Fortune.
 /datum/unit_test/stat_allocation_apply/Run()
 	var/mob/living/carbon/human/body = allocate(/mob/living/carbon/human)
 	body.set_creator_stats(list(STAT_STRENGTH = 5, STAT_CHARISMA = -2))
@@ -154,12 +158,36 @@
 	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_CHARISMA), ATTRIBUTE_DEFAULT, "A second application undoes what the first set")
 
 	var/swords_before = nulltozero(GET_MOB_ATTRIBUTE_VALUE_RAW(body, /datum/attribute/skill/combat/swords))
+	var/fortune_before = GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_FORTUNE)
 	body.attributes.add_sheet(/datum/attribute_holder/sheet/job/stat_allocation_test, body.uses_creator_stats())
-	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_STRENGTH), ATTRIBUTE_DEFAULT + 1, "A job sheet must not change a creator-made character's stats")
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_STRENGTH), ATTRIBUTE_DEFAULT + 1, "A job sheet must not change a creator-made character's chosen stats")
 	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, /datum/attribute/skill/combat/swords), swords_before + 20, "A job sheet still gives its skills")
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_FORTUNE), fortune_before + 2, "A job sheet still gives its Fortune")
 
-	body.set_stat_modifier(STATMOD_JOB, list(STAT_STRENGTH = 4))
-	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE(body, STAT_STRENGTH), ATTRIBUTE_DEFAULT + 1, "A job stat modifier must not apply to a creator-made character")
+	var/fortune_now = GET_MOB_ATTRIBUTE_VALUE(body, STAT_FORTUNE)
+	body.set_stat_modifier(STATMOD_JOB, list(STAT_STRENGTH = 4, STAT_FORTUNE = 1))
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE(body, STAT_STRENGTH), ATTRIBUTE_DEFAULT + 1, "A job stat modifier must not change a creator-made character's chosen stats")
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE(body, STAT_FORTUNE), fortune_now + 1, "A job stat modifier still changes Fortune")
+
+/// Fortune is not bought: a creator-made character keeps the species' Fortune and the spawn roll moves it by at most one.
+/datum/unit_test/stat_allocation_fortune/Run()
+	TEST_ASSERT(!is_creator_stat(STAT_FORTUNE), "Fortune must not be a stat the creator sets")
+	TEST_ASSERT(is_creator_stat(STAT_STRENGTH), "Strength is a stat the creator sets")
+
+	var/datum/preferences/prefs = allocate(/datum/preferences)
+	prefs.reset_stat_allocation()
+	var/mob/living/carbon/human/body = allocate(/mob/living/carbon/human)
+	var/expected = ATTRIBUTE_DEFAULT + sheet_fortune(body.dna.species.get_gender_attribute_sheet(body.gender))
+	prefs.apply_stat_allocation_to_human(body)
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_FORTUNE), expected, "The species' Fortune should stay on a creator-made character")
+	prefs.apply_stat_allocation_to_human(body)
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_FORTUNE), expected, "A second application must not stack the species' Fortune")
+
+	var/strength_before = GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_STRENGTH)
+	body.has_rolled_for_stats = FALSE
+	body.roll_mob_stats()
+	TEST_ASSERT_EQUAL(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_STRENGTH), strength_before, "The spawn roll must leave the chosen stats alone")
+	TEST_ASSERT(abs(GET_MOB_ATTRIBUTE_VALUE_RAW(body, STAT_FORTUNE) - expected) <= 1, "The spawn roll moves Fortune by at most one")
 
 /// Looks and impression are read together on examine.
 /datum/unit_test/impression_appeal/Run()

@@ -16,6 +16,7 @@
 	clothing_flags = BLOCKS_SPEECH
 	flags_cover = MASKCOVERSMOUTH
 	body_parts_covered = FACE|MOUTH
+	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_MOUTH
 	resistance_flags = FLAMMABLE
 	strip_delay = 3 SECONDS
 	equip_delay_other = 3 SECONDS
@@ -32,7 +33,6 @@
 /obj/item/clothing/face/bdsm_gag/basic
 	name = "gag"
 	icon_state = "black_muzzle"
-	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_MOUTH
 
 /obj/item/clothing/face/bdsm_gag/Initialize(mapload, ...)
 	. = ..()
@@ -119,7 +119,6 @@
 
 /obj/item/clothing/face/bdsm_gag/muzzle
 	abstract_type = /obj/item/clothing/face/bdsm_gag/muzzle
-	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_MOUTH
 
 /obj/item/clothing/face/bdsm_gag/muzzle/black
 	name = "black leather muzzle"
@@ -132,7 +131,6 @@
 /obj/item/clothing/face/bdsm_gag/ball
 	abstract_type = /obj/item/clothing/face/bdsm_gag/ball
 	dyeable = TRUE
-	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_MOUTH
 
 /obj/item/clothing/face/bdsm_gag/ball/black
 	name = "black ball gag"

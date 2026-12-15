@@ -85,6 +85,7 @@
 	AddElement(/datum/element/update_icon_updates_onmob, slot_flags)
 	if(wetable)
 		wet = new(src)
+	apply_warmth_category() //RMH EDITED
 	. = ..()
 	if(ispath(pocket_storage_component_path))
 		LoadComponent(pocket_storage_component_path)

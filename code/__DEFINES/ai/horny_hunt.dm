@@ -111,6 +111,10 @@
 #define HORNY_TRAP_COOLDOWN (20 SECONDS)
 #define HORNY_TRAP_MIN_RANGE 3
 #define HORNY_TRAP_MAX_RANGE 7
+#define HORNY_GAZE_MIN_RANGE 2
+#define HORNY_GAZE_MAX_RANGE 5
+#define HORNY_GAZE_COOLDOWN (20 SECONDS)
+#define HORNY_GAZE_HOLD (3 SECONDS)
 
 // Bark contexts for hunters that talk.
 #define HORNY_BARK_NOTICE "notice"
