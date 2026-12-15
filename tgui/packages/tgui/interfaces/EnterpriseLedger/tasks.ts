@@ -1,8 +1,10 @@
+import { getUnsetDepartments } from './menu';
 import type { Tone } from './parts';
 import { getPurposeLabel } from './purposes';
-import type { Data, GuestInfo, Locale, RoomInfo } from './types';
+import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
 
-export const URGENT_ORDER = 3 * 60 * 10;
+const URGENT_ORDER = 3 * 60 * 10;
+const URGENT_SHARE = 1 / 3;
 const MAX_LEVEL = 4;
 const UPGRADE_TIPS = 2;
 
@@ -72,6 +74,11 @@ export const isWaiting = (guest: GuestInfo) =>
   !!guest.order &&
   (guest.order.state === 'wait' || guest.order.state === 'note');
 
+export const isUrgent = (order: GuestOrder) =>
+  order.time_left !== null &&
+  order.time_left <
+    Math.min(URGENT_ORDER, (order.wait ?? Infinity) * URGENT_SHARE);
+
 export const getTasks = (locale: Locale, data: Data) => {
   const tasks: TaskItem[] = [];
   const guests = data.guests;
@@ -84,14 +91,14 @@ export const getTasks = (locale: Locale, data: Data) => {
       continue;
     }
     if (order?.state === 'wait') {
-      const left = order.time_left;
       tasks.push({
         id: `wait-${guest.id}`,
-        tone: left !== null && left < URGENT_ORDER ? 'bad' : 'warn',
-        icon: 'utensils',
-        title: locale.formatTaskWait(kind, order.dish),
-        detail: guest.place || undefined,
-        left,
+        tone: isUrgent(order) ? 'bad' : 'warn',
+        icon: order.dish ? 'utensils' : 'beer-mug-empty',
+        title: locale.formatTaskWait(kind, order.dish || order.drink),
+        detail:
+          guest.goal === 'bar' ? locale.board.atBar : guest.place || undefined,
+        left: order.time_left,
         page: 'guests',
       });
     } else if (order?.state === 'note') {
@@ -143,6 +150,20 @@ export const getTasks = (locale: Locale, data: Data) => {
       detail: guests.morning_due
         ? locale.tasks.lockedMorning
         : locale.tasks.lockedLater,
+    });
+  }
+
+  const unset = getUnsetDepartments(data.menu_items || [], data.menu);
+  if (unset.length) {
+    tasks.push({
+      id: 'menu',
+      tone: 'info',
+      icon: 'utensils',
+      title: locale.menu.taskTitle,
+      detail: locale.formatTaskMenu(
+        unset.map((department) => locale.menu.departments[department]),
+      ),
+      page: 'menu',
     });
   }
 

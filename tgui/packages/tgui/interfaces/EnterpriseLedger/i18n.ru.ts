@@ -233,8 +233,48 @@ const locale: Locale = {
     meal: 'Ест',
     morning: 'утренний заказ',
     debugMorning: 'Утро: постояльцы заказывают',
+    barWait: 'Ждёт у стойки',
+    barMeal: 'Пьёт у стойки',
   },
   formatOrderLeft: (minutes) => `ещё ${minutes} мин`,
+  menu: {
+    cardTitle: 'Меню',
+    departments: { kitchen: 'Кухня', bar: 'Стойка' },
+    tiers: {
+      kitchen: [
+        'Скудная еда',
+        'Бедная еда',
+        'Обычная еда',
+        'Хорошая еда',
+        'Роскошная еда',
+      ],
+      bar: [
+        'Простые напитки',
+        'Приятные напитки',
+        'Хорошие напитки',
+        'Отменные напитки',
+        'Редкие напитки',
+      ],
+    },
+    search: 'Найти по названию',
+    nothing: 'Ничего похожего нет.',
+    remove: 'Убрать из меню',
+    clear: 'Убрать всё',
+    clearConfirm: 'Убрать всё?',
+    followed: 'Гости заказывают только отсюда.',
+    asleep: 'Для вашего уровня владельца такое пока не просят.',
+    kitchenHint: 'Цена справа — сколько гость заплатит за блюдо.',
+    taskTitle: 'Меню не составлено',
+  },
+  formatMenuMissing: (missing) =>
+    `Гости просят что угодно. Добавьте ещё ${missing}, и они будут заказывать отсюда.`,
+  formatMenuLocked: (count, numeral) =>
+    `${count} в списке, с уровня владельца ${numeral}`,
+  formatMenuTier: (tier) => `тир ${tier}`,
+  formatMenuBarHint: (portion) =>
+    `Цена справа — сколько гость заплатит за порцию, ${portion} ед.`,
+  formatTaskMenu: (departments) =>
+    `${departments.join(' и ')}: пока гости просят что угодно.`,
   nav: {
     manage: 'Управление',
     soon: 'Скоро',
@@ -244,6 +284,7 @@ const locale: Locale = {
   subtitles: {
     overview: 'Что требует внимания и что случилось за день.',
     guests: 'Кто в зале, что заказано и сколько ещё ждут.',
+    menu: 'Что подают: гости заказывают только то, что в меню.',
     premises: 'Карта этажей, уровни комнат и что не на месте.',
     prestige: 'Уровень владельца и что даёт следующий.',
     debug: 'Только в тестовой сборке.',
@@ -347,7 +388,7 @@ const locale: Locale = {
     none: 'В зале пусто.',
   },
   board: {
-    ordersTitle: 'Заказы на столах',
+    ordersTitle: 'Заказы гостей',
     ordersNone: 'Заказов нет',
     guestsTitle: 'Гости в заведении',
     lodgingTitle: 'Постояльцы NPC',
@@ -358,6 +399,7 @@ const locale: Locale = {
     eating: 'Ест',
     carrying: 'Несёт записку к стойке',
     walking: 'Идёт за свой стол',
+    atBar: 'У стойки',
   },
   formatPortion: (portion) => `от ${portion} ед.`,
   formatLodging: (cap, rooms) =>
@@ -373,7 +415,8 @@ const locale: Locale = {
     eviction: 'Жилец вне игры выселяется через',
     evictionNever: 'никогда',
     orderTier: 'Заказы NPC',
-    orderWait: 'Гость ждёт заказ',
+    orderWait: 'Гость ждёт заказ за столом',
+    barWait: 'Гость ждёт напиток у стойки',
     morning: 'Постоялец заказывает утром',
     leave: 'Уходит, если утром не обслужили',
     water: 'Вода на складе при входе',

@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Box, TimeDisplay } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 
 export type BoardOrder = {
   id: string;
   guest: string;
   place: string | null;
-  dish: string;
+  bar: BooleanLike;
+  dish: string | null;
   drink: string;
   portion: number;
   wish: boolean;
@@ -18,7 +20,7 @@ export type BoardOrder = {
 export type BoardOrderEntry = {
   id: number;
   guest: string;
-  dish: string;
+  dish: string | null;
   drink: string;
   drunk: boolean;
   served: boolean;
@@ -41,6 +43,8 @@ const STRINGS = {
     going: 'Going to the table',
     waiting: 'Waiting',
     eating: 'Eating',
+    drinking: 'Drinking',
+    atBar: 'at the bar',
     morning: 'morning order',
     noDrink: 'not served',
     failed: 'Nobody brought it',
@@ -61,6 +65,8 @@ const STRINGS = {
     going: 'Идёт за свой стол',
     waiting: 'Ждёт заказ',
     eating: 'Ест',
+    drinking: 'Пьёт',
+    atBar: 'у стойки',
     morning: 'утренний заказ',
     noDrink: 'не подали',
     failed: 'Никто не принёс',
@@ -86,7 +92,7 @@ const Row = (props: {
 
 const getState = (t: Locale, order: BoardOrder) => {
   if (order.state === 'meal') {
-    return t.eating;
+    return order.dish ? t.eating : t.drinking;
   }
   if (order.time_left === null) {
     return t.going;
@@ -111,9 +117,10 @@ const OrderCard = (props: { t: Locale; order: BoardOrder }) => {
       <div className="QuestBoard__HistoryTitle">
         {order.guest}
         {order.morning ? `, ${t.morning}` : ''}
+        {order.bar ? `, ${t.atBar}` : ''}
       </div>
       {!!order.place && <Row label={t.place}>{order.place}</Row>}
-      <Row label={t.dish}>{order.dish}</Row>
+      {!!order.dish && <Row label={t.dish}>{order.dish}</Row>}
       <Row label={t.drink}>
         {`${order.drink}, ${order.portion} ${t.units}`}
         {order.wish ? ` (${t.wish})` : ''}
@@ -130,7 +137,7 @@ const EntryCard = (props: { t: Locale; entry: BoardOrderEntry }) => {
       <div className="QuestBoard__HistoryTitle">
         {entry.guest}, {entry.time}
       </div>
-      <Row label={t.dish}>{entry.dish}</Row>
+      {!!entry.dish && <Row label={t.dish}>{entry.dish}</Row>}
       <Row label={t.drink}>
         {entry.drink}
         {entry.served && !entry.drunk ? `, ${t.noDrink}` : ''}

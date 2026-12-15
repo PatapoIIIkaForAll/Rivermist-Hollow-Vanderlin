@@ -315,7 +315,8 @@
 	goal_stage = ENTERPRISE_PATRON_STAGE_STAY
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
-			remark(ENTERPRISE_PATRON_LINE_ORDER)
+			if(!enterprise?.make_bar_order(src))
+				remark(ENTERPRISE_PATRON_LINE_ORDER)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
 			stay_until = world.time + (slip_stay || table_time)

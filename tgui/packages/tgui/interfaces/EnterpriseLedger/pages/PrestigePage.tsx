@@ -68,6 +68,12 @@ const getPerkRows = (locale: Locale): PerkRow[] => [
       locale.formatMinutes(Math.round(perk.order_wait / DECISECONDS_IN_MINUTE)),
   },
   {
+    id: 'bar',
+    label: locale.perks.barWait,
+    value: (perk) =>
+      locale.formatMinutes(Math.round(perk.bar_wait / DECISECONDS_IN_MINUTE)),
+  },
+  {
     id: 'morning',
     label: locale.perks.morning,
     value: (perk) => locale.formatPercent(perk.morning_chance),

@@ -1,4 +1,5 @@
 #include "enterprise.dm"
+#include "enterprise_bar.dm"
 #include "enterprise_board.dm"
 #include "enterprise_chronicle.dm"
 #include "enterprise_decor.dm"
@@ -11,6 +12,7 @@
 #include "enterprise_ladders.dm"
 #include "enterprise_lodgers.dm"
 #include "enterprise_map.dm"
+#include "enterprise_menu.dm"
 #include "enterprise_orders.dm"
 #include "enterprise_patron_ai.dm"
 #include "enterprise_patron_reactions.dm"

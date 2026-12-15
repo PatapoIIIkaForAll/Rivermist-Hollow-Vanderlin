@@ -234,8 +234,48 @@ const locale: Locale = {
     meal: 'Eating',
     morning: 'a morning order',
     debugMorning: 'Morning: lodgers order',
+    barWait: 'Waiting at the bar',
+    barMeal: 'Drinking at the bar',
   },
   formatOrderLeft: (minutes) => `${minutes} min left`,
+  menu: {
+    cardTitle: 'Bill of fare',
+    departments: { kitchen: 'Kitchen', bar: 'Bar' },
+    tiers: {
+      kitchen: [
+        'Meagre food',
+        'Poor food',
+        'Plain food',
+        'Fine food',
+        'Lavish food',
+      ],
+      bar: [
+        'Plain drinks',
+        'Pleasant drinks',
+        'Good drinks',
+        'Excellent drinks',
+        'Rare drinks',
+      ],
+    },
+    search: 'Find by name',
+    nothing: 'Nothing like that here.',
+    remove: 'Take off the menu',
+    clear: 'Take everything off',
+    clearConfirm: 'Take it all off?',
+    followed: 'Guests order only from here.',
+    asleep: 'Guests do not ask for this at your owner level yet.',
+    kitchenHint: 'The price on the right is what a guest pays for the dish.',
+    taskTitle: 'The menu is not set',
+  },
+  formatMenuMissing: (missing) =>
+    `Guests ask for anything. Add ${missing} more and they will order from here.`,
+  formatMenuLocked: (count, numeral) =>
+    `${count} listed, from owner level ${numeral}`,
+  formatMenuTier: (tier) => `tier ${tier}`,
+  formatMenuBarHint: (portion) =>
+    `The price on the right is what a guest pays for one serving, ${portion} units.`,
+  formatTaskMenu: (departments) =>
+    `${departments.join(' and ')}: guests ask for anything until then.`,
   nav: {
     manage: 'The house',
     soon: 'Coming',
@@ -245,6 +285,7 @@ const locale: Locale = {
   subtitles: {
     overview: 'What needs doing and what happened today.',
     guests: 'Who is in, what they ordered and how long they will wait.',
+    menu: 'What the house serves: guests order only what is on the menu.',
     premises: 'The floor map, room levels and what is out of place.',
     prestige: 'Your owner level and what the next one brings.',
     debug: 'Test builds only.',
@@ -348,7 +389,7 @@ const locale: Locale = {
     none: 'The hall is empty.',
   },
   board: {
-    ordersTitle: 'Orders at the tables',
+    ordersTitle: 'Guest orders',
     ordersNone: 'No orders',
     guestsTitle: 'Guests in the house',
     lodgingTitle: 'NPC lodgers',
@@ -359,6 +400,7 @@ const locale: Locale = {
     eating: 'Eating',
     carrying: 'Taking the note to the bar',
     walking: 'Going to the table',
+    atBar: 'At the bar',
   },
   formatPortion: (portion) => `${portion} units or more`,
   formatLodging: (cap, rooms) =>
@@ -374,7 +416,8 @@ const locale: Locale = {
     eviction: 'A tenant out of the game is put out after',
     evictionNever: 'never',
     orderTier: 'NPC orders',
-    orderWait: 'A guest waits for an order',
+    orderWait: 'A guest waits for an order at the table',
+    barWait: 'A guest waits for a drink at the bar',
     morning: 'A lodger orders in the morning',
     leave: 'Leaves if not served in the morning',
     water: 'Water in the store on joining',

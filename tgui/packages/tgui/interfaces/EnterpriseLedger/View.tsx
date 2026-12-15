@@ -8,6 +8,7 @@ import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { DebugPage } from './pages/DebugPage';
 import { GuestsPage } from './pages/GuestsPage';
+import { MenuPage } from './pages/MenuPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PremisesPage } from './pages/PremisesPage';
 import { PrestigePage } from './pages/PrestigePage';
@@ -23,13 +24,13 @@ type PageDef = {
 const PAGES: Record<string, PageDef> = {
   overview: { icon: 'scroll', component: OverviewPage },
   guests: { icon: 'users', component: GuestsPage },
+  menu: { icon: 'utensils', component: MenuPage },
   premises: { icon: 'map', component: PremisesPage },
   prestige: { icon: 'crown', component: PrestigePage },
   debug: { icon: 'bug', component: DebugPage },
 };
 
 const SOON_ICONS: Record<string, string> = {
-  menu: 'utensils',
   staff: 'user-group',
   commissions: 'envelope-open-text',
 };
@@ -41,7 +42,7 @@ const DAY_ICONS: Record<DayPart, string> = {
   night: 'moon',
 };
 
-const FIXED_PAGES = ['premises'];
+const FIXED_PAGES = ['premises', 'menu'];
 
 type Badge = { count: number; tone: Tone };
 

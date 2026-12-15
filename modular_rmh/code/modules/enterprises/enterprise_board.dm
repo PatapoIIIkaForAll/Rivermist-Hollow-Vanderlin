@@ -49,7 +49,7 @@
 	var/list/orders = list()
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 		var/datum/enterprise_order/order = patron.meal_order
-		if(order && order.state != ENTERPRISE_ORDER_STATE_NOTE && patron.get_goal() == ENTERPRISE_PATRON_GOAL_ORDER)
+		if(order && order.state != ENTERPRISE_ORDER_STATE_NOTE && patron.get_goal() == order.goal)
 			orders += list(order.get_board_data(russian))
 	return orders
 
@@ -66,13 +66,14 @@
 	)))
 	if(length(order_log) > ENTERPRISE_ORDER_LOG_MAX)
 		order_log.Cut(ENTERPRISE_ORDER_LOG_MAX + 1)
-	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.dish_name, "paid" = paid))
+	note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid))
 
 /datum/enterprise_order/proc/get_board_data(russian)
 	return list(
 		"id" = REF(src),
 		"guest" = capitalize(patron.name),
 		"place" = patron.table_set?.room?.get_title(russian),
+		"bar" = goal == ENTERPRISE_PATRON_GOAL_BAR,
 		"dish" = dish_name,
 		"drink" = drink_name,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,

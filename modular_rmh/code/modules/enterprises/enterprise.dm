@@ -92,6 +92,7 @@
 		"upgrade_costs" = upgrade_costs,
 		"guest_kinds" = get_guest_kinds_data(),
 		"soon_pages" = soon_pages,
+		"menu_items" = get_menu_items(),
 	)
 
 /datum/enterprise/ui_data(mob/user)
@@ -114,6 +115,7 @@
 		"earned_today" = earned_today,
 		"prestige" = owner ? get_prestige_data() : null,
 		"guests" = get_guests_data(user),
+		"menu" = get_menu_data(),
 		"occupants" = get_occupants_data(),
 		"damaged" = get_damaged_data(),
 		"chronicle" = chronicle,
@@ -168,6 +170,10 @@
 			return FALSE
 		if("call_guest")
 			return press(ui.user, action) && call_guest(ui.user)
+		if("menu_set")
+			return set_menu_item(ui.user, params["id"], params["listed"])
+		if("menu_clear")
+			return press(ui.user, action) && clear_menu(ui.user, params["department"])
 	return FALSE
 
 /datum/enterprise/ui_close(mob/user)
@@ -276,8 +282,8 @@
 		/datum/job/tavern_wench,
 		/datum/job/advclass/tavern_wench,
 	)
-	ledger_pages = list("overview", "guests", "premises", "prestige")
-	soon_pages = list("menu", "staff", "commissions")
+	ledger_pages = list("overview", "guests", "menu", "premises", "prestige")
+	soon_pages = list("staff", "commissions")
 	owner_pages = list("premises", "prestige")
 	guest_kinds = list(
 		/mob/living/simple_animal/enterprise_patron = 30,

@@ -21,6 +21,7 @@
 /datum/enterprise_order
 	var/mob/living/simple_animal/enterprise_patron/patron
 	var/datum/enterprise/enterprise
+	var/goal = ENTERPRISE_PATRON_GOAL_ORDER
 	var/state = ENTERPRISE_ORDER_STATE_NOTE
 	var/morning = FALSE
 	var/obj/item/reagent_containers/food/snacks/dish_type
@@ -36,6 +37,13 @@
 	var/datum/weakref/note
 	var/deadline = 0
 	var/meal_until = 0
+	var/meal_time = ENTERPRISE_ORDER_MEAL_TIME
+	var/meal_emote = "eats."
+	var/list/meal_sounds = list('sound/misc/eat.ogg')
+	var/thanks_line = ENTERPRISE_PATRON_LINE_ORDER_THANKS
+	var/late_line = ENTERPRISE_PATRON_LINE_ORDER_LATE
+	var/next_reminder = 0
+	var/showing_drink = TRUE
 	var/bill = 0
 	var/list/turf/watched = list()
 	var/list/obj/item/plate/plates = list()
@@ -89,20 +97,39 @@
 	if(!QDELETED(paper))
 		qdel(paper)
 
+/datum/enterprise_order/proc/get_wait()
+	return enterprise.get_order_wait()
+
+/datum/enterprise_order/proc/get_title()
+	return dish_name
+
+/datum/enterprise_order/proc/is_tended()
+	return !QDELETED(src) && !QDELETED(patron) && patron.get_goal() == goal && patron.goal_stage == ENTERPRISE_PATRON_STAGE_STAY
+
+/datum/enterprise_order/proc/set_drink(datum/reagent/consumable/drink)
+	drink_type = drink
+	drink_name = initial(drink.name)
+	drink_types = enterprise.order_drink_families[drink] || list(drink)
+
 /datum/enterprise_order/proc/start_waiting()
-	deadline = world.time + enterprise.get_order_wait()
+	deadline = world.time + get_wait()
 	watch()
 	enterprise.guests_changed()
-	check_served()
+	remind()
 
-/datum/enterprise_order/proc/watch()
+/datum/enterprise_order/proc/get_served_turfs()
+	var/list/turf/spots = list()
 	var/datum/enterprise_seating/seating = patron.table_set
-	if(!seating)
-		return
-	for(var/datum/enterprise_fixture/fixture as anything in seating.tables)
+	for(var/datum/enterprise_fixture/fixture as anything in seating?.tables)
 		var/obj/structure/table/table = fixture.get_present(seating.room)
 		var/turf/spot = table ? get_turf(table) : fixture.home
-		if(!spot || (spot in watched))
+		if(spot)
+			spots |= spot
+	return spots
+
+/datum/enterprise_order/proc/watch()
+	for(var/turf/spot as anything in get_served_turfs())
+		if(spot in watched)
 			continue
 		watched += spot
 		RegisterSignal(spot, COMSIG_ATOM_ENTERED, PROC_REF(on_table_entered))
@@ -167,7 +194,7 @@
 	return null
 
 /datum/enterprise_order/proc/check_served()
-	if(QDELETED(src) || QDELETED(patron) || patron.get_goal() != ENTERPRISE_PATRON_GOAL_ORDER || patron.goal_stage != ENTERPRISE_PATRON_STAGE_STAY)
+	if(!is_tended())
 		return FALSE
 	if(state == ENTERPRISE_ORDER_STATE_MEAL)
 		if(!wish || drunk)
@@ -204,17 +231,18 @@
 
 /datum/enterprise_order/proc/start_meal(obj/item/reagent_containers/food/snacks/dish, obj/item/reagent_containers/cup)
 	state = ENTERPRISE_ORDER_STATE_MEAL
-	meal_until = world.time + ENTERPRISE_ORDER_MEAL_TIME
+	meal_until = world.time + meal_time
 	bill += dish_price
-	qdel(dish)
+	if(dish)
+		qdel(dish)
 	if(cup)
 		drink_from(cup)
 	if(!wish || drunk)
 		unwatch()
 	drop_note()
 	show_bar()
-	patron.manual_emote("eats.")
-	playsound(patron, 'sound/misc/eat.ogg', 50, TRUE)
+	patron.manual_emote(meal_emote)
+	playsound(patron, pick(meal_sounds), 50, TRUE)
 	enterprise.guests_changed()
 
 /datum/enterprise_order/proc/show_bar()
@@ -226,7 +254,7 @@
 /datum/enterprise_order/proc/update_bar()
 	if(!bar)
 		return
-	var/done = 100 - (meal_until - world.time) * 100 / ENTERPRISE_ORDER_MEAL_TIME
+	var/done = 100 - (meal_until - world.time) * 100 / meal_time
 	var/wanted = "prog_bar_[clamp(round(done, 5), 0, 100)]"
 	if(bar.icon_state != wanted)
 		bar.icon_state = wanted
@@ -241,9 +269,9 @@
 	var/mob/living/simple_animal/enterprise_patron/eater = patron
 	var/datum/enterprise/house = enterprise
 	var/paid = round(bill * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
-	log_game("[house.name]: [eater.name] ate [dish_name][drunk ? " with [drink_name]" : ""] and paid [paid].")
+	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid].")
 	house.log_order(src, TRUE, paid)
-	eater.remark_order(ENTERPRISE_PATRON_LINE_ORDER_THANKS)
+	eater.remark_order(thanks_line)
 	eater.end_order()
 	house.earn(paid)
 	eater.next_goal()
@@ -255,9 +283,9 @@
 	var/mob/living/simple_animal/enterprise_patron/waiter = patron
 	var/datum/enterprise/house = enterprise
 	var/stays = prob(get_stay_chance())
-	log_game("[house.name]: [waiter.name] waited in vain for [dish_name] and [stays ? "stayed on" : "left"].")
+	log_game("[house.name]: [waiter.name] waited in vain for [get_title()] and [stays ? "stayed on" : "left"].")
 	house.log_order(src, FALSE, 0)
-	waiter.remark_order(ENTERPRISE_PATRON_LINE_ORDER_LATE)
+	waiter.remark_order(late_line)
 	waiter.end_order()
 	if(stays)
 		waiter.next_goal()
@@ -280,6 +308,14 @@
 		ENTERPRISE_PATRON_LINE_ORDER_LATE = list(
 			"I have waited long enough. Nobody brought my order.",
 			"Still nothing on my table? I am done waiting.",
+		),
+		ENTERPRISE_PATRON_LINE_BAR_THANKS = list(
+			"That hit the spot. Here is my coin.",
+			"A good pour, keeper. Keep the place open.",
+		),
+		ENTERPRISE_PATRON_LINE_BAR_LATE = list(
+			"Is nobody pouring here? Forget it, then.",
+			"Dry as a bone, this bar. Never mind my drink.",
 		),
 	)
 
@@ -315,6 +351,8 @@
 				order.start_waiting()
 			else if(world.time >= order.deadline)
 				order.fail()
+			else
+				order.remind()
 		if(ENTERPRISE_ORDER_STATE_MEAL)
 			if(world.time >= order.meal_until)
 				order.finish()
@@ -332,7 +370,7 @@
 	leave_seat()
 
 /mob/living/simple_animal/enterprise_patron/proc/get_order_data()
-	if(!meal_order || get_goal() != ENTERPRISE_PATRON_GOAL_ORDER)
+	if(!meal_order || get_goal() != meal_order.goal)
 		return null
 	return list(
 		"state" = meal_order.state,
@@ -342,7 +380,7 @@
 		"drink" = meal_order.drink_name,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
 		"wish" = meal_order.wish,
-		"wait" = enterprise?.get_order_wait(),
+		"wait" = meal_order.get_wait(),
 	)
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/order
@@ -354,7 +392,7 @@
 	if(!istype(patron))
 		return
 	if(patron.get_goal() != goal)
-		if(patron.meal_order || patron.order_tried)
+		if(patron.meal_order ? patron.meal_order.goal != patron.get_goal() : patron.order_tried)
 			patron.end_order()
 		return
 	if(!patron.enterprise)
@@ -395,11 +433,6 @@
 		patron.meal_order.post_note()
 	return ..()
 
-/datum/enterprise
-	var/list/order_dishes
-	var/list/order_drinks
-	var/list/order_drink_families
-
 /datum/enterprise/proc/get_order_max_tier(level = owner_level)
 	return clamp(level, 1, ENTERPRISE_ORDER_TOP_TIER)
 
@@ -415,77 +448,6 @@
 /datum/enterprise/proc/has_patron_room_left()
 	var/list/lodging = get_lodging_data()
 	return (lodging["taken"] + 1) * 2 <= lodging["rooms"]
-
-/datum/enterprise/proc/is_order_dish(obj/item/reagent_containers/food/snacks/dish)
-	var/static/list/unfinished = list(
-		/obj/item/reagent_containers/food/snacks/badrecipe,
-		/obj/item/reagent_containers/food/snacks/foodbase,
-		/obj/item/reagent_containers/food/snacks/raw_pie,
-		/obj/item/reagent_containers/food/snacks/raw_tart,
-		/obj/item/reagent_containers/food/snacks/dough_base,
-	)
-	if(!ispath(dish, /obj/item/reagent_containers/food/snacks) || is_path_in_list(dish, unfinished) || (initial(dish.foodtype) & RAW))
-		return FALSE
-	return !ispath(initial(dish.eat_effect), /datum/status_effect/debuff/uncookedfood)
-
-/datum/enterprise/proc/get_cooked_dishes()
-	var/list/cooked = list()
-	for(var/datum/container_craft/recipe as anything in subtypesof(/datum/container_craft))
-		cooked |= initial(recipe.output)
-	for(var/datum/repeatable_crafting_recipe/cooking/recipe as anything in subtypesof(/datum/repeatable_crafting_recipe/cooking))
-		cooked |= initial(recipe.output)
-	return cooked
-
-/datum/enterprise/proc/get_order_dish_price(dish_type)
-	return round(SSmerchant.get_item_base_value(dish_type))
-
-/datum/enterprise/proc/get_order_dishes()
-	if(order_dishes)
-		return order_dishes
-	order_dishes = list()
-	for(var/obj/item/reagent_containers/food/snacks/dish as anything in get_cooked_dishes())
-		if(!is_order_dish(dish) || get_order_dish_price(dish) <= 0)
-			continue
-		var/tier = "[clamp(initial(dish.faretype) - 1, 0, ENTERPRISE_ORDER_TOP_TIER)]"
-		if(!order_dishes[tier])
-			order_dishes[tier] = list()
-		order_dishes[tier] += dish
-	return order_dishes
-
-/datum/enterprise/proc/get_order_drink_tier(datum/reagent/consumable/drink_type)
-	return clamp(initial(drink_type.quality), 0, ENTERPRISE_ORDER_TOP_TIER)
-
-/datum/enterprise/proc/note_order_drink(datum/reagent/consumable/drink_type, list/family)
-	if(!ispath(drink_type, /datum/reagent/consumable/ethanol) || drink_type == /datum/reagent/consumable/ethanol)
-		return
-	var/list/known = order_drink_families[drink_type]
-	if(known)
-		order_drink_families[drink_type] = known | family
-		return
-	order_drink_families[drink_type] = family.Copy()
-	var/tier = "[get_order_drink_tier(drink_type)]"
-	if(!order_drinks[tier])
-		order_drinks[tier] = list()
-	order_drinks[tier] += drink_type
-
-/datum/enterprise/proc/get_order_drinks()
-	if(order_drinks)
-		return order_drinks
-	order_drinks = list()
-	order_drink_families = list()
-	for(var/list/entry as anything in enterprise_drink_entries())
-		note_order_drink(entry[1], entry[3])
-	return order_drinks
-
-/datum/enterprise/proc/get_order_drink_price(drink_type)
-	return enterprise_drink_unit_price(drink_type)
-
-/datum/enterprise/proc/pick_by_tier(list/pool, tier)
-	for(var/lower = tier, lower >= 0, lower--)
-		var/list/found = pool["[lower]"]
-		if(length(found))
-			return pick(found)
-	return null
 
 /datum/enterprise/proc/get_table_group(turf/start)
 	var/list/turf/group = list(start)
@@ -554,9 +516,8 @@
 	var/turf/stand = table_turf ? get_note_stand(table_turf, patron) : null
 	if(!stand)
 		return null
-	var/max_tier = get_order_max_tier()
-	var/obj/item/reagent_containers/food/snacks/dish = pick_by_tier(get_order_dishes(), rand(0, max_tier))
-	var/datum/reagent/consumable/drink = pick_by_tier(get_order_drinks(), rand(0, max_tier))
+	var/obj/item/reagent_containers/food/snacks/dish = pick_dish()
+	var/datum/reagent/consumable/drink = pick_drink()
 	if(!dish || !drink)
 		return null
 	var/datum/enterprise_order/order = new(patron, src)
@@ -566,9 +527,7 @@
 	order.dish_type = dish
 	order.dish_name = initial(dish.name)
 	order.dish_price = get_order_dish_price(dish)
-	order.drink_type = drink
-	order.drink_name = initial(drink.name)
-	order.drink_types = order_drink_families[drink] || list(drink)
+	order.set_drink(drink)
 	order.wish = get_order_drink_tier(drink) >= ENTERPRISE_ORDER_WISH_TIER
 	return order
 

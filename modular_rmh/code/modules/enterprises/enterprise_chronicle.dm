@@ -74,6 +74,7 @@
 			"eviction" = get_eviction_time(level),
 			"order_tier" = get_order_max_tier(level),
 			"order_wait" = get_order_wait(level),
+			"bar_wait" = get_bar_wait(level),
 			"morning_chance" = get_order_morning_chance(level),
 			"leave_chance" = get_order_leave_chance(level),
 			"water" = level >= ENTERPRISE_HOUSE_WATER_LEVEL,

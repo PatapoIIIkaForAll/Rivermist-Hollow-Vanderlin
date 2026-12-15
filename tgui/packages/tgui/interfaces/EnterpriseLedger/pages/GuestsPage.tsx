@@ -13,7 +13,7 @@ import {
   Pips,
   TimerMeter,
 } from '../parts';
-import { isWaiting, URGENT_ORDER } from '../tasks';
+import { isUrgent, isWaiting } from '../tasks';
 import type {
   Data,
   GuestInfo,
@@ -53,6 +53,22 @@ const getOrderDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
   );
 };
 
+const getBarDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
+  const order = guest.order;
+  if (!order) {
+    return locale.guests.barStay;
+  }
+  if (order.state === 'meal') {
+    return locale.orders.barMeal;
+  }
+  return (
+    <>
+      {locale.orders.barWait} ·{' '}
+      <Countdown left={order.time_left} format={locale.formatLeft} />
+    </>
+  );
+};
+
 export const getDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
   const text = locale.guests;
   const staying = guest.stage === 'stay';
@@ -60,7 +76,7 @@ export const getDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
     case 'leave':
       return text.leaving;
     case 'bar':
-      return staying ? text.barStay : text.barWalk;
+      return staying ? getBarDoing(locale, guest) : text.barWalk;
     case 'table':
       return staying ? text.tableStay : text.tableWalk;
     case 'order':
@@ -113,7 +129,7 @@ const getStateText = (locale: Locale, guest: GuestInfo) => {
     return locale.board.carrying;
   }
   if (order.state === 'meal') {
-    return locale.board.eating;
+    return order.dish ? locale.board.eating : locale.orders.barMeal;
   }
   return guest.stage === 'stay' ? locale.orders.wait : locale.board.walking;
 };
@@ -125,8 +141,8 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
     return null;
   }
   const waiting = order.state === 'wait' && guest.stage === 'stay';
-  const urgent =
-    waiting && order.time_left !== null && order.time_left < URGENT_ORDER;
+  const urgent = waiting && isUrgent(order);
+  const place = guest.goal === 'bar' ? locale.board.atBar : guest.place;
   const drink = [
     order.drink,
     locale.formatPortion(order.portion),
@@ -146,12 +162,14 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
         <span className="RmhTavern__orderWho">
           {getGuestKind(locale, guest)}
         </span>
-        {!!guest.place && <Chip tone="dim">{guest.place}</Chip>}
+        {!!place && <Chip tone="dim">{place}</Chip>}
       </div>
-      <div className="RmhTavern__orderLine">
-        <Icon name="drumstick-bite" />
-        <span>{order.dish}</span>
-      </div>
+      {!!order.dish && (
+        <div className="RmhTavern__orderLine">
+          <Icon name="drumstick-bite" />
+          <span>{order.dish}</span>
+        </div>
+      )}
       <div className="RmhTavern__orderLine">
         <Icon name="wine-glass" />
         <span>{drink}</span>
@@ -285,7 +303,7 @@ export const GuestsPage = (props: PageProps) => {
 
   const present = guests.present || [];
   const orders = present
-    .filter((guest) => guest.goal === 'order' && !!guest.order)
+    .filter((guest) => !!guest.order)
     .sort(
       (a, b) =>
         (a.order?.time_left ?? Infinity) - (b.order?.time_left ?? Infinity),

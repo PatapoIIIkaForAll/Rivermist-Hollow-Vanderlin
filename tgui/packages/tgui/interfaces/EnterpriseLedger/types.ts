@@ -40,7 +40,7 @@ export type GuestOrder = {
   state: 'note' | 'wait' | 'meal';
   time_left: number | null;
   morning: BooleanLike;
-  dish: string;
+  dish: string | null;
   drink: string;
   portion: number;
   wish: BooleanLike;
@@ -110,6 +110,7 @@ export type LevelPerk = {
   eviction: number;
   order_tier: number;
   order_wait: number;
+  bar_wait: number;
   morning_chance: number;
   leave_chance: number;
   water: BooleanLike;
@@ -118,6 +119,26 @@ export type LevelPerk = {
 export type GuestKindWeight = {
   kind: string;
   weight: number;
+};
+
+export type MenuDepartment = 'kitchen' | 'bar';
+
+export type MenuItem = {
+  id: number;
+  department: MenuDepartment;
+  name: string;
+  tier: number;
+  price: number;
+  icon?: string | null;
+  icon_state?: string | null;
+  color?: string | null;
+};
+
+export type MenuData = {
+  listed: Record<MenuDepartment, number[]>;
+  max_tier: number;
+  minimum: number;
+  portion: number;
 };
 
 export type Data = {
@@ -129,6 +150,7 @@ export type Data = {
   upgrade_costs: number[];
   guest_kinds: GuestKindWeight[];
   soon_pages: string[];
+  menu_items: MenuItem[];
 
   pages: string[];
   can_manage: BooleanLike;
@@ -141,6 +163,7 @@ export type Data = {
   earned_today: number;
   prestige: PrestigeData | null;
   guests: GuestsData | null;
+  menu: MenuData | null;
   occupants: Record<string, string> | null;
   damaged: Record<string, number> | null;
   debug: DebugData | null;
@@ -463,8 +486,29 @@ export type Locale = {
     meal: string;
     morning: string;
     debugMorning: string;
+    barWait: string;
+    barMeal: string;
   };
   formatOrderLeft: (minutes: number) => string;
+  menu: {
+    cardTitle: string;
+    departments: Record<MenuDepartment, string>;
+    tiers: Record<MenuDepartment, string[]>;
+    search: string;
+    nothing: string;
+    remove: string;
+    clear: string;
+    clearConfirm: string;
+    followed: string;
+    asleep: string;
+    kitchenHint: string;
+    taskTitle: string;
+  };
+  formatMenuMissing: (missing: number) => string;
+  formatMenuLocked: (count: number, numeral: string) => string;
+  formatMenuTier: (tier: number) => string;
+  formatMenuBarHint: (portion: number) => string;
+  formatTaskMenu: (departments: string[]) => string;
   nav: {
     manage: string;
     soon: string;
@@ -540,6 +584,7 @@ export type Locale = {
     eating: string;
     carrying: string;
     walking: string;
+    atBar: string;
   };
   formatPortion: (portion: number) => string;
   formatLodging: (cap: number, rooms: number) => string;
@@ -555,6 +600,7 @@ export type Locale = {
     evictionNever: string;
     orderTier: string;
     orderWait: string;
+    barWait: string;
     morning: string;
     leave: string;
     water: string;

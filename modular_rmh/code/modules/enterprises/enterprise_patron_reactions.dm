@@ -145,6 +145,9 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 	. = ..()
 	if(enterprise && stat == CONSCIOUS && isliving(user) && user != src)
 		var/russian = get_preferred_ui_language(user) == "ru"
+		var/wish = meal_order?.get_wish_text(russian)
+		if(wish)
+			. += span_notice(wish)
 		. += "<a href='byond://?src=[REF(src)];enterprise_aside=1'>[russian ? "Попросить отойти" : "Ask to step aside"]</a>"
 
 /mob/living/simple_animal/enterprise_patron/Topic(href, href_list)
