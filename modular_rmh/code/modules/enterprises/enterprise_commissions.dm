@@ -217,7 +217,7 @@
 /datum/enterprise/proc/get_commission_goods()
 	var/top_tier = clamp(get_renown() + 1, 1, ENTERPRISE_ORDER_TOP_TIER)
 	var/list/goods = list()
-	for(var/list/item as anything in get_menu_items())
+	for(var/list/item as anything in get_known_items())
 		if(item["tier"] > top_tier)
 			continue
 		var/item_type = menu_types[item["id"]]
@@ -227,7 +227,7 @@
 	return goods
 
 /datum/enterprise/proc/refresh_commissions()
-	if(commissions_day == day_count)
+	if(commissions_day == day_count || !has_feature(ENTERPRISE_FEATURE_COMMISSIONS))
 		return
 	commissions_day = day_count
 	var/list/goods = get_commission_goods()
@@ -252,14 +252,13 @@
 	return commission
 
 /datum/enterprise/proc/post_request(mob/living/carbon/human/user, id, count, reward)
-	var/list/items = get_menu_items()
-	if(!istype(user) || !isnum(id) || !isnum(count) || !isnum(reward) || id != round(id) || id < 1 || id > length(items) || !press(user, "request"))
+	var/list/item = get_known_item(id)
+	if(!istype(user) || !item || !isnum(count) || !isnum(reward) || !has_feature(ENTERPRISE_FEATURE_COMMISSIONS) || !press(user, "request"))
 		return FALSE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(count_commissions(FALSE, user) || count_commissions(FALSE) >= ENTERPRISE_REQUESTS_MAX)
 		to_chat(user, span_warning(russian ? "Больше заказов сейчас не принимают: один от каждого и не больше [ENTERPRISE_REQUESTS_MAX] на доске." : "No more orders are taken now: one from each, and no more than [ENTERPRISE_REQUESTS_MAX] on the board."))
 		return FALSE
-	var/list/item = items[id]
 	count = clamp(round(count), 1, ENTERPRISE_REQUEST_COUNT_MAX)
 	reward = clamp(round(reward), item["price"] * count, ENTERPRISE_REQUEST_PAY_MAX)
 	if(!enterprise_take_money(user, reward, "an order at the [name]"))
@@ -322,15 +321,19 @@
 		SStreasury.give_money_treasury(duty, "[name] export")
 
 /datum/enterprise/proc/get_commissions_data(mob/user)
+	if(!has_feature(ENTERPRISE_FEATURE_COMMISSIONS))
+		return null
 	refresh_commissions()
 	var/list/rows = list()
 	for(var/datum/enterprise_commission/commission as anything in commissions)
 		rows += list(commission.get_data(user))
 	return rows
 
-/datum/enterprise/proc/get_catalogue_data()
+/datum/enterprise/proc/get_request_goods()
 	var/list/rows = list()
-	for(var/list/item as anything in get_menu_items())
+	if(!has_feature(ENTERPRISE_FEATURE_COMMISSIONS))
+		return rows
+	for(var/list/item as anything in get_known_items())
 		rows += list(list(
 			"id" = item["id"],
 			"department" = item["department"],
@@ -358,7 +361,7 @@
 /obj/structure/questboard/tavern/ui_static_data(mob/user)
 	. = ..() || list()
 	var/datum/enterprise/enterprise = get_enterprise()
-	.["catalogue"] = enterprise ? enterprise.get_catalogue_data() : list()
+	.["catalogue"] = enterprise ? enterprise.get_request_goods() : list()
 	.["request_limits"] = list("count" = ENTERPRISE_REQUEST_COUNT_MAX, "reward" = ENTERPRISE_REQUEST_PAY_MAX, "portion" = ENTERPRISE_ORDER_DRINK_PORTION)
 
 /obj/structure/questboard/tavern/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)

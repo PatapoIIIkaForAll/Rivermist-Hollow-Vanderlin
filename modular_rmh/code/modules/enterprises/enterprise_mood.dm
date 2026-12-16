@@ -36,7 +36,7 @@
 
 /datum/enterprise/proc/roll_tip(mob/living/simple_animal/enterprise_patron/patron, paid)
 	var/chance = get_mood_entry(tip_chances, patron.guest_mood) * tip_shares[patron.guest_status + 1] / 100
-	if(paid <= 0 || !prob(chance))
+	if(paid <= 0 || !has_feature(ENTERPRISE_FEATURE_MOOD) || !prob(chance))
 		return 0
 	return CEILING(paid * get_mood_entry(tip_sizes, patron.guest_mood) / 100, 1)
 
@@ -102,8 +102,11 @@
 	var/list/judged_places = list()
 	COOLDOWN_DECLARE(throw_cooldown)
 
+/mob/living/simple_animal/enterprise_patron/proc/has_mood()
+	return enterprise?.has_feature(ENTERPRISE_FEATURE_MOOD)
+
 /mob/living/simple_animal/enterprise_patron/proc/change_mood(amount, cause)
-	if(!amount || leaving || stat == DEAD)
+	if(!amount || leaving || stat == DEAD || !has_mood())
 		return FALSE
 	var/wanted = guest_mood + amount
 	var/reached = clamp(wanted, ENTERPRISE_MOOD_AGGRESSIVE, ENTERPRISE_MOOD_GREAT)
@@ -184,6 +187,8 @@
 	var/static/list/moods_ru = list("агрессивное", "паршивое", "нейтральное", "хорошее", "отличное")
 	var/rank = guest_status + 1
 	var/index = guest_mood - ENTERPRISE_MOOD_AGGRESSIVE + 1
+	if(!has_mood())
+		return russian ? "Сословие: [statuses_ru[rank]]." : "Standing: [statuses[rank]]."
 	return russian ? "Сословие: [statuses_ru[rank]]. Настроение: [moods_ru[index]]." : "Standing: [statuses[rank]]. Mood: [moods[index]]."
 
 /datum/enterprise_order

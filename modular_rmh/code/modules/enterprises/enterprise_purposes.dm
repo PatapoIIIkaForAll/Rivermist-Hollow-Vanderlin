@@ -12,6 +12,7 @@
 	var/grant_shuffled = FALSE
 	var/seats_patrons = FALSE
 	var/zone
+	var/feature
 
 /datum/enterprise_room_template/proc/matches(datum/enterprise_room/room)
 	return FALSE
@@ -170,6 +171,7 @@
 	name_ru = "Кухня"
 	priority = 30
 	grouped = TRUE
+	feature = ENTERPRISE_FEATURE_KITCHEN
 	var/list/appliances = list(
 		/obj/machinery/light/fueled/oven,
 		/obj/machinery/light/fueled/hearth,
@@ -197,6 +199,7 @@
 	name_ru = "Склад"
 	priority = 45
 	grouped = TRUE
+	feature = ENTERPRISE_FEATURE_STORES
 	grant_group = ENTERPRISE_GRANT_STORES
 	var/list/stores = list(
 		/obj/structure/rack,
@@ -249,9 +252,13 @@
 	return keeps_kegs ? enterprise.describe_keg_store(level, russian) : effect
 
 /datum/enterprise_room_template/storage/on_survey(datum/enterprise_room/room)
+	var/datum/enterprise/enterprise = room.enterprise
+	if(!enterprise.has_feature(feature))
+		if(room.stock?.post)
+			qdel(room.stock.post)
+		return
 	if(room.stock?.post || room.leader)
 		return
-	var/datum/enterprise/enterprise = room.enterprise
 	var/list/spot = enterprise.find_post_spot(room)
 	if(!spot)
 		return
@@ -524,6 +531,6 @@
 	if(!first_bite)
 		return FALSE
 	for(var/datum/enterprise_room/head as anything in rooms)
-		if(head.get_leader() == head)
+		if(head.get_leader() == head && has_feature(head.template?.feature))
 			head.template?.on_house_meal(head, eater, seating)
 	return room.template ? room.template.on_meal(room, eater, seating) : FALSE

@@ -124,6 +124,7 @@
 	return TRUE
 
 /datum/enterprise_hand/cook
+	feature = ENTERPRISE_FEATURE_KITCHEN
 	role = "cook"
 	role_ru = "повар"
 	looks_root = /obj/effect/mob_spawn/enterprise_guest/hand/cook
@@ -420,6 +421,7 @@
 			listener.add_stress(pleasures[hand.grade])
 
 /datum/enterprise_hand/bouncer
+	feature = ENTERPRISE_FEATURE_TROUBLE
 	role = "bouncer"
 	role_ru = "вышибала"
 	looks_root = /obj/effect/mob_spawn/enterprise_guest/hand/bouncer

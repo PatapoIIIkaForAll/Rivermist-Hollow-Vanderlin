@@ -84,8 +84,8 @@
 	var/minutes = round(enterprise.get_order_wait() / (1 MINUTES))
 	var/where = patron.table_set?.room?.get_title(russian)
 	if(russian)
-		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].<br>Блюдо: [get_dish_name(TRUE)].<br>Напиток: [get_drink_name(TRUE)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
-	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].<br>Dish: [dish_name].<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring them to my table. I shall wait [minutes] minutes."
+		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].[dish_name ? "<br>Блюдо: [get_dish_name(TRUE)]." : ""]<br>Напиток: [get_drink_name(TRUE)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
+	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].[dish_name ? "<br>Dish: [dish_name]." : ""]<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring it to my table. I shall wait [minutes] minutes."
 
 /datum/enterprise_order/proc/post_note()
 	state = ENTERPRISE_ORDER_STATE_WAIT
@@ -97,7 +97,7 @@
 	paper.update_appearance(UPDATE_ICON_STATE)
 	note = WEAKREF(paper)
 	patron.remark(ENTERPRISE_PATRON_LINE_ORDER_NOTE)
-	log_game("[enterprise.name]: [patron.name] left an order for [dish_name] and [drink_name][wish ? ", the drink if there is any" : ""].")
+	log_game("[enterprise.name]: [patron.name] left an order for [dish_name ? "[dish_name] and " : ""][drink_name][wish ? ", the drink if there is any" : ""].")
 	enterprise.guests_changed()
 
 /datum/enterprise_order/proc/drop_note()
@@ -510,8 +510,9 @@
 	if(!stand)
 		return null
 	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
-	var/obj/item/reagent_containers/food/snacks/dish = pick_from_offer(get_offer(ENTERPRISE_MENU_KITCHEN), patron, patron.purse - get_cheapest_price(drinks))
-	var/datum/reagent/consumable/drink = dish ? pick_from_offer(drinks, patron, patron.purse - get_serving_price(dish)) : null
+	var/list/dishes = get_offer(ENTERPRISE_MENU_KITCHEN)
+	var/dish = pick_from_offer(dishes, patron, patron.purse - get_cheapest_price(drinks))
+	var/drink = (dish || !length(dishes)) ? pick_from_offer(drinks, patron, patron.purse - (dish ? get_serving_price(dish) : 0)) : null
 	if(!drink)
 		patron.remark(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 		return null
@@ -519,9 +520,10 @@
 	order.morning = morning
 	order.note_table = table_turf
 	order.note_spot = stand
-	order.set_dish(dish)
+	if(dish)
+		order.set_dish(dish)
 	order.set_drink(drink)
-	order.wish = get_order_drink_tier(drink) >= ENTERPRISE_ORDER_WISH_TIER
+	order.wish = dish && get_order_drink_tier(drink) >= ENTERPRISE_ORDER_WISH_TIER
 	return order
 
 /datum/enterprise/proc/send_lodgers_to_order()

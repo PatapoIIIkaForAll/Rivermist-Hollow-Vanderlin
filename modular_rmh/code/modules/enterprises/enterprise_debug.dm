@@ -46,7 +46,7 @@
 					earned_round = value
 					write_journal()
 				if("owner_level")
-					owner_level = min(value, length(prestige_thresholds))
+					set_owner_level(value)
 				else
 					return FALSE
 			return TRUE

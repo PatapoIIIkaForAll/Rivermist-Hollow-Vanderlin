@@ -3,7 +3,6 @@
 /datum/enterprise
 	var/list/chronicle = list()
 	var/chronicle_seq = 0
-	var/list/soon_pages = list()
 
 /datum/enterprise/proc/note_chronicle(kind, list/fields)
 	var/list/entry = list(
@@ -66,7 +65,7 @@
 
 /datum/enterprise/proc/get_level_perks()
 	var/list/perks = list()
-	for(var/level in 0 to length(prestige_thresholds))
+	for(var/level in 0 to owner_level)
 		perks += list(list(
 			"id" = level,
 			"threshold" = level ? prestige_thresholds[level] : 0,
@@ -85,10 +84,13 @@
 	var/renown = get_renown()
 	var/list/kinds = list()
 	for(var/mob/living/simple_animal/enterprise_patron/patron_type as anything in guest_kinds)
+		var/weight = get_guest_weight(patron_type, renown)
+		if(weight <= 0)
+			continue
 		kinds += list(list(
 			"id" = initial(patron_type.guest_kind),
 			"status" = initial(patron_type.guest_status),
-			"weight" = get_guest_weight(patron_type, renown),
+			"weight" = weight,
 		))
 	return kinds
 

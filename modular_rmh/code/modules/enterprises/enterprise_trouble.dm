@@ -56,8 +56,9 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/roll_temper()
 	var/rank = guest_status + 1
-	rowdy = prob(enterprise.rowdy_chances[rank] * rowdy_share)
-	light_fingered = prob(enterprise.thief_chances[rank] * thief_share)
+	if(enterprise.has_feature(ENTERPRISE_FEATURE_TROUBLE))
+		rowdy = prob(enterprise.rowdy_chances[rank] * rowdy_share)
+		light_fingered = prob(enterprise.thief_chances[rank] * thief_share)
 	if(prob(enterprise.tipsy_chances[rank] * tipsy_share))
 		drunkenness = rand(ENTERPRISE_TIPSY, ENTERPRISE_DRUNK)
 	plan_prank()
@@ -74,7 +75,7 @@
 	drunkenness = min(drunkenness + max(round(initial(drink_type.boozepwr) / ENTERPRISE_BOOZE_STEP, 1), 0), ENTERPRISE_DRUNK_MAX)
 
 /mob/living/simple_animal/enterprise_patron/proc/is_unruly()
-	return rowdy || drunkenness >= ENTERPRISE_DRUNK
+	return rowdy || (drunkenness >= ENTERPRISE_DRUNK && enterprise?.has_feature(ENTERPRISE_FEATURE_TROUBLE))
 
 /mob/living/simple_animal/enterprise_patron/proc/get_trouble()
 	if(brawl)

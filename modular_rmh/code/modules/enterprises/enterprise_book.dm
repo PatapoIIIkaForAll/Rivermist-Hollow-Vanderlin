@@ -1,7 +1,9 @@
-/proc/enterprise_handbook_html(language)
+/proc/enterprise_handbook_html(language, datum/enterprise/enterprise)
 	var/static/list/books = list()
-	if(books[language])
-		return books[language]
+	var/list/known = enterprise?.get_features_data() || list()
+	var/key = "[language]|[jointext(known, ",")]"
+	if(books[key])
+		return books[key]
 	var/static/list/numbers = list(
 		"menu" = ENTERPRISE_MENU_MIN,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
@@ -15,7 +17,16 @@
 	)
 	var/list/html = list()
 	var/list/items = list()
+	var/skipped = FALSE
 	for(var/line in enterprise_read_lines("strings/enterprises/handbook_[language].txt") + "")
+		var/mark = findtext(line, " @")
+		var/feature = mark ? copytext(line, mark + 2) : null
+		if(mark)
+			line = copytext(line, 1, mark)
+		if(copytext(line, 1, 3) == "# ")
+			skipped = feature && !(feature in known)
+		if(skipped || (feature && !(feature in known)))
+			continue
 		if(copytext(line, 1, 3) == "- ")
 			items += "<li>[copytext(line, 3)]</li>"
 			continue
@@ -31,7 +42,7 @@
 	var/text = html.Join()
 	for(var/word in numbers)
 		text = replacetext(text, "{[word]}", "[numbers[word]]")
-	books[language] = text
+	books[key] = text
 	return text
 
 /obj/item/book/enterprise_handbook
@@ -50,4 +61,4 @@
 	var/russian = .["language"] == "ru"
 	.["title"] = russian ? "Книга трактирщика" : title
 	.["author"] = russian ? "Барнаби Крок" : author
-	.["legacy_html"] = enterprise_handbook_html(russian ? "ru" : "en")
+	.["legacy_html"] = enterprise_handbook_html(russian ? "ru" : "en", SSenterprises.enterprises[/datum/enterprise/tavern])

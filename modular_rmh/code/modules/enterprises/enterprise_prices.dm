@@ -167,10 +167,13 @@
 	return enterprise_drink_unit_price(drink_type)
 
 /datum/enterprise/proc/get_markup(item_type)
-	return markups[item_type] || ENTERPRISE_MARKUP_FAIR
+	return (has_feature(ENTERPRISE_FEATURE_MOOD) && markups[item_type]) || ENTERPRISE_MARKUP_FAIR
+
+/datum/enterprise/proc/get_base_price(cost)
+	return max(round(cost * ENTERPRISE_PRICE_SHARE, 1), 1)
 
 /datum/enterprise/proc/get_menu_price(item_type, cost)
-	return max(round(cost * ENTERPRISE_PRICE_SHARE * get_markup(item_type) / 100, 1), 1)
+	return max(round(get_base_price(cost) * get_markup(item_type) / 100, 1), 1)
 
 /datum/enterprise/proc/get_serving_price(dish_type)
 	return get_menu_price(dish_type, get_order_dish_price(dish_type))
@@ -180,15 +183,23 @@
 
 /datum/enterprise/proc/reprice_menu()
 	repriced_until = world.time + ENTERPRISE_PRICE_REFRESH
+	var/moved = FALSE
 	for(var/list/item as anything in menu_items)
 		var/item_type = menu_types[item["id"]]
-		item["price"] = item["department"] == ENTERPRISE_MENU_KITCHEN ? get_serving_price(item_type) : get_portion_price(item_type)
+		var/cost = item["department"] == ENTERPRISE_MENU_KITCHEN ? get_order_dish_price(item_type) : get_order_drink_price(item_type) * ENTERPRISE_ORDER_DRINK_PORTION
+		var/base = get_base_price(cost)
+		if(item["base"] != base)
+			item["base"] = base
+			moved = TRUE
+		item["price"] = get_menu_price(item_type, cost)
+	if(moved && length(open_uis))
+		addtimer(CALLBACK(src, TYPE_PROC_REF(/datum, update_static_data_for_all_viewers)), 1, TIMER_UNIQUE)
 
 /datum/enterprise/proc/set_markup(mob/user, id, department, value)
-	if(!is_manager(user) || !isnum(value))
+	if(!is_manager(user) || !isnum(value) || !has_feature(ENTERPRISE_FEATURE_MOOD))
 		return FALSE
 	var/list/changed = list()
-	for(var/list/item as anything in get_menu_items())
+	for(var/list/item as anything in get_known_items())
 		if(id ? item["id"] == id : item["department"] == department)
 			changed += item["id"]
 	value = clamp(round(value, ENTERPRISE_MARKUP_STEP), ENTERPRISE_MARKUP_MIN, ENTERPRISE_MARKUP_MAX)
@@ -198,12 +209,6 @@
 		markups[menu_types[item_id]] = value
 	reprice_menu()
 	return TRUE
-
-/datum/enterprise/proc/get_menu_prices()
-	var/list/prices = list()
-	for(var/list/item as anything in get_menu_items())
-		prices += item["price"]
-	return prices
 
 /datum/enterprise/proc/get_menu_markups()
 	var/list/set_markups = list()

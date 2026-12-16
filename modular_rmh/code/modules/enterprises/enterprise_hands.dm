@@ -59,6 +59,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 
 /datum/enterprise_hand
 	abstract_type = /datum/enterprise_hand
+	var/feature
 	var/role
 	var/datum/enterprise/enterprise
 	var/uid
@@ -227,7 +228,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 
 /datum/enterprise/proc/get_hand_type(role)
 	for(var/datum/enterprise_hand/hand_type as anything in hand_types)
-		if(initial(hand_type.role) == role)
+		if(initial(hand_type.role) == role && has_feature(initial(hand_type.feature)))
 			return hand_type
 	return null
 
@@ -263,7 +264,9 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		if(hand.applicant)
 			qdel(hand)
 	var/static/list/chances = list("1" = 60, "2" = 30, "3" = 10)
-	for(var/hand_type in hand_types)
+	for(var/datum/enterprise_hand/hand_type as anything in hand_types)
+		if(!has_feature(initial(hand_type.feature)))
+			continue
 		var/datum/enterprise_hand/hand = make_hand(hand_type, text2num(pickweight(chances)), null)
 		hand.applicant = TRUE
 
@@ -353,7 +356,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	var/static/list/places = list("post", "bed", "route")
 	var/place = (params["place"] in places) ? params["place"] : null
 	var/datum/enterprise_hand/hand = get_hand(params["id"])
-	if(!hand || !press(user, "[action] [hand.uid] [place]"))
+	if(!hand || !has_feature(hand.feature) || !press(user, "[action] [hand.uid] [place]"))
 		return FALSE
 	switch(action)
 		if("hand_take")
@@ -419,12 +422,15 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	refresh_applicants()
 	var/list/list_data = list()
 	for(var/datum/enterprise_hand/hand as anything in hands)
-		list_data += list(hand.get_data())
+		if(has_feature(hand.feature))
+			list_data += list(hand.get_data())
 	return list_data
 
 /datum/enterprise/proc/get_hand_rules()
 	var/list/rules = list()
-	for(var/hand_type in hand_types)
+	for(var/datum/enterprise_hand/hand_type as anything in hand_types)
+		if(!has_feature(initial(hand_type.feature)))
+			continue
 		var/datum/enterprise_hand/sample = new hand_type(src)
 		var/list/looks = list()
 		for(var/obj/effect/mob_spawn/enterprise_guest/hand/look as anything in sample.get_looks())
@@ -433,6 +439,6 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		for(var/grade in 1 to length(grade_wages))
 			sample.grade = grade
 			wages += sample.get_wage()
-		rules += list(list("role" = sample.role, "looks" = looks, "wages" = wages, "limit" = sample.limit))
+		rules += list(list("id" = sample.role, "looks" = looks, "wages" = wages, "limit" = sample.limit))
 		qdel(sample)
 	return rules

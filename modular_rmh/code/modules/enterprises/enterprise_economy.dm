@@ -142,7 +142,7 @@
 	var/list/saved = load_prestige(ckey)
 	owner_earned = saved["earned"]
 	owner_grades = saved["grades"]
-	owner_level = get_prestige_level(owner_earned)
+	set_owner_level(get_prestige_level(owner_earned))
 	if(!welcomed[ckey])
 		welcomed[ckey] = TRUE
 		if(grant_owner_rooms(owner_level))
@@ -155,7 +155,7 @@
 	return TRUE
 
 /datum/enterprise/proc/save_grade(level)
-	if(!owner_ckey || level > owner_level || (level in owner_grades))
+	if(!owner_ckey || !can_carry_grade(level) || (level in owner_grades))
 		return FALSE
 	owner_grades += level
 	spent_grades += level
@@ -163,7 +163,7 @@
 	return TRUE
 
 /datum/enterprise/proc/can_spend_grade(level)
-	return (level in owner_grades) && !(level in spent_grades)
+	return can_carry_grade(level) && (level in owner_grades) && !(level in spent_grades)
 
 /datum/enterprise/proc/spend_grade(level)
 	if(!can_spend_grade(level))
@@ -185,9 +185,10 @@
 /datum/enterprise/proc/get_prestige_data()
 	var/list/grades = list()
 	for(var/level in 2 to ENTERPRISE_MAX_LEVEL)
+		if(!can_carry_grade(level))
+			continue
 		grades += list(list(
 			"id" = level,
-			"unlocked" = owner_level >= level,
 			"saved" = (level in owner_grades),
 			"spent" = (level in spent_grades),
 		))

@@ -26,7 +26,8 @@
 	var/list/known = get_shifts()
 	for(var/id in known)
 		var/datum/enterprise_shift/shift = known[id]
-		rules += list(shift.get_rules())
+		if(has_feature(shift.feature))
+			rules += list(shift.get_rules())
 	return rules
 
 /datum/enterprise/proc/get_shifts_data(mob/user)
@@ -34,13 +35,15 @@
 	var/list/known = get_shifts()
 	for(var/id in known)
 		var/datum/enterprise_shift/shift = known[id]
-		data += list(shift.get_data(user))
+		if(has_feature(shift.feature))
+			data += list(shift.get_data(user))
 	return data
 
 /datum/enterprise_shift
 	abstract_type = /datum/enterprise_shift
 	var/id
 	var/datum/enterprise/enterprise
+	var/feature
 	var/goal = ENTERPRISE_PATRON_GOAL_BAR
 	var/list/departments = list()
 	var/interval = 40 SECONDS
@@ -80,7 +83,7 @@
 /datum/enterprise_shift/proc/get_rules()
 	return list(
 		"id" = id,
-		"departments" = departments,
+		"departments" = enterprise.get_departments(departments),
 		"length" = ENTERPRISE_SHIFT_LENGTH,
 		"rest" = ENTERPRISE_SHIFT_REST,
 		"interval" = interval,
@@ -98,7 +101,7 @@
 		return "zone"
 	if(world.time < ready_at)
 		return "rest"
-	for(var/department in departments)
+	for(var/department in enterprise.get_departments(departments))
 		if(!enterprise.is_menu_set(department))
 			return "menu"
 	if(!enterprise.get_entrance_turf(TRUE))
@@ -150,7 +153,7 @@
 			worker.playsound_local(worker, 'sound/items/servant_bell.ogg', 30, FALSE)
 
 /datum/enterprise_shift/proc/start(mob/living/user)
-	if(active || !enterprise.is_staff(user) || get_block())
+	if(active || !enterprise.has_feature(feature) || !enterprise.is_staff(user) || get_block())
 		return FALSE
 	active = TRUE
 	closing = FALSE
@@ -356,8 +359,8 @@
 /datum/enterprise_shift/waitress/make_order(mob/living/simple_animal/enterprise_patron/patron)
 	var/list/kitchen = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
 	var/list/bar = enterprise.get_offer(ENTERPRISE_MENU_BAR)
-	var/wants_drink = prob(ENTERPRISE_SHIFT_PART_CHANCE)
-	var/wants_dish = !wants_drink || prob(ENTERPRISE_SHIFT_PART_CHANCE)
+	var/wants_drink = !length(kitchen) || prob(ENTERPRISE_SHIFT_PART_CHANCE)
+	var/wants_dish = length(kitchen) && (!wants_drink || prob(ENTERPRISE_SHIFT_PART_CHANCE))
 	var/dish = wants_dish ? enterprise.pick_from_offer(kitchen, patron, patron.purse - (wants_drink ? enterprise.get_cheapest_price(bar) : 0)) : null
 	var/drink = (wants_drink || !dish) ? enterprise.pick_from_offer(bar, patron, patron.purse - (dish ? enterprise.get_serving_price(dish) : 0)) : null
 	if(!dish && !drink)
@@ -372,6 +375,7 @@
 
 /datum/enterprise_shift/cook
 	id = "cook"
+	feature = ENTERPRISE_FEATURE_KITCHEN
 	departments = list(ENTERPRISE_MENU_KITCHEN)
 	interval = 60 SECONDS
 	crowd = 3

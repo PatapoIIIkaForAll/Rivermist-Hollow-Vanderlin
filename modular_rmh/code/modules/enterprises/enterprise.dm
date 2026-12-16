@@ -69,18 +69,17 @@
 		"rooms" = get_rooms_data(),
 		"perks" = get_level_perks(),
 		"upgrade_costs" = upgrade_costs,
-		"soon_pages" = soon_pages,
-		"menu_items" = get_menu_items(),
+		"features" = get_features_data(),
+		"menu_items" = get_catalogue_data(),
 		"shift_rules" = get_shift_rules(),
 		"hand_rules" = get_hand_rules(),
 	)
 
 /datum/enterprise/ui_data(mob/user)
-	var/owner = is_owner(user)
-	var/list/pages = owner ? ledger_pages : ledger_pages - owner_pages
+	var/list/pages = get_pages(user)
 	var/list/debug
 #ifdef TAVERN_TEST
-	pages = pages + "debug"
+	pages += "debug"
 	debug = get_debug_data(user)
 #endif
 	return list(
@@ -99,7 +98,7 @@
 		"book_balance" = book_balance,
 		"earned_round" = earned_round,
 		"earned_today" = earned_today,
-		"prestige" = owner ? get_prestige_data() : null,
+		"prestige" = is_owner(user) ? get_prestige_data() : null,
 		"guests" = get_guests_data(user),
 		"menu" = get_menu_data(),
 		"annex" = get_annex_data(user),

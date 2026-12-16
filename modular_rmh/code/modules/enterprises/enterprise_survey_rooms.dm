@@ -27,6 +27,8 @@
 /datum/enterprise/proc/get_rooms_data()
 	var/list/rooms_data = list()
 	for(var/datum/enterprise_room/room as anything in rooms)
+		if(!has_feature(room.template?.feature))
+			continue
 		var/datum/enterprise_room/head = room.get_leader()
 		rooms_data += list(list(
 			"id" = room.uid,

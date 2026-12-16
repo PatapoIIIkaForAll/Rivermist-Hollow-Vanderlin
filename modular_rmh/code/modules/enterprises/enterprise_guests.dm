@@ -146,7 +146,7 @@
 		"stage" = goal_stage,
 		"place" = place?.name,
 		"status" = guest_status,
-		"mood" = guest_mood,
+		"mood" = has_mood() ? guest_mood : null,
 		"cause" = mood_cause,
 		"drunk" = get_drunk_step(),
 		"trouble" = get_trouble(),

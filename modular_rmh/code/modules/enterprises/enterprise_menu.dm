@@ -83,6 +83,7 @@
 		"name" = enterprise_name_of(type),
 		"name_ru" = enterprise_name_of(type, TRUE),
 		"tier" = tier,
+		"base" = 0,
 		"price" = 0,
 	)
 	item += look
@@ -111,12 +112,34 @@
 				"color" = initial(drink.color),
 			))
 
-/datum/enterprise/proc/get_department_items(department, listed_only = FALSE)
+/datum/enterprise/proc/get_known_items()
 	var/max_tier = get_order_max_tier()
+	var/list/known = list()
+	for(var/list/item as anything in get_menu_items())
+		if(item["tier"] <= max_tier && has_department(item["department"]))
+			known += list(item)
+	return known
+
+/datum/enterprise/proc/get_known_item(id)
+	var/list/items = get_menu_items()
+	if(!isnum(id) || id != round(id) || id < 1 || id > length(items))
+		return null
+	var/list/item = items[id]
+	return (item["tier"] <= get_order_max_tier() && has_department(item["department"])) ? item : null
+
+/datum/enterprise/proc/get_catalogue_data()
+	var/list/rows = list()
+	for(var/list/item as anything in get_known_items())
+		var/list/row = item.Copy()
+		row -= "price"
+		rows += list(row)
+	return rows
+
+/datum/enterprise/proc/get_department_items(department, listed_only = FALSE)
 	var/list/listing = menu[department]
 	var/list/found = list()
-	for(var/list/item as anything in get_menu_items())
-		if(item["department"] == department && item["tier"] <= max_tier && (!listed_only || (item["id"] in listing)))
+	for(var/list/item as anything in get_known_items())
+		if(item["department"] == department && (!listed_only || (item["id"] in listing)))
 			found += list(item)
 	return found
 
@@ -127,7 +150,7 @@
 	return get_department_items(department, is_menu_set(department))
 
 /datum/enterprise/proc/get_cheapest_price(list/offer)
-	. = INFINITY
+	. = length(offer) ? INFINITY : 0
 	for(var/list/item as anything in offer)
 		. = min(., item["price"])
 
@@ -139,14 +162,11 @@
 	return length(weights) ? menu_types[text2num(pickweight(weights))] : null
 
 /datum/enterprise/proc/set_menu_item(mob/user, id, listed)
-	var/list/items = get_menu_items()
-	if(!is_staff(user) || !isnum(id) || id != round(id) || id < 1 || id > length(items))
+	var/list/item = get_known_item(id)
+	if(!is_staff(user) || !item)
 		return FALSE
-	var/list/item = items[id]
 	var/list/listing = menu[item["department"]]
 	if(!!listed == (id in listing))
-		return FALSE
-	if(listed && item["tier"] > get_order_max_tier())
 		return FALSE
 	if(!press(user, "menu [id] [!!listed]"))
 		return FALSE
@@ -164,13 +184,13 @@
 	return TRUE
 
 /datum/enterprise/proc/get_menu_data()
+	get_menu_items()
 	return list(
 		"listed" = menu,
-		"max_tier" = get_order_max_tier(),
+		"departments" = get_departments(menu),
 		"minimum" = ENTERPRISE_MENU_MIN,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
-		"prices" = get_menu_prices(),
-		"markups" = get_menu_markups(),
+		"markups" = has_feature(ENTERPRISE_FEATURE_MOOD) ? get_menu_markups() : null,
 		"markup_min" = ENTERPRISE_MARKUP_MIN,
 		"markup_max" = ENTERPRISE_MARKUP_MAX,
 		"markup_step" = ENTERPRISE_MARKUP_STEP,

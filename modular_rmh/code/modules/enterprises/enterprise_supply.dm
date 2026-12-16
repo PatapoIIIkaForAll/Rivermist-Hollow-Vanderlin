@@ -72,6 +72,8 @@
 	return null
 
 /datum/enterprise/proc/find_stored_drink(list/drink_types, amount)
+	if(!has_feature(ENTERPRISE_FEATURE_STORES))
+		return null
 	for(var/datum/enterprise_room/room as anything in rooms)
 		var/datum/enterprise_keg_store/store = room.stock?.kegs
 		if(!store)
@@ -201,12 +203,17 @@
 	return best
 
 /datum/enterprise_cooking
+	var/uid
 	var/dish_type
 	var/datum/weakref/order_ref
 	var/datum/weakref/customer_ref
 	var/datum/weakref/cook_ref
 	var/stocked = FALSE
 	var/paid = 0
+
+/datum/enterprise_cooking/New()
+	var/static/made = 0
+	uid = ++made
 
 /datum/enterprise
 	var/list/datum/enterprise_cooking/cook_queue = list()
@@ -266,6 +273,7 @@
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue)
 		var/mob/customer = cooking.customer_ref?.resolve()
 		queue += list(list(
+			"id" = cooking.uid,
 			"name" = enterprise_name_of(cooking.dish_type),
 			"name_ru" = enterprise_name_of(cooking.dish_type, TRUE),
 			"guest" = !!cooking.order_ref,
@@ -279,11 +287,8 @@
 		if("cook_add")
 			var/id = params["id"]
 			var/count = params["count"]
-			var/list/items = get_menu_items()
-			if(!is_manager(user) || !isnum(id) || !isnum(count) || id != round(id) || id < 1 || id > length(items))
-				return FALSE
-			var/list/item = items[id]
-			if(item["department"] != ENTERPRISE_MENU_KITCHEN || !press(user, "[action] [id]"))
+			var/list/item = get_known_item(id)
+			if(!is_manager(user) || !item || !isnum(count) || item["department"] != ENTERPRISE_MENU_KITCHEN || !press(user, "[action] [id]"))
 				return FALSE
 			return queue_dish(menu_types[id], clamp(round(count), 1, ENTERPRISE_COOK_QUEUE_MAX))
 		if("cook_clear")

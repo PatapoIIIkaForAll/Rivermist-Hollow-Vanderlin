@@ -213,9 +213,10 @@
 	if(leaving)
 		return
 	remark(ENTERPRISE_PATRON_LINE_OFFENDED)
-	guest_mood = ENTERPRISE_MOOD_AGGRESSIVE
-	mood_cause = ENTERPRISE_MOOD_CAUSE_TABLE
-	show_mood_change(FALSE)
+	if(has_mood())
+		guest_mood = ENTERPRISE_MOOD_AGGRESSIVE
+		mood_cause = ENTERPRISE_MOOD_CAUSE_TABLE
+		show_mood_change(FALSE)
 	enterprise?.note_chronicle("guest_offended", list("guest" = guest_kind))
 	start_leaving()
 

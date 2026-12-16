@@ -227,7 +227,7 @@
 		return FALSE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/title = room.get_title(russian)
-	if(room.level >= ENTERPRISE_MAX_LEVEL || !check_intact(user, room))
+	if(!can_upgrade_to(room.level + 1) || !check_intact(user, room))
 		return FALSE
 	var/target = room.level + 1
 	if(with_grade)
@@ -384,7 +384,7 @@
 
 /datum/enterprise_room/proc/get_upgrades_data()
 	var/list/upgrades_data = list()
-	if(level >= ENTERPRISE_MAX_LEVEL)
+	if(!enterprise.can_upgrade_to(level + 1))
 		return upgrades_data
 	var/list/lines = list()
 	for(var/datum/enterprise_room/member as anything in get_members())
@@ -436,10 +436,10 @@
 		"page" = shown_pages[REF(user)] || ENTERPRISE_ROOM_PAGE_INFO,
 		"page_seq" = page_seq,
 		"level" = level,
-		"max_level" = ENTERPRISE_MAX_LEVEL,
+		"max_level" = max(level, enterprise.get_max_room_level()),
 		"effect" = template?.get_effect(src, level, russian),
-		"next_effect" = template?.get_effect(src, level + 1, russian),
-		"upgrade_cost" = enterprise.get_upgrade_cost(src),
+		"next_effect" = enterprise.can_upgrade_to(level + 1) ? template?.get_effect(src, level + 1, russian) : null,
+		"upgrade_cost" = enterprise.can_upgrade_to(level + 1) ? enterprise.get_upgrade_cost(src) : 0,
 		"can_grade" = enterprise.can_spend_grade(level + 1),
 		"funds" = enterprise.book_balance + enterprise.get_bank_balance(user),
 		"rent" = enterprise.get_rest_price(src),
