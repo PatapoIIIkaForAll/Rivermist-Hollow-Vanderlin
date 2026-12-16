@@ -1,3 +1,8 @@
+/proc/enterprise_line_known(feature, list/known)
+	if(!length(feature))
+		return TRUE
+	return copytext(feature, 1, 2) == "!" ? !(copytext(feature, 2) in known) : (feature in known)
+
 /proc/enterprise_handbook_html(language, datum/enterprise/enterprise)
 	var/static/list/books = list()
 	var/list/known = enterprise?.get_features_data() || list()
@@ -24,8 +29,8 @@
 		if(mark)
 			line = copytext(line, 1, mark)
 		if(copytext(line, 1, 3) == "# ")
-			skipped = feature && !(feature in known)
-		if(skipped || (feature && !(feature in known)))
+			skipped = !enterprise_line_known(feature, known)
+		if(skipped || !enterprise_line_known(feature, known))
 			continue
 		if(copytext(line, 1, 3) == "- ")
 			items += "<li>[copytext(line, 3)]</li>"

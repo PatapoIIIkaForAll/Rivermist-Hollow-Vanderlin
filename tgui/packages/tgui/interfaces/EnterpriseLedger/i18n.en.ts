@@ -138,6 +138,7 @@ const locale: Locale = {
     title: 'Guests',
     morning: 'Morning guest',
     morningDue: 'Comes at 8 in the morning',
+    morningCame: 'Already here',
     morningNext: 'The next one comes tomorrow at 8',
     morningLocked: 'every way in was locked at 8, so the guest left',
     call: 'Send for a guest',
@@ -225,7 +226,6 @@ const locale: Locale = {
   formatUnits: (amount) => `${amount} ligulae`,
   formatDrinkCost: (cost) => `Buy out for ${cost}`,
   formatShare: (share) => `${share}% of the price`,
-  formatMorningCame: (kind) => `Already here: ${kind}`,
   formatCalls: (left, max) => `${left} of ${max}`,
   moods: ['Aggressive', 'Lousy', 'Neutral', 'Good', 'Great'],
   moodCauses: {

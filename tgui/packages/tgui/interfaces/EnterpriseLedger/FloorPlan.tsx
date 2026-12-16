@@ -1,6 +1,6 @@
 import {
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useEffect,
   useMemo,
   useRef,
@@ -13,7 +13,7 @@ import {
   type Box,
   clamp,
   drawPlan,
-  getGroupAt,
+  getRoomAt,
   getRoomShapes,
   type Size,
   TILE,
@@ -98,11 +98,7 @@ const placeMenu = (box: Box, size: Size) => {
       EDGE,
       size.width - MENU_WIDTH - EDGE,
     ),
-    top: clamp(
-      box.bottom + MENU_GAP,
-      EDGE,
-      size.height - MENU_HEIGHT - EDGE,
-    ),
+    top: clamp(box.bottom + MENU_GAP, EDGE, size.height - MENU_HEIGHT - EDGE),
   };
 };
 
@@ -169,6 +165,7 @@ export const FloorPlan = (props: FloorPlanProps) => {
   const { ref, size } = useSize();
   const [chosenView, setChosenView] = useState<View | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [anchor, setAnchor] = useState<number | null>(null);
   const drag = useRef<Drag | null>(null);
   const shapes = useMemo(() => getRoomShapes(plan, rooms), [plan, rooms]);
   const view = size && (chosenView || getFitView(size, plan));
@@ -207,12 +204,12 @@ export const FloorPlan = (props: FloorPlanProps) => {
     );
   };
 
-  const getGroup = (event: ReactPointerEvent) => {
+  const findRoom = (event: ReactPointerEvent) => {
     if (!view) {
       return null;
     }
     const point = getPoint(event);
-    return getGroupAt(
+    return getRoomAt(
       plan,
       rooms,
       Math.floor((point.x - view.x) / (TILE * view.scale)),
@@ -232,7 +229,7 @@ export const FloorPlan = (props: FloorPlanProps) => {
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const held = drag.current;
     if (!held || !size) {
-      onHover(getGroup(event));
+      onHover(findRoom(event)?.group ?? null);
       return;
     }
     const point = getPoint(event);
@@ -260,7 +257,9 @@ export const FloorPlan = (props: FloorPlanProps) => {
     drag.current = null;
     setDragging(false);
     if (held && !held.moved) {
-      onPick(getGroup(event));
+      const room = findRoom(event);
+      setAnchor(room?.id ?? null);
+      onPick(room?.group ?? null);
     }
   };
 
@@ -270,6 +269,9 @@ export const FloorPlan = (props: FloorPlanProps) => {
   };
 
   const pickedShape = shapes.find((shape) => shape.group === picked);
+  const pickedBox =
+    pickedShape &&
+    ((anchor !== null && pickedShape.parts.get(anchor)) || pickedShape.label);
 
   return (
     <div
@@ -350,12 +352,12 @@ export const FloorPlan = (props: FloorPlanProps) => {
               </div>
             );
           })}
-          {!!pickedShape && !!children && (
+          {!!pickedBox && !!children && (
             <div
               className="RmhTavern__planMenu"
               style={{
                 width: MENU_WIDTH,
-                ...placeMenu(toScreen(pickedShape.box, view), size),
+                ...placeMenu(toScreen(pickedBox, view), size),
               }}
               onPointerDown={(event) => event.stopPropagation()}
               onPointerMove={(event) => event.stopPropagation()}

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Box, Button, Input, Section, Stack, TextArea } from 'tgui-core/components';
+import {
+  Box,
+  Button,
+  Input,
+  Section,
+  Stack,
+  TextArea,
+} from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
@@ -153,7 +160,9 @@ const NoticeForm = (props: {
     <Section title={props.title}>
       <Stack vertical>
         {!!props.ownCapNote && (
-          <Stack.Item className="QuestBoard__CapNote">{props.ownCapNote}</Stack.Item>
+          <Stack.Item className="QuestBoard__CapNote">
+            {props.ownCapNote}
+          </Stack.Item>
         )}
         <Stack.Item>
           <Input
@@ -186,7 +195,10 @@ const NoticeForm = (props: {
         <Stack.Item>
           <Stack>
             <Stack.Item>
-              <Button color={props.submitColor} onClick={() => props.onSubmit(form)}>
+              <Button
+                color={props.submitColor}
+                onClick={() => props.onSubmit(form)}
+              >
                 {props.submitLabel}
               </Button>
             </Stack.Item>
@@ -220,7 +232,10 @@ const TaskCard = (props: {
 }) => {
   const { t, task } = props;
   return (
-    <div className="QuestBoard__Card" style={{ width: cardWidthFor(task, props.limits) }}>
+    <div
+      className="QuestBoard__Card"
+      style={{ width: cardWidthFor(task, props.limits) }}
+    >
       <div className="QuestBoard__Pin" />
       <div className="QuestBoard__CardTitle">{task.title}</div>
       <div
@@ -247,7 +262,10 @@ const TaskCard = (props: {
         {!task.taken && !!task.is_own_posting && (
           <>
             <Stack.Item>
-              <Button tooltip="Change the title, description, or payment" onClick={props.onStartEdit}>
+              <Button
+                tooltip="Change the title, description, or payment"
+                onClick={props.onStartEdit}
+              >
                 {t.edit}
               </Button>
             </Stack.Item>
@@ -280,7 +298,7 @@ const TaskCard = (props: {
               tooltip={
                 props.hasActiveTask
                   ? 'You already have an active job'
-                  : "Take this job - you can only hold one at a time"
+                  : 'Take this job - you can only hold one at a time'
               }
               onClick={() => props.onAct('take_task')}
             >
@@ -344,7 +362,10 @@ export const QuestBoard = () => {
 
   const pageCount = Math.max(1, Math.ceil(tasks.length / SLOT_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const visible = tasks.slice(safePage * SLOT_SIZE, safePage * SLOT_SIZE + SLOT_SIZE);
+  const visible = tasks.slice(
+    safePage * SLOT_SIZE,
+    safePage * SLOT_SIZE + SLOT_SIZE,
+  );
   const showArrows = tasks.length > SLOT_SIZE;
 
   const changePage = (delta: number) => {
@@ -360,7 +381,11 @@ export const QuestBoard = () => {
 
   const startEdit = (task: BoardTask) => {
     setEditingRef(task.ref);
-    setEditForm({ title: task.title, description: task.description_raw, payment: task.payment });
+    setEditForm({
+      title: task.title,
+      description: task.description_raw,
+      payment: task.payment,
+    });
   };
 
   const editingTask = tasks.find((task) => task.ref === editingRef) || null;
@@ -495,7 +520,8 @@ export const QuestBoard = () => {
                 )}
                 <div
                   className={
-                    'QuestBoard__Grid' + (fading ? ' QuestBoard__Grid--fading' : '')
+                    'QuestBoard__Grid' +
+                    (fading ? ' QuestBoard__Grid--fading' : '')
                   }
                 >
                   {visible.length === 0 && (
@@ -542,9 +568,13 @@ export const QuestBoard = () => {
               </Stack.Item>
               {!!data.staff_label && (
                 <Stack.Item className="QuestBoard__RosterItem">
-                  <span title={`On-duty ${data.staff_label.toLowerCase()}, if any.`}>
+                  <span
+                    title={`On-duty ${data.staff_label.toLowerCase()}, if any.`}
+                  >
                     <b>{data.staff_label}:</b>{' '}
-                    {data.staff_names.length ? data.staff_names.join(', ') : 'None on duty'}
+                    {data.staff_names.length
+                      ? data.staff_names.join(', ')
+                      : 'None on duty'}
                   </span>
                 </Stack.Item>
               )}

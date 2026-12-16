@@ -227,7 +227,7 @@ const getMorning = (locale: Locale, guests: GuestsData) => {
       value: kind,
       sub: guests.morning_locked
         ? locale.guests.morningLocked
-        : locale.formatMorningCame(kind),
+        : locale.guests.morningCame,
       tone: guests.morning_locked ? ('bad' as const) : ('good' as const),
     };
   }

@@ -138,6 +138,7 @@ const locale: Locale = {
     title: 'Гости',
     morning: 'Утренний гость',
     morningDue: 'Придёт в 8 утра',
+    morningCame: 'Уже пришёл',
     morningNext: 'Следующий придёт завтра в 8 утра',
     morningLocked: 'в 8 все входы были заперты, и гость ушёл',
     call: 'Позвать гостя',
@@ -225,7 +226,6 @@ const locale: Locale = {
   formatUnits: (amount) => `${amount} ед.`,
   formatDrinkCost: (cost) => `Выкупить за ${cost}`,
   formatShare: (share) => `${share}% цены`,
-  formatMorningCame: (kind) => `Гость уже пришёл: ${kind}`,
   formatCalls: (left, max) => `ещё ${left} из ${max}`,
   moods: ['Агрессивное', 'Паршивое', 'Нейтральное', 'Хорошее', 'Отличное'],
   moodCauses: {

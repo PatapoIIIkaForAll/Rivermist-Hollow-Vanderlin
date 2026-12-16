@@ -258,11 +258,7 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
                 FIXED_PAGES.includes(pageId) && 'RmhTavern__page--fixed',
               ])}
             >
-              <Page
-                locale={locale}
-                pageId={pageId}
-                onNavigate={openPage}
-              />
+              <Page locale={locale} pageId={pageId} onNavigate={openPage} />
             </div>
           </div>
           {guided && !!steps && (

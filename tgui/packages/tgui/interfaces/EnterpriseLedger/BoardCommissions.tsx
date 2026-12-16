@@ -169,10 +169,7 @@ const CommissionRow = (props: {
       </Box>
       <Box mt={0.5}>
         {canGive && !commission.ready && (
-          <Button
-            icon="hand-holding"
-            onClick={() => send('commission_give')}
-          >
+          <Button icon="hand-holding" onClick={() => send('commission_give')}>
             {t.give}
           </Button>
         )}
@@ -212,11 +209,7 @@ export const BoardCommissions = (props: {
           <div className="QuestBoard__HistoryTitle">{t.own}</div>
         </div>
       ) : (
-        <RequestForm
-          t={t}
-          catalogue={catalogue}
-          limits={limits}
-        />
+        <RequestForm t={t} catalogue={catalogue} limits={limits} />
       )}
       <div className="QuestBoard__HistoryTitle">{t.list}</div>
       {!commissions.length && <Box className="QuestBoard__Empty">{t.none}</Box>}

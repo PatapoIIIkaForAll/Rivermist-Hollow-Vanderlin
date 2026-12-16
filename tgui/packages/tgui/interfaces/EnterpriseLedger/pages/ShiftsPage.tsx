@@ -24,11 +24,7 @@ const SHIFT_ICONS: Record<string, string> = {
   cook: 'fire-burner',
 };
 
-const Rule = (props: {
-  icon: string;
-  label: string;
-  children: ReactNode;
-}) => (
+const Rule = (props: { icon: string; label: string; children: ReactNode }) => (
   <div className="RmhTavern__shiftRule">
     <Icon name={props.icon} />
     <span className="RmhTavern__hint">{props.label}</span>

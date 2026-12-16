@@ -82,6 +82,7 @@ const RoomMenu = (props: {
   const { act, data } = useBackend<Data>();
   const [room] = group.rooms;
   const purpose = getPurposeLabel(locale, enterprise, room.purpose);
+  const second = group.label === purpose ? room.name : purpose;
   const picked = data.picked?.id === group.id ? data.picked : null;
 
   return (
@@ -92,8 +93,8 @@ const RoomMenu = (props: {
         </span>
         <div>
           <h2>{group.label}</h2>
-          {group.label !== purpose && (
-            <div className="RmhTavern__hint">{purpose}</div>
+          {group.rooms.length === 1 && (
+            <div className="RmhTavern__hint">{second}</div>
           )}
         </div>
         <Button icon="xmark" color="transparent" onClick={onClose} />
@@ -149,12 +150,7 @@ type LegendProps = {
 const Legend = (props: LegendProps) => {
   const { locale, groups, occupants, hovered, picked, onHover, onPick } = props;
   return (
-    <Section
-      fill
-      scrollable
-      title={locale.labels.legend}
-      data-guide="legend"
-    >
+    <Section fill scrollable title={locale.labels.legend} data-guide="legend">
       {!groups.length && <Box color="label">{locale.labels.legendEmpty}</Box>}
       {groups.map((group) => (
         <Button

@@ -7,6 +7,7 @@ import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
 const URGENT_ORDER = 3 * 60 * 10;
 const URGENT_SHARE = 1 / 3;
 const GOLD_LEVEL = 4;
+const NAMED_PURPOSE = 'guest_room';
 const UPGRADE_TIPS = 2;
 
 export type TaskItem = {
@@ -76,8 +77,9 @@ export const getRoomGroups = (locale: Locale, data: Data) => {
   }
   return order.map((id) => {
     const group = groups[id];
-    if (group.rooms.length > 1) {
-      group.label = getPurposeLabel(locale, data.name, group.rooms[0].purpose);
+    const [{ purpose }] = group.rooms;
+    if (group.rooms.length > 1 || (purpose && purpose !== NAMED_PURPOSE)) {
+      group.label = getPurposeLabel(locale, data.name, purpose);
     }
     return group;
   });

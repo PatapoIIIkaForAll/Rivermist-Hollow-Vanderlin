@@ -65,8 +65,7 @@
 		return FALSE
 	for(var/list/item as anything in get_goods())
 		if(item["id"] == id)
-			sell(buyer, item)
-			return TRUE
+			return sell(buyer, item)
 	return FALSE
 
 /datum/enterprise_hand/proc/sell(mob/living/carbon/human/buyer, list/item)

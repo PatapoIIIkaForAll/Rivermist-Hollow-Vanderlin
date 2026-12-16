@@ -177,8 +177,8 @@ export const drawPlan = (canvas: HTMLCanvasElement, plan: FloorPlanData) => {
 
 export type RoomShape = {
   group: number;
-  box: Box;
   label: Box;
+  parts: Map<number, Box>;
   fill: string;
   edge: string;
 };
@@ -204,7 +204,7 @@ export const getRoomShapes = (
   const groupOf = new Map(rooms.map((room) => [room.id, room.group]));
   const cellGroups = plan.owners.map((owner) => groupOf.get(owner));
   const shapes = new Map<number, RoomShape>();
-  const parts = new Map<number, { cells: number; box: Box }>();
+  const sizes = new Map<number, number>();
   const largest = new Map<number, number>();
 
   const at = (column: number, row: number) =>
@@ -222,14 +222,13 @@ export const getRoomShapes = (
     if (!shape) {
       shape = {
         group,
-        box: emptyBox(),
         label: emptyBox(),
+        parts: new Map(),
         fill: '',
         edge: '',
       };
       shapes.set(group, shape);
     }
-    growBox(shape.box, column, row);
     shape.fill += `M${column} ${row}h1v1h-1z`;
     if (at(column, row - 1) !== group) {
       shape.edge += `M${column} ${row}h1`;
@@ -245,22 +244,23 @@ export const getRoomShapes = (
     }
 
     const owner = plan.owners[index];
-    let part = parts.get(owner);
+    let part = shape.parts.get(owner);
     if (!part) {
-      part = { cells: 0, box: emptyBox() };
-      parts.set(owner, part);
+      part = emptyBox();
+      shape.parts.set(owner, part);
     }
-    part.cells += 1;
-    growBox(part.box, column, row);
-    if (part.cells > (largest.get(group) || 0)) {
-      largest.set(group, part.cells);
-      shape.label = part.box;
+    growBox(part, column, row);
+    const size = (sizes.get(owner) || 0) + 1;
+    sizes.set(owner, size);
+    if (size > (largest.get(group) || 0)) {
+      largest.set(group, size);
+      shape.label = part;
     }
   });
   return [...shapes.values()];
 };
 
-export const getGroupAt = (
+export const getRoomAt = (
   plan: FloorPlanData,
   rooms: RoomInfo[],
   column: number,
@@ -270,5 +270,5 @@ export const getGroupAt = (
     return null;
   }
   const owner = plan.owners[row * plan.width + column];
-  return rooms.find((room) => room.id === owner)?.group ?? null;
+  return rooms.find((room) => room.id === owner) || null;
 };

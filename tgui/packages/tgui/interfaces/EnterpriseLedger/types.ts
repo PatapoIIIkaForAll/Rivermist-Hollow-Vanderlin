@@ -666,6 +666,7 @@ export type Locale = {
     title: string;
     morning: string;
     morningDue: string;
+    morningCame: string;
     morningNext: string;
     morningLocked: string;
     call: string;
@@ -747,7 +748,6 @@ export type Locale = {
   formatUnits: (amount: number) => string;
   formatDrinkCost: (cost: number) => string;
   formatShare: (share: number) => string;
-  formatMorningCame: (kind: string) => string;
   formatCalls: (left: number, max: number) => string;
   moods: string[];
   moodCauses: Record<string, string>;

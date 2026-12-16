@@ -408,7 +408,7 @@
 	return upgrades_data
 
 /datum/enterprise_room/ui_static_data(mob/user)
-	return enterprise_window_data(user)
+	return list("language" = get_preferred_ui_language(user))
 
 /datum/enterprise_room/ui_data(mob/user)
 	var/russian = get_preferred_ui_language(user) == "ru"

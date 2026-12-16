@@ -124,19 +124,18 @@ const CardLine = (props: {
           <ItemName name={item.name} translated={item.name_ru} />
         </span>
         <span className="RmhTavern__dishDots" />
-        <Button
-          className={`RmhTavern__dishPrice RmhTavern__dishPrice--${mood}`}
-          color="transparent"
-          disabled={!canPrice}
-          tooltip={
-            menu.markups
-              ? `${locale.menu.markup}: ${locale.formatMarkup(item.markup)}`
-              : undefined
-          }
-          onClick={onOpen}
-        >
-          {item.price}
-        </Button>
+        {canPrice ? (
+          <Button
+            className={`RmhTavern__dishPrice RmhTavern__dishPrice--${mood}`}
+            color="transparent"
+            tooltip={`${locale.menu.markup}: ${locale.formatMarkup(item.markup)}`}
+            onClick={onOpen}
+          >
+            {item.price}
+          </Button>
+        ) : (
+          <span>{item.price}</span>
+        )}
         <Button
           className="RmhTavern__dishRemove"
           color="transparent"
@@ -359,16 +358,17 @@ export const MenuPage = (props: PageProps) => {
       </aside>
       <div className="RmhTavern__catalogue">
         <div className="RmhTavern__catalogueTools">
-          {departments.map((id) => (
-            <Button
-              key={id}
-              icon={DEPARTMENT_ICONS[id]}
-              selected={id === department}
-              onClick={() => setChosen(id)}
-            >
-              {locale.menu.departments[id]}
-            </Button>
-          ))}
+          {departments.length > 1 &&
+            departments.map((id) => (
+              <Button
+                key={id}
+                icon={DEPARTMENT_ICONS[id]}
+                selected={id === department}
+                onClick={() => setChosen(id)}
+              >
+                {locale.menu.departments[id]}
+              </Button>
+            ))}
           <Input
             className="RmhTavern__catalogueSearch"
             placeholder={locale.menu.search}
