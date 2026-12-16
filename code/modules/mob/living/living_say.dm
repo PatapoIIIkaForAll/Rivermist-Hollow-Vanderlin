@@ -1,6 +1,3 @@
-/// Message mod set on the starred copy of a whisper heard from beyond whisper range.
-#define MODE_OVERHEARD "overheard"
-
 /mob/living/proc/Ellipsis(original_msg, chance = 50, keep_words)
 	if(chance <= 0)
 		return "..."
@@ -122,6 +119,8 @@
 			to_chat(src, span_warning("I can't speak."))
 			return
 
+	if(!signed && !saymode && !forced && stat == CONSCIOUS && !message_mods[RADIO_EXTENSION] && !message_mods[WHISPER_MODE] && !message_mods[MODE_SING] && !(say_test(message) in list("2", "3")))
+		SEND_SIGNAL(src, COMSIG_MOB_LOCAL_SPEECH_MODE, message_mods)
 	var/message_range = 7
 
 	var/succumbed = FALSE
