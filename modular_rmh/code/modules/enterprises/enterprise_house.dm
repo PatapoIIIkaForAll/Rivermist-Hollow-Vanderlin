@@ -181,6 +181,15 @@
 		return TRUE
 	return enterprise_charge_account(payer, amount, reason)
 
+/proc/enterprise_refund(mob/living/carbon/human/receiver, amount)
+	var/account = SStreasury.resolve_bank_account_key(receiver)
+	if(account in SStreasury.bank_accounts)
+		SStreasury.bank_accounts[account] += amount
+		SStreasury.log_to_steward("+[amount] back to [receiver.real_name]")
+		return
+	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, get_turf(receiver)))
+		receiver.put_in_hands(coin)
+
 /proc/enterprise_give_money(mob/living/carbon/human/receiver, amount)
 	amount = round(amount)
 	if(amount <= 0 || QDELETED(receiver))

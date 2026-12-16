@@ -93,6 +93,7 @@
 		return
 	next_search = world.time + ENTERPRISE_HAND_RETRY_TIME
 	if(chore)
+		chore.give_up()
 		drop_chore()
 	else
 		next_home = world.time + ENTERPRISE_HAND_RETRY_TIME
@@ -278,6 +279,9 @@
 	return ..()
 
 /datum/enterprise_chore/proc/take()
+	return
+
+/datum/enterprise_chore/proc/give_up()
 	return
 
 /datum/enterprise_chore/proc/is_possible()

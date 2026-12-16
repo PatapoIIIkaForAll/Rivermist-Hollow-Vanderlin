@@ -134,6 +134,7 @@
 		qdel(src)
 		return
 	ready = TRUE
+	expires_at = world.time + ENTERPRISE_COMMISSION_TIME
 	var/mob/living/carbon/human/waiting = customer_ref?.resolve()
 	if(waiting)
 		to_chat(waiting, span_notice(get_preferred_ui_language(waiting) == "ru" ? "Мой заказ в таверне готов: забрать его можно у доски." : "My order at the tavern is ready: I can pick it up at the board."))
@@ -156,9 +157,17 @@
 	return TRUE
 
 /datum/enterprise_commission/proc/expire()
+	var/turf/shelf = enterprise.get_pass_turf()
+	if(shelf)
+		for(var/obj/item/thing as anything in held)
+			thing.forceMove(shelf)
+		held.Cut()
+	if(ready)
+		qdel(src)
+		return
 	var/mob/living/carbon/human/waiting = customer_ref?.resolve()
 	if(!from_town && waiting)
-		enterprise_give_money(waiting, reward)
+		enterprise_refund(waiting, reward)
 		to_chat(waiting, span_warning(get_preferred_ui_language(waiting) == "ru" ? "Таверна не выполнила мой заказ, [reward] вернули." : "The tavern has not filled my order, the [reward] came back to me."))
 	enterprise.note_chronicle("commission_failed", list("who" = from_town ? null : customer, "dish" = enterprise_name_of(item_type), "dish_ru" = enterprise_name_of(item_type, TRUE)))
 	qdel(src)
@@ -253,7 +262,7 @@
 	var/list/item = items[id]
 	count = clamp(round(count), 1, ENTERPRISE_REQUEST_COUNT_MAX)
 	reward = clamp(round(reward), item["price"] * count, ENTERPRISE_REQUEST_PAY_MAX)
-	if(!enterprise_take_money(user, reward))
+	if(!enterprise_take_money(user, reward, "an order at the [name]"))
 		to_chat(user, span_warning(russian ? "Не хватает денег: за заказ платят вперёд, [reward]." : "Not enough money: the order is paid for in advance, [reward]."))
 		return FALSE
 	var/datum/enterprise_commission/commission = new(src, item)
@@ -274,13 +283,13 @@
 /datum/enterprise/proc/cancel_request(mob/living/carbon/human/user, datum/enterprise_commission/commission)
 	if(!commission || commission.from_town || commission.ready || commission.given || commission.customer_ref?.resolve() != user || !press(user, "cancel"))
 		return FALSE
-	enterprise_give_money(user, commission.reward)
+	enterprise_refund(user, commission.reward)
 	qdel(commission)
 	return TRUE
 
 /datum/enterprise/proc/check_commissions()
 	for(var/datum/enterprise_commission/commission as anything in commissions.Copy())
-		if(!commission.ready && world.time >= commission.expires_at)
+		if(world.time >= commission.expires_at)
 			commission.expire()
 
 /datum/enterprise/proc/give_products(mob/living/carbon/human/user, tier)
@@ -357,5 +366,5 @@
 	if(.)
 		return
 	var/datum/enterprise/enterprise = get_enterprise()
-	var/mob/living/carbon/human/user = usr
+	var/mob/living/carbon/human/user = ui.user
 	return enterprise && istype(user) && user.Adjacent(src) && enterprise.commission_act(action, params, user)

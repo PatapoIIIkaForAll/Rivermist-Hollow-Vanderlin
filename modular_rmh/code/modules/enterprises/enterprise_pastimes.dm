@@ -91,10 +91,10 @@
 	return isnull(choice) ? null : options[choice]
 
 /datum/enterprise_pastime/proc/play(mob/living/simple_animal/enterprise_patron/patron, mob/living/carbon/human/player, stake)
-	if(stake && !enterprise_take_money(player, stake))
+	stake = min(stake, patron.purse)
+	if(stake && !enterprise_take_money(player, stake, "a game at the [patron.enterprise.name]"))
 		to_chat(player, span_warning(get_preferred_ui_language(player) == "ru" ? "Не хватает денег на ставку." : "I cannot cover the stake."))
 		return
-	stake = min(stake, patron.purse)
 	patron.purse -= stake
 	patron.games_left--
 	patron.setDir(get_dir(patron, player))
@@ -191,13 +191,16 @@
 /datum/enterprise_pastime/fortune/play(mob/living/simple_animal/enterprise_patron/patron, mob/living/carbon/human/player, stake)
 	var/russian = get_preferred_ui_language(player) == "ru"
 	var/datum/enterprise/enterprise = patron.enterprise
-	if(!enterprise_take_money(player, stake))
+	if(!enterprise_take_money(player, stake, "a reading at the [enterprise.name]"))
 		to_chat(player, span_warning(russian ? "Не хватает денег." : "Not enough money."))
 		return
 	enterprise.fortunes_told[WEAKREF(player)] = enterprise.day_count + 1
 	patron.purse += stake
 	patron.visible_message(span_notice("[patron] takes the hand of [player] and studies the palm."))
 	if(!do_after(player, play_time, patron) || !can_go_on(patron, player))
+		enterprise.fortunes_told -= WEAKREF(player)
+		patron.purse -= stake
+		pay_coins(player, stake)
 		return
 	var/lucky = prob(ENTERPRISE_FORTUNE_CHANCE)
 	var/list/prophecy = splittext(pick(GLOB.enterprise_folk_lines[lucky ? "fortune_good" : "fortune_bad"]), " = ")

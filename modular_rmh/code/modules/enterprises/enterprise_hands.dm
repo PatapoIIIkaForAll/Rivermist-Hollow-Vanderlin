@@ -293,6 +293,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		if(hand.on_duty)
 			hand.pass_minute()
 			working = TRUE
+	return_advances()
 	if(working)
 		SStgui.update_uis(src)
 

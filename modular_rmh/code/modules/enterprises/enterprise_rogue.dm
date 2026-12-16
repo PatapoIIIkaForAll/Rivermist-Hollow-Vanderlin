@@ -37,6 +37,9 @@
 	if(forged_day == day_count)
 		to_chat(thief, span_warning(russian ? "Сегодня в этой книге уже кто-то подправил цифры. Лучше подождать до завтра." : "Somebody has already touched up the numbers here today. Better wait until tomorrow."))
 		return FALSE
+	if(book_balance <= 0)
+		to_chat(thief, span_warning(russian ? "Касса пуста, подправлять нечего." : "The till is empty: there is nothing to touch up."))
+		return FALSE
 	var/skill = enterprise_thief_skill(thief)
 	to_chat(thief, span_notice(russian ? "Я листаю книгу и ищу, где подправить цифры." : "I leaf through the book, looking for numbers to touch up."))
 	if(!do_after(thief, max(ENTERPRISE_FORGE_TIME - skill SECONDS, 4 SECONDS), ledger) || forged_day == day_count)

@@ -32,7 +32,7 @@
 		return enterprise.has_drink(enterprise.order_drink_families[item_type] || list(item_type), ENTERPRISE_ORDER_DRINK_PORTION) ? "ready" : null
 	if(enterprise.find_ready_dish(item_type))
 		return "ready"
-	return enterprise.count_on_duty("cook") ? "cooked" : null
+	return (enterprise.count_on_duty("cook") && length(enterprise.cook_queue) < ENTERPRISE_COOK_QUEUE_MAX) ? "cooked" : null
 
 /datum/enterprise_hand/ui_data(mob/user)
 	var/list/rows = list()
@@ -74,22 +74,26 @@
 	if(!supply)
 		body.remark(ENTERPRISE_WORK_LINE_EMPTY, item["name"])
 		return FALSE
-	if(!enterprise_take_money(buyer, price))
+	if(!enterprise_take_money(buyer, price, "an order at the [enterprise.name]"))
 		to_chat(buyer, span_warning(russian ? "Не хватает денег: нужно [price] монетами или на счёте." : "Not enough money: it takes [price] in coins or on my account."))
+		return FALSE
+	var/obj/item/bought
+	var/for_bar = item["department"] == ENTERPRISE_MENU_BAR
+	if(for_bar)
+		bought = enterprise.pour_drink(enterprise.order_drink_families[item_type] || list(item_type), ENTERPRISE_ORDER_DRINK_PORTION, get_turf(body))
+	else if(supply == "ready")
+		bought = enterprise.find_ready_dish(item_type)
+	if(!bought && (for_bar || !enterprise.queue_dish(item_type, 1, buyer, price)))
+		enterprise_refund(buyer, price)
+		body.remark(ENTERPRISE_WORK_LINE_EMPTY, item["name"])
 		return FALSE
 	enterprise.earn(price)
 	spend_energy(1)
 	enterprise.note_chronicle("sold", list("who" = buyer.real_name, "dish" = item["name"], "dish_ru" = item["name_ru"], "paid" = price))
-	var/obj/item/bought
-	if(item["department"] == ENTERPRISE_MENU_BAR)
-		bought = enterprise.pour_drink(enterprise.order_drink_families[item_type] || list(item_type), ENTERPRISE_ORDER_DRINK_PORTION, get_turf(body))
-	else if(supply == "ready")
-		bought = enterprise.find_ready_dish(item_type)
 	if(bought)
 		buyer.put_in_hands(bought)
 		body.remark(ENTERPRISE_WORK_LINE_SERVED)
 		to_chat(buyer, span_notice(russian ? "Я плачу [price] и получаю заказ." : "I pay [price] and get my order."))
 		return TRUE
-	enterprise.queue_dish(item_type, 1, buyer)
 	to_chat(buyer, span_notice(russian ? "Я плачу [price]. Повар скоро возьмётся за моё блюдо." : "I pay [price]. The cook will see to my dish shortly."))
 	return TRUE

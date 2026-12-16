@@ -146,12 +146,31 @@
 			return FALSE
 	return TRUE
 
+/datum/enterprise
+	var/alist/hopeless_spots = alist()
+
+/datum/enterprise/proc/find_dirt(turf/place)
+	var/static/list/kept = typecacheof(list(
+		/obj/effect/decal/cleanable/roguerune,
+		/obj/effect/decal/cleanable/sigil,
+		/obj/effect/decal/cleanable/meatvine_acid,
+		/obj/effect/decal/cleanable/meatvine_slow,
+		/obj/effect/decal/cleanable/dirt/dust,
+		/obj/effect/decal/cleanable/dirt/cobweb,
+	))
+	for(var/obj/effect/decal/cleanable/dirt in place)
+		if(!is_type_in_typecache(dirt, kept))
+			return dirt
+	return null
+
 /datum/enterprise/proc/find_mess(list/purposes)
 	for(var/datum/enterprise_room/room as anything in rooms)
 		if(!(room.get_purpose() in purposes))
 			continue
 		for(var/turf/member as anything in room.turfs)
-			var/obj/effect/decal/cleanable/mess = locate() in member
+			if(hopeless_spots[member] > world.time)
+				continue
+			var/obj/effect/decal/cleanable/mess = find_dirt(member)
 			if(mess)
 				return mess
 			for(var/obj/item/thing in member)
@@ -186,20 +205,36 @@
 	var/datum/weakref/order_ref
 	var/datum/weakref/customer_ref
 	var/datum/weakref/cook_ref
+	var/stocked = FALSE
+	var/paid = 0
 
 /datum/enterprise
 	var/list/datum/enterprise_cooking/cook_queue = list()
 
-/datum/enterprise/proc/queue_dish(dish_type, count = 1, mob/customer)
+/datum/enterprise/proc/queue_dish(dish_type, count = 1, mob/customer, paid = 0)
 	for(var/number in 1 to count)
 		if(length(cook_queue) >= ENTERPRISE_COOK_QUEUE_MAX)
 			break
 		var/datum/enterprise_cooking/cooking = new
 		cooking.dish_type = dish_type
 		cooking.customer_ref = customer ? WEAKREF(customer) : null
+		cooking.paid = paid
 		cook_queue += cooking
 		. = TRUE
 	guests_changed()
+
+/datum/enterprise/proc/return_advances()
+	if(count_on_duty("cook"))
+		return
+	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())
+		var/mob/living/carbon/human/customer = cooking.customer_ref?.resolve()
+		if(!cooking.paid || (customer && !spend_from_book(cooking.paid)))
+			continue
+		cook_queue -= cooking
+		if(!customer)
+			continue
+		enterprise_refund(customer, cooking.paid)
+		to_chat(customer, span_warning(get_preferred_ui_language(customer) == "ru" ? "В таверне некому готовить, [cooking.paid] вернули." : "The tavern has nobody to cook, the [cooking.paid] came back to me."))
 
 /datum/enterprise/proc/get_next_cooking(datum/enterprise_hand/cook)
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())

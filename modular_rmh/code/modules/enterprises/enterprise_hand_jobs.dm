@@ -45,6 +45,9 @@
 /datum/enterprise_chore/clean/is_possible()
 	return !QDELETED(mess) && get_turf(mess) == spot
 
+/datum/enterprise_chore/clean/give_up()
+	hand.enterprise.hopeless_spots[spot] = world.time + ENTERPRISE_HOPELESS_TIME
+
 /datum/enterprise_chore/clean/begin()
 	worker.setDir(get_dir(worker, spot))
 	worker.manual_emote("starts tidying up.")
@@ -167,13 +170,16 @@
 
 /datum/enterprise_chore/cook/begin()
 	var/datum/enterprise/enterprise = hand.enterprise
-	if(!enterprise.spend_from_book(enterprise.get_order_dish_price(cooking.dish_type)))
+	if(!cooking.stocked && !enterprise.spend_from_book(enterprise.get_order_dish_price(cooking.dish_type)))
 		var/datum/enterprise_order/order = cooking.order_ref?.resolve()
 		if(order)
 			order.retry_at = world.time + ENTERPRISE_HAND_CLEAN_TIME
-		enterprise.cook_queue -= cooking
+		if(!cooking.paid)
+			enterprise.cook_queue -= cooking
+		worker.next_search = world.time + ENTERPRISE_HAND_CLEAN_TIME
 		worker.remark(ENTERPRISE_WORK_LINE_EMPTY, enterprise_name_of(cooking.dish_type))
 		return FALSE
+	cooking.stocked = TRUE
 	enterprise.funds_changed()
 	worker.manual_emote("starts cooking.")
 	return TRUE
