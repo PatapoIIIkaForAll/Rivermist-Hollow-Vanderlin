@@ -1,46 +1,9 @@
-#define ENTERPRISE_MENU_BUTTON_WIDTH 320
-#define ENTERPRISE_MENU_BUTTON_HEIGHT 60
-#define ENTERPRISE_MENU_BUTTON_STEP 66
-#define ENTERPRISE_MENU_ALPHA_IDLE 170
-#define ENTERPRISE_MENU_ALPHA_HOVER 255
-#define ENTERPRISE_MENU_TEXT(text) {"<span style='font-family: "Pixelify Sans"; font-size: 18pt; color: #f0e2c4; text-align: center; vertical-align: middle; -dm-text-outline: 1px black'>[##text]</span>"}
 #define ENTERPRISE_LABEL_TEXT(text, size, outline) {"<span style='font-family: "Pixelify Sans"; font-size: [size]pt; color: #f0e2c4; text-align: center; vertical-align: middle; -dm-text-outline: [outline]px black'>[##text]</span>"}
 #define ENTERPRISE_LABEL_POINTS 7
 #define ENTERPRISE_DRAG_THRESHOLD 4
 #define ENTERPRISE_DRAG_CLICK_GRACE 2
 #define ENTERPRISE_FIT_MAX 16
-
-/atom/movable/screen/enterprise_menu_button
-	icon = 'modular_rmh/icons/enterprises/menu.dmi'
-	icon_state = "button"
-	plane = ABOVE_HUD_PLANE
-	layer = 3
-	alpha = ENTERPRISE_MENU_ALPHA_IDLE
-	maptext_width = ENTERPRISE_MENU_BUTTON_WIDTH
-	maptext_height = ENTERPRISE_MENU_BUTTON_HEIGHT
-	mouse_over_pointer = MOUSE_HAND_POINTER
-	mouse_drag_pointer = MOUSE_ACTIVE_POINTER
-	blockscharging = TRUE
-	del_on_map_removal = FALSE
-	var/action
-	var/datum/enterprise_viewer/viewer
-
-/atom/movable/screen/enterprise_menu_button/Destroy()
-	viewer = null
-	return ..()
-
-/atom/movable/screen/enterprise_menu_button/MouseEntered(location, control, params)
-	alpha = ENTERPRISE_MENU_ALPHA_HOVER
-
-/atom/movable/screen/enterprise_menu_button/MouseExited(location, control, params)
-	alpha = ENTERPRISE_MENU_ALPHA_IDLE
-
-/atom/movable/screen/enterprise_menu_button/Click(location, control, params)
-	if(viewer && viewer.get_user() == usr && !viewer.just_dragged())
-		viewer.choose(action)
-
-/atom/movable/screen/enterprise_menu_button/MouseDrag(over_object, src_location, over_location, src_control, over_control, params)
-	viewer?.enterprise?.drag_view(usr, params)
+#define ENTERPRISE_VIEW_KEPT 0.35
 
 /atom/movable/screen/enterprise_label
 	icon = 'modular_rmh/icons/enterprises/zone.dmi'
@@ -83,11 +46,10 @@
 	var/dragging = FALSE
 	var/drag_ended = -ENTERPRISE_DRAG_CLICK_GRACE - 1
 	var/datum/enterprise_room/hovered
-	var/datum/enterprise_room/menu_room
+	var/datum/enterprise_room/picked
 	var/datum/enterprise_room/highlighted
 	var/atom/movable/screen/enterprise_viewport/viewport
 	var/atom/movable/screen/enterprise_highlight/highlight
-	var/list/atom/movable/screen/enterprise_menu_button/buttons = list()
 
 /datum/enterprise_viewer/New(datum/enterprise/enterprise, mob/user)
 	src.enterprise = enterprise
@@ -99,18 +61,19 @@
 	highlight = new
 	if(viewing)
 		RegisterSignal(viewing, COMSIG_CLIENT_MOUSEDOWN, PROC_REF(on_mouse_down))
+		RegisterSignal(viewing, COMSIG_CLIENT_MOUSEDRAG, PROC_REF(on_mouse_drag))
 		RegisterSignal(viewing, COMSIG_CLIENT_MOUSEUP, PROC_REF(on_mouse_up))
 
 /datum/enterprise_viewer/Destroy()
-	UnregisterSignal(viewing, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEUP))
+	if(viewing)
+		UnregisterSignal(viewing, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEDRAG, COMSIG_CLIENT_MOUSEUP))
 	QDEL_NULL(viewport)
 	QDEL_NULL(highlight)
-	QDEL_LIST(buttons)
 	enterprise = null
 	user_ref = null
 	viewing = null
 	hovered = null
-	menu_room = null
+	picked = null
 	highlighted = null
 	return ..()
 
@@ -134,7 +97,8 @@
 
 /datum/enterprise_viewer/proc/show(datum/enterprise_floor/floor)
 	hovered = null
-	close_menu()
+	highlighted = null
+	highlight.overlays.Cut()
 	viewport.vis_contents.Cut()
 	viewport.vis_contents += floor.picture
 	viewport.vis_contents += floor.zones
@@ -142,6 +106,7 @@
 	viewport.vis_contents += floor.labels
 	z = floor.z
 	dress_labels()
+	update_highlight()
 
 /datum/enterprise_viewer/proc/dress_labels()
 	var/datum/enterprise_floor/floor = enterprise.get_floor(z)
@@ -151,11 +116,11 @@
 		label.dress(scale)
 
 /datum/enterprise_viewer/proc/set_view(new_scale, new_shift_x, new_shift_y)
-	close_menu()
 	var/rescaled = new_scale != scale
 	scale = new_scale
-	var/reach_x = enterprise.frame_width * ICON_SIZE_X * (1 - 1 / scale) / 2
-	var/reach_y = enterprise.frame_height * ICON_SIZE_Y * (1 - 1 / scale) / 2
+	var/reach = (1 - ENTERPRISE_VIEW_KEPT / scale) / 2
+	var/reach_x = enterprise.frame_width * ICON_SIZE_X * reach
+	var/reach_y = enterprise.frame_height * ICON_SIZE_Y * reach
 	shift_x = clamp(new_shift_x, -reach_x, reach_x)
 	shift_y = clamp(new_shift_y, -reach_y, reach_y)
 	viewport.transform = matrix(1, 0, shift_x, 0, 1, shift_y)
@@ -234,6 +199,14 @@
 	drag_shift = null
 	dragging = FALSE
 
+/datum/enterprise_viewer/proc/on_mouse_drag(client/source, atom/object, atom/over_object, src_location, over_location, src_control, over_control, params)
+	SIGNAL_HANDLER
+	if(!findtext("[src_control]", enterprise.map_key) || !LAZYACCESS(params2list(params), LEFT_CLICK))
+		return
+	var/mob/user = get_user()
+	if(user && enterprise.can_run_rooms(user))
+		drag(params)
+
 /datum/enterprise_viewer/proc/on_mouse_up(client/source, atom/object, location, control, params)
 	SIGNAL_HANDLER
 	if(dragging)
@@ -247,7 +220,7 @@
 	update_highlight()
 
 /datum/enterprise_viewer/proc/update_highlight()
-	var/datum/enterprise_room/lit = hovered || menu_room
+	var/datum/enterprise_room/lit = hovered || (picked?.z == z ? picked : null)
 	if(lit == highlighted)
 		return
 	highlighted = lit
@@ -261,88 +234,17 @@
 		if(member.z == floor.z && member.outline)
 			highlight.overlays += member.outline
 
-/datum/enterprise_viewer/proc/close_menu()
-	if(length(buttons))
-		remove_from_screen(buttons)
-		QDEL_LIST(buttons)
-	menu_room = null
+/datum/enterprise_viewer/proc/pick_room(datum/enterprise_room/room)
+	room = room?.get_leader()
+	if(picked == room)
+		return FALSE
+	picked = room
 	update_highlight()
+	return TRUE
 
-/datum/enterprise_viewer/proc/open_menu(datum/enterprise_room/room)
-	close_menu()
-	enterprise.check_rooms(room.get_members())
-	if(QDELETED(src))
-		return
-	var/datum/enterprise_floor/floor = enterprise.get_floor(room.z)
-	if(!floor || !length(room.turfs))
-		return
-	menu_room = room
-	update_highlight()
-	var/repair_cost = room.get_repair_cost()
-	var/list/actions = list(ENTERPRISE_ROOM_ACTION_UPGRADE)
-	if(repair_cost)
-		actions += ENTERPRISE_ROOM_ACTION_REPAIR
-	actions += ENTERPRISE_ROOM_ACTION_INFO
-
-	var/turf/first = room.turfs[1]
-	var/room_min_x = first.x
-	var/room_max_x = first.x
-	var/room_min_y = first.y
-	var/room_max_y = first.y
-	for(var/turf/member as anything in room.turfs)
-		room_min_x = min(room_min_x, member.x)
-		room_max_x = max(room_max_x, member.x)
-		room_min_y = min(room_min_y, member.y)
-		room_max_y = max(room_max_y, member.y)
-	var/centre_x = floor.get_pixel_x() + ((room_min_x + room_max_x) / 2 - floor.min_x + 0.5) * ICON_SIZE_X + shift_x
-	var/centre_y = floor.get_pixel_y() + ((room_min_y + room_max_y) / 2 - floor.min_y + 0.5) * ICON_SIZE_Y + shift_y
-	var/factor = menu_factor()
-	var/half_width = ENTERPRISE_MENU_BUTTON_WIDTH / 2 / factor
-	var/half_stack = ((length(actions) - 1) * ENTERPRISE_MENU_BUTTON_STEP + ENTERPRISE_MENU_BUTTON_HEIGHT) / 2 / factor
-	var/frame_x = enterprise.frame_width * ICON_SIZE_X / 2
-	var/frame_y = enterprise.frame_height * ICON_SIZE_Y / 2
-	centre_x = clamp(centre_x, frame_x - frame_x / scale + half_width, frame_x + frame_x / scale - half_width)
-	centre_y = clamp(centre_y, frame_y - frame_y / scale + half_stack, frame_y + frame_y / scale - half_stack)
-	var/russian = get_preferred_ui_language(get_user()) == "ru"
-	var/matrix/shrink = factor == 1 ? null : matrix(1 / factor, 0, 0, 0, 1 / factor, 0)
-	var/button_y = centre_y + half_stack - ENTERPRISE_MENU_BUTTON_HEIGHT / 2 / factor
-	for(var/action in actions)
-		var/atom/movable/screen/enterprise_menu_button/button = new
-		button.assigned_map = enterprise.map_key
-		button.action = action
-		button.viewer = src
-		button.maptext = ENTERPRISE_MENU_TEXT(enterprise.get_room_action_label(action, russian, repair_cost))
-		var/left = round(centre_x - ENTERPRISE_MENU_BUTTON_WIDTH / 2)
-		var/bottom = round(button_y - ENTERPRISE_MENU_BUTTON_HEIGHT / 2)
-		var/tile_x = round(left / ICON_SIZE_X)
-		var/tile_y = round(bottom / ICON_SIZE_Y)
-		button.set_position(1 + tile_x, 1 + tile_y, left - tile_x * ICON_SIZE_X, bottom - tile_y * ICON_SIZE_Y)
-		if(shrink)
-			button.transform = shrink
-		button_y -= ENTERPRISE_MENU_BUTTON_STEP / factor
-		buttons += button
-	add_to_screen(buttons)
-
-/datum/enterprise_viewer/proc/menu_factor()
-	return scale * (fit > 0 ? fit : 1)
-
-/datum/enterprise_viewer/proc/choose(action)
-	var/datum/enterprise_room/room = menu_room
-	close_menu()
-	var/mob/user = get_user()
-	if(!room || !user || !enterprise.can_run_rooms(user))
-		return
-	if(action != ENTERPRISE_ROOM_ACTION_REPAIR || enterprise.press(user, action))
-		enterprise.room_action(user, room, action)
-
-#undef ENTERPRISE_MENU_BUTTON_WIDTH
-#undef ENTERPRISE_MENU_BUTTON_HEIGHT
-#undef ENTERPRISE_MENU_BUTTON_STEP
-#undef ENTERPRISE_MENU_ALPHA_IDLE
-#undef ENTERPRISE_MENU_ALPHA_HOVER
-#undef ENTERPRISE_MENU_TEXT
 #undef ENTERPRISE_LABEL_TEXT
 #undef ENTERPRISE_LABEL_POINTS
 #undef ENTERPRISE_DRAG_THRESHOLD
 #undef ENTERPRISE_DRAG_CLICK_GRACE
 #undef ENTERPRISE_FIT_MAX
+#undef ENTERPRISE_VIEW_KEPT

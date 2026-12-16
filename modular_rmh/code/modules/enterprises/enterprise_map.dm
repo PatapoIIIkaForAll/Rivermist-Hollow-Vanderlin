@@ -21,12 +21,8 @@
 	if(enterprise && delta_y)
 		enterprise.zoom_view(usr, delta_y > 0 ? 1 : -1, params)
 
-/atom/movable/screen/enterprise_map_catcher/MouseDrag(over_object, src_location, over_location, src_control, over_control, params)
-	enterprise?.drag_view(usr, params)
-
 /atom/movable/screen/enterprise_map_catcher/Click(location, control, params)
-	if(enterprise)
-		enterprise.close_room_menu(usr)
+	enterprise?.pick_room(usr, null)
 
 /atom/movable/screen/enterprise_viewport
 	icon = 'modular_rmh/icons/enterprises/zone.dmi'
@@ -62,14 +58,11 @@
 
 /atom/movable/screen/enterprise_zone/Click(location, control, params)
 	if(room)
-		room.enterprise.open_room_menu(usr, room)
+		room.enterprise.pick_room(usr, room)
 
 /atom/movable/screen/enterprise_zone/MouseWheel(delta_x, delta_y, location, control, params)
 	if(room && delta_y)
 		room.enterprise.zoom_view(usr, delta_y > 0 ? 1 : -1, params)
-
-/atom/movable/screen/enterprise_zone/MouseDrag(over_object, src_location, over_location, src_control, over_control, params)
-	room?.enterprise?.drag_view(usr, params)
 
 /atom/movable/screen/enterprise_highlight
 	plane = ABOVE_HUD_PLANE
@@ -93,16 +86,6 @@
 	var/frame_height = ENTERPRISE_MAP_MIN_HEIGHT
 	var/list/datum/enterprise_viewer/viewers = list()
 	var/list/map_fits = list()
-
-/datum/enterprise/proc/get_room_action_label(action, russian, repair_cost)
-	switch(action)
-		if(ENTERPRISE_ROOM_ACTION_UPGRADE)
-			return russian ? "Улучшить" : "Upgrade"
-		if(ENTERPRISE_ROOM_ACTION_REPAIR)
-			return russian ? "Починить: [repair_cost]" : "Repair: [repair_cost]"
-		if(ENTERPRISE_ROOM_ACTION_INFO)
-			return russian ? "Сведения" : "Info"
-	return action
 
 /datum/enterprise/proc/build_map()
 	var/static/maps_made = 0
@@ -224,11 +207,6 @@
 	if(viewer && can_run_rooms(user))
 		viewer.zoom(direction, params)
 
-/datum/enterprise/proc/drag_view(mob/user, params)
-	var/datum/enterprise_viewer/viewer = get_viewer(user)
-	if(viewer && can_run_rooms(user))
-		viewer.drag(params)
-
 /datum/enterprise/proc/reset_view(mob/user)
 	var/datum/enterprise_viewer/viewer = get_viewer(user)
 	if(!viewer || (viewer.scale == 1 && !viewer.shift_x && !viewer.shift_y))
@@ -281,15 +259,28 @@
 	if(viewer && viewer.hovered == room)
 		viewer.set_hovered(null)
 
-/datum/enterprise/proc/open_room_menu(mob/user, datum/enterprise_room/room)
+/datum/enterprise/proc/pick_room(mob/user, datum/enterprise_room/room)
 	var/datum/enterprise_viewer/viewer = get_viewer(user)
-	if(viewer && room.z == viewer.z && can_run_rooms(user) && !viewer.just_dragged())
-		viewer.open_menu(room)
+	if(!viewer || viewer.just_dragged() || (room && !can_run_rooms(user)))
+		return FALSE
+	if(room)
+		check_rooms(room.get_members())
+	if(QDELETED(viewer) || !viewer.pick_room(room))
+		return FALSE
+	SStgui.update_uis(src)
+	return TRUE
 
-/datum/enterprise/proc/close_room_menu(mob/user)
-	var/datum/enterprise_viewer/viewer = get_viewer(user)
-	if(viewer && !viewer.just_dragged())
-		viewer.close_menu()
+/datum/enterprise/proc/get_picked_data(mob/user)
+	var/datum/enterprise_room/room = get_viewer(user)?.picked
+	if(QDELETED(room))
+		return null
+	return list(
+		"id" = room.uid,
+		"upgrade_cost" = room.level < ENTERPRISE_MAX_LEVEL ? get_upgrade_cost(room) : 0,
+		"max_level" = ENTERPRISE_MAX_LEVEL,
+		"can_grade" = can_spend_grade(room.level + 1),
+		"repair_cost" = room.get_repair_cost(),
+	)
 
 #undef ENTERPRISE_MAP_MIN_WIDTH
 #undef ENTERPRISE_MAP_MIN_HEIGHT

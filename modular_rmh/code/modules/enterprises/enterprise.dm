@@ -99,6 +99,7 @@
 		"is_staff" = is_staff(user),
 		"shifts" = get_shifts_data(user),
 		"viewed_z" = get_viewer(user)?.z,
+		"picked" = get_picked_data(user),
 		"book_balance" = book_balance,
 		"earned_round" = earned_round,
 		"earned_today" = earned_today,
@@ -148,9 +149,16 @@
 		if("hover_room")
 			hover_room(ui.user, get_room_by_id(params["room"]))
 			return FALSE
-		if("open_room")
+		if("pick_room")
+			pick_room(ui.user, get_room_by_id(params["room"]))
+			return FALSE
+		if("open_room", "repair_room")
 			var/datum/enterprise_room/room = get_room_by_id(params["room"])
-			if(room)
+			if(!room || !press(ui.user, "[action] [room.uid]"))
+				return FALSE
+			if(action == "repair_room")
+				room_action(ui.user, room, ENTERPRISE_ROOM_ACTION_REPAIR)
+			else
 				room_action(ui.user, room, params["page"] == "upgrade" ? ENTERPRISE_ROOM_ACTION_UPGRADE : ENTERPRISE_ROOM_ACTION_INFO)
 			return FALSE
 		if("survey_again")
