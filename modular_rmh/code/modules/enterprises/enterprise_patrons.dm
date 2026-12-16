@@ -30,37 +30,6 @@
 	var/bar_time = 45 SECONDS
 	var/table_time = 2 MINUTES
 	var/walk_time = 3 MINUTES
-	var/list/remarks = list()
-	var/static/list/lines = list(
-		ENTERPRISE_PATRON_LINE_NO_BAR = list(
-			"No bar to stand at? What kind of house is this?",
-			"Where does one get a drink here?",
-		),
-		ENTERPRISE_PATRON_LINE_NO_TABLE = list(
-			"Not a single free table. Shameful.",
-			"Nowhere to sit? I will remember this.",
-		),
-		ENTERPRISE_PATRON_LINE_NO_ROOM = list(
-			"No rooms left? I walked all day for this.",
-			"Full up, are you? Bah.",
-		),
-		ENTERPRISE_PATRON_LINE_LOST = list(
-			"I cannot even get there. What a maze.",
-			"The way is shut. Wonderful.",
-		),
-		ENTERPRISE_PATRON_LINE_OFFENDED = list(
-			"That is MY table! I am not staying here another moment.",
-			"Eat at your own table! I am leaving.",
-		),
-		ENTERPRISE_PATRON_LINE_FED_UP = list(
-			"I have had enough of this place.",
-			"Never again. Good day.",
-		),
-		ENTERPRISE_PATRON_LINE_FAREWELL = list(
-			"My thanks, keeper. Until next time.",
-			"A fine house. Farewell.",
-		),
-	)
 
 /mob/living/simple_animal/enterprise_patron/Initialize(mapload)
 	. = ..()
@@ -258,11 +227,6 @@
 	leave_seat()
 	enterprise?.guests_changed()
 
-/mob/living/simple_animal/enterprise_patron/proc/remark(kind)
-	var/list/choices = lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
-
 /mob/living/simple_animal/enterprise_patron/proc/complain(kind)
 	remark(kind)
 	change_mood(-1, ENTERPRISE_MOOD_CAUSE_SEAT)
@@ -273,7 +237,7 @@
 	if(guest_mood > ENTERPRISE_MOOD_NEUTRAL)
 		remark(ENTERPRISE_PATRON_LINE_FAREWELL)
 	else
-		remark_mood(guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_FAREWELL_BITTER : ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN)
+		remark(guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_FAREWELL_BITTER : ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN)
 	start_leaving()
 
 /mob/living/simple_animal/enterprise_patron/proc/start_leaving()
@@ -320,7 +284,7 @@
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
 			if(!(shift ? shift.make_order(src) : enterprise?.make_bar_order(src)))
-				remark_mood(ENTERPRISE_PATRON_LINE_TOO_DEAR)
+				remark(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
 			stay_until = world.time + (slip_stay || table_time)

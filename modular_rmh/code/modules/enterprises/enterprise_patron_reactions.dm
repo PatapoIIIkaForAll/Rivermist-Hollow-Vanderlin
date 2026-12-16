@@ -4,24 +4,6 @@
 	var/slipping = FALSE
 	var/slip_stay = 0
 	var/datum/weakref/avoided_seating
-	var/static/list/reaction_lines = list(
-		ENTERPRISE_PATRON_LINE_SCARED = list(
-			"Stop sneaking around! You are scaring me! / Хватит тут красться! Ты меня пугаешь!",
-		),
-		ENTERPRISE_PATRON_LINE_BUSY = list(
-			"Not now, I am busy.",
-			"Later, friend. I am in the middle of something.",
-		),
-		ENTERPRISE_PATRON_LINE_ASIDE = list(
-			"Pardon me. I shall find another seat.",
-			"Am I in the way? I will move along.",
-		),
-	)
-
-/mob/living/simple_animal/enterprise_patron/proc/remark_reaction(kind)
-	var/list/choices = reaction_lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
 
 /mob/living/simple_animal/enterprise_patron/proc/restart_goal()
 	goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
@@ -122,7 +104,7 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 	return null
 
 /mob/living/simple_animal/enterprise_patron/proc/take_fright(mob/living/sneaker)
-	remark_reaction(ENTERPRISE_PATRON_LINE_SCARED)
+	remark(ENTERPRISE_PATRON_LINE_SCARED)
 	enterprise.note_chronicle("guest_scared", list("guest" = guest_kind))
 	end_order()
 	stop_slipping()
@@ -196,9 +178,9 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 
 /mob/living/simple_animal/enterprise_patron/proc/step_aside()
 	if(leaving || meal_order)
-		remark_reaction(ENTERPRISE_PATRON_LINE_BUSY)
+		remark(ENTERPRISE_PATRON_LINE_BUSY)
 		return FALSE
-	remark_reaction(ENTERPRISE_PATRON_LINE_ASIDE)
+	remark(ENTERPRISE_PATRON_LINE_ASIDE)
 	var/wants_room = lodging || (ENTERPRISE_PATRON_GOAL_ROOM in goals)
 	avoided_seating = table_set ? WEAKREF(table_set) : null
 	end_order()

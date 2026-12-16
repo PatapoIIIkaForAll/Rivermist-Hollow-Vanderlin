@@ -201,6 +201,14 @@ export type ShiftData = {
   results: ShiftResults | null;
 };
 
+export type PickedRoom = {
+  id: number;
+  upgrade_cost: number;
+  max_level: number;
+  can_grade: BooleanLike;
+  repair_cost: number;
+};
+
 export type AnnexData = {
   docked: BooleanLike;
   allowed: BooleanLike;
@@ -222,6 +230,7 @@ export type Data = {
   is_staff: BooleanLike;
   shifts: ShiftData[];
   viewed_z: number | null;
+  picked: PickedRoom | null;
   frame: number[] | null;
   book_balance: number;
   earned_round: number;
@@ -388,6 +397,7 @@ export type Locale = {
     legend: string;
     legendHint: string;
     legendEmpty: string;
+    roomFinished: string;
     bookBalance: string;
     bookHint: string;
     earnedRound: string;

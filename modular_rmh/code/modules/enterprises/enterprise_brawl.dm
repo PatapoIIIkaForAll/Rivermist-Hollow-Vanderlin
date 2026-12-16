@@ -34,7 +34,7 @@
 		fighter.abandon_order()
 		fighter.restart_goal()
 	var/mob/living/simple_animal/enterprise_patron/first = members[1]
-	first.remark_trouble(ENTERPRISE_PATRON_LINE_BRAWL)
+	first.remark(ENTERPRISE_PATRON_LINE_BRAWL)
 	first.visible_message(span_danger("[first] hurls a mug across the hall, and a brawl breaks out!"))
 	playsound(first, "glassbreak", 80, TRUE)
 	new /obj/effect/decal/cleanable/debris/glass(get_turf(first))

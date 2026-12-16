@@ -52,21 +52,6 @@
 /mob/living/simple_animal/enterprise_patron
 	var/datum/enterprise_proposal/proposal
 	var/special_wish = FALSE
-	var/static/list/advance_lines = list(
-		ENTERPRISE_PATRON_LINE_TURNED_DOWN = list(
-			"A pity. Another time, then.",
-			"Ah, well. No harm in asking.",
-		),
-		ENTERPRISE_PATRON_LINE_PLEASED = list(
-			"You are the jewel of this house.",
-			"I shall be back, and not for the ale.",
-		),
-	)
-
-/mob/living/simple_animal/enterprise_patron/proc/remark_advance(kind)
-	var/list/choices = advance_lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
 
 /mob/living/simple_animal/enterprise_patron/proc/may_court(mob/living/carbon/human/worker)
 	if(!istype(worker) || !shift || !enterprise?.has_annex(ENTERPRISE_ANNEX_PLEASURE))
@@ -158,7 +143,6 @@
 	var/warmth = 0
 	var/offer_ru
 	var/offer_en
-	var/list/lines = list()
 
 /datum/enterprise_prank/advance/proc/get_offer(russian)
 	return russian ? offer_ru : offer_en
@@ -174,7 +158,7 @@
 	var/mob/living/carbon/human/worker = find_admired(patron)
 	if(!worker)
 		return FALSE
-	patron.remarks += pick(lines)
+	patron.remark(ENTERPRISE_PATRON_LINE_ADVANCE + id)
 	patron.proposal = new(src, patron, worker)
 	return TRUE
 
@@ -189,13 +173,13 @@
 
 /datum/enterprise_prank/advance/proc/complete(mob/living/simple_animal/enterprise_patron/patron, mob/living/carbon/human/worker)
 	patron.change_mood(mood_gain, ENTERPRISE_MOOD_CAUSE_COMPANY)
-	patron.remark_advance(ENTERPRISE_PATRON_LINE_PLEASED)
+	patron.remark(ENTERPRISE_PATRON_LINE_PLEASED)
 	patron.pay_favour(worker, patron.get_favour_fee(fee_share))
 	if(warmth)
 		SEND_SIGNAL(worker, COMSIG_SEX_ADJUST_AROUSAL, warmth)
 
 /datum/enterprise_prank/advance/proc/refuse(mob/living/simple_animal/enterprise_patron/patron, mob/living/carbon/human/worker)
-	patron.remark_advance(ENTERPRISE_PATRON_LINE_TURNED_DOWN)
+	patron.remark(ENTERPRISE_PATRON_LINE_TURNED_DOWN)
 	if(patron.is_unruly())
 		patron.change_mood(-1, ENTERPRISE_MOOD_CAUSE_REFUSED)
 
@@ -207,10 +191,6 @@
 	warmth = 10
 	offer_ru = "Гость просит об особой услуге и готов за неё заплатить."
 	offer_en = "The guest asks for a special service and is ready to pay for it."
-	lines = list(
-		"I hear this house offers more than ale. Care to show me?",
-		"Could I buy a little of your time as well?",
-	)
 
 /datum/enterprise_prank/advance/boldness
 	id = "boldness"
@@ -222,10 +202,6 @@
 	warmth = 15
 	offer_ru = "Гость потерял всякий стыд и просит об особой услуге прямо здесь, при всех."
 	offer_en = "The guest has lost all shame and asks for a special service right here, in plain view."
-	lines = list(
-		"Right here, right now. Let them look!",
-		"I cannot wait until we find a room!",
-	)
 
 /datum/enterprise_prank/advance/boldness/suits(mob/living/simple_animal/enterprise_patron/patron)
 	return patron.is_unruly() && ..()
@@ -238,10 +214,6 @@
 	warmth = 5
 	offer_ru = "Гость тянет меня к себе на колени."
 	offer_en = "The guest pulls me towards their lap."
-	lines = list(
-		"You have been on your feet all day. Sit with me a while.",
-		"There is room right here, if you are tired.",
-	)
 
 /datum/enterprise_prank/advance/undress
 	id = "undress"
@@ -250,10 +222,6 @@
 	fee_share = 60
 	offer_ru = "Гость просит меня снять верхнюю одежду."
 	offer_en = "The guest asks me to take off my outer clothes."
-	lines = list(
-		"It is warm in here. Would you not take something off?",
-		"A coin says you look even better without that.",
-	)
 
 /datum/enterprise_prank/advance/undress/proc/get_worn(mob/living/carbon/human/worker)
 	return worker.wear_armor || worker.wear_shirt
@@ -275,10 +243,6 @@
 	roles = list("bar", "waitress")
 	offer_ru = "Гость просит особый напиток, который есть только у меня."
 	offer_en = "The guest asks for a special drink that only I can give."
-	lines = list(
-		"They say the best drink here is not on the menu. It is yours.",
-		"Something special, if you understand me. From you.",
-	)
 
 /datum/enterprise_prank/advance/special_drink/get_offer(russian)
 	return ..() + (russian ? " Нужно не меньше [ENTERPRISE_SPECIAL_PORTION] ед. в любой посуде." : " It takes at least [ENTERPRISE_SPECIAL_PORTION] units in any vessel.")
@@ -316,10 +280,7 @@
 	meal_emote = "drinks."
 	thanks_line = ENTERPRISE_PATRON_LINE_BAR_THANKS
 	late_line = ENTERPRISE_PATRON_LINE_BAR_LATE
-	requests = list(
-		"And now, the %WHAT.",
-		"I am ready for my %WHAT.",
-	)
+	request_line = ENTERPRISE_PATRON_LINE_ASK_SPECIAL
 
 /datum/enterprise_order/special_drink/get_stay_chance()
 	return 100

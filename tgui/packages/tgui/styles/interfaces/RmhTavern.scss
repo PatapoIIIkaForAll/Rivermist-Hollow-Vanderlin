@@ -1642,3 +1642,43 @@ $ink-red: #7c2417;
     font-size: 1.2rem;
   }
 }
+
+.RmhTavern__roomRow--picked {
+  box-shadow: inset 2px 0 0 $gold-hi;
+}
+
+.RmhTavern__roomCard {
+  @include frame($card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: normal;
+  }
+}
+
+.RmhTavern__roomCard--empty {
+  color: $dim;
+  line-height: 1.45;
+}
+
+.RmhTavern__roomCardHead {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.RmhTavern__roomAction {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.RmhTavern__roomAction--bad {
+  color: $bad;
+}

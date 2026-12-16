@@ -100,42 +100,7 @@
 	var/rounds_had = 0
 	var/heard_music = FALSE
 	var/list/judged_places = list()
-	var/static/list/mood_lines = list(
-		ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN = list(
-			"Time to be off. Good day.",
-			"That will do. Farewell.",
-		),
-		ENTERPRISE_PATRON_LINE_FAREWELL_BITTER = list(
-			"I have sat in better barns.",
-			"Do not expect me back soon.",
-		),
-		ENTERPRISE_PATRON_LINE_THROWN = list(
-			"Mind where you throw that!",
-			"Is that how you serve people here?",
-		),
-		ENTERPRISE_PATRON_LINE_SPILLED = list(
-			"I am soaked! Look at this!",
-			"All over the place! What a way to pour a drink!",
-		),
-		ENTERPRISE_PATRON_LINE_TOO_DEAR = list(
-			"Too dear for my purse, keeper.",
-			"There is nothing here I can afford.",
-		),
-		ENTERPRISE_PATRON_LINE_SHORT_PAY = list(
-			"That is all it was worth. Take it.",
-			"I am not paying full price for this.",
-		),
-		ENTERPRISE_PATRON_LINE_TIP = list(
-			"And something for your trouble.",
-			"This is for you, not for the house.",
-		),
-	)
 	COOLDOWN_DECLARE(throw_cooldown)
-
-/mob/living/simple_animal/enterprise_patron/proc/remark_mood(kind)
-	var/list/choices = mood_lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
 
 /mob/living/simple_animal/enterprise_patron/proc/change_mood(amount, cause)
 	if(!amount || leaving || stat == DEAD)
@@ -187,7 +152,7 @@
 	if(!COOLDOWN_FINISHED(src, throw_cooldown) || (!spilled && meal_order?.forgives_throws))
 		return
 	COOLDOWN_START(src, throw_cooldown, ENTERPRISE_MOOD_THROW_COOLDOWN)
-	remark_mood(spilled ? ENTERPRISE_PATRON_LINE_SPILLED : ENTERPRISE_PATRON_LINE_THROWN)
+	remark(spilled ? ENTERPRISE_PATRON_LINE_SPILLED : ENTERPRISE_PATRON_LINE_THROWN)
 	enterprise?.note_chronicle("guest_upset", list("guest" = guest_kind, "spilled" = !!spilled))
 	change_mood(spilled ? -2 : -1, spilled ? ENTERPRISE_MOOD_CAUSE_SPILLED : ENTERPRISE_MOOD_CAUSE_THROWN)
 
@@ -277,7 +242,7 @@
 			continue
 		coin.pixel_x = coin.base_pixel_x + rand(-8, 8)
 		coin.pixel_y = coin.base_pixel_y + rand(-5, 5)
-	patron.remark_mood(ENTERPRISE_PATRON_LINE_TIP)
+	patron.remark(ENTERPRISE_PATRON_LINE_TIP)
 	playsound(patron, 'sound/foley/coins1.ogg', 50, TRUE, -2)
 	if(!handed)
 		patron.visible_message(span_notice("[patron] leaves a tip on the table."))

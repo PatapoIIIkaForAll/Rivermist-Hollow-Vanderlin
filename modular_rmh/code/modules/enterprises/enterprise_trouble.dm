@@ -29,10 +29,10 @@
 	log_game("[name]: [key_name(asker)] showed [patron.name] the door.")
 	if(patron.is_unruly() && prob(ENTERPRISE_REFUSE_CHANCE))
 		patron.exposed = TRUE
-		patron.remark_trouble(ENTERPRISE_PATRON_LINE_REFUSE)
+		patron.remark(ENTERPRISE_PATRON_LINE_REFUSE)
 		patron.change_mood(-1, ENTERPRISE_MOOD_CAUSE_HURT)
 		return FALSE
-	patron.remark_trouble(ENTERPRISE_PATRON_LINE_YIELD)
+	patron.remark(ENTERPRISE_PATRON_LINE_YIELD)
 	patron.abandon_order()
 	patron.start_leaving()
 	return TRUE
@@ -49,39 +49,7 @@
 	var/list/obj/item/swag = list()
 	var/datum/weakref/last_cup
 	var/datum/weakref/held_worker
-	var/static/list/trouble_lines = list(
-		ENTERPRISE_PATRON_LINE_RUCKUS = list(
-			"Another round for the whole house!",
-			"Why is everyone so quiet? Sing, you dogs!",
-			"I can drink any of you under this table!",
-		),
-		ENTERPRISE_PATRON_LINE_REFUSE = list(
-			"Make me!",
-			"I paid for this seat and I am staying in it!",
-		),
-		ENTERPRISE_PATRON_LINE_YIELD = list(
-			"All right, all right, I am going!",
-			"Hands off! I know where the door is.",
-		),
-		ENTERPRISE_PATRON_LINE_HURT = list(
-			"What was that for?!",
-			"Are you out of your mind? I did nothing!",
-		),
-		ENTERPRISE_PATRON_LINE_CAUGHT = list(
-			"Let go! Take it, take it all!",
-			"It was only a joke, I swear!",
-		),
-		ENTERPRISE_PATRON_LINE_BRAWL = list(
-			"Say that again, I dare you!",
-			"Right, that does it!",
-		),
-	)
 	COOLDOWN_DECLARE(grudge_cooldown)
-
-/mob/living/simple_animal/enterprise_patron/proc/remark_trouble(kind)
-	var/list/choices = trouble_lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
 
 /mob/living/simple_animal/enterprise_patron/proc/roll_temper()
 	var/rank = guest_status + 1
@@ -209,7 +177,7 @@
 		flight_until = 0
 		set_pace(ENTERPRISE_PATRON_DELAY)
 		if(drop_swag())
-			remark_trouble(ENTERPRISE_PATRON_LINE_CAUGHT)
+			remark(ENTERPRISE_PATRON_LINE_CAUGHT)
 			enterprise?.note_chronicle("theft_stopped", list("guest" = guest_kind))
 	enterprise?.guests_changed()
 	return TRUE
@@ -237,14 +205,14 @@
 	if(is_unruly())
 		exposed = TRUE
 		if(health <= ENTERPRISE_BRAWL_KNOCKOUT || prob(ENTERPRISE_YIELD_CHANCE))
-			remark_trouble(ENTERPRISE_PATRON_LINE_YIELD)
+			remark(ENTERPRISE_PATRON_LINE_YIELD)
 			abandon_order()
 			start_leaving()
 		return
 	if(!rough || !COOLDOWN_FINISHED(src, throw_cooldown))
 		return
 	COOLDOWN_START(src, throw_cooldown, ENTERPRISE_MOOD_THROW_COOLDOWN)
-	remark_trouble(ENTERPRISE_PATRON_LINE_HURT)
+	remark(ENTERPRISE_PATRON_LINE_HURT)
 	change_mood(-2, ENTERPRISE_MOOD_CAUSE_HURT)
 
 /datum/ai_planning_subtree/enterprise_patron_trouble/SelectBehaviors(datum/ai_controller/controller, seconds_per_tick)
@@ -294,7 +262,7 @@
 	weight = 15
 
 /datum/enterprise_prank/ruckus/perform(mob/living/simple_animal/enterprise_patron/patron)
-	patron.remark_trouble(ENTERPRISE_PATRON_LINE_RUCKUS)
+	patron.remark(ENTERPRISE_PATRON_LINE_RUCKUS)
 	return TRUE
 
 /datum/enterprise_prank/mess

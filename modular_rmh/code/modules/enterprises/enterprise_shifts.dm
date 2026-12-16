@@ -370,18 +370,14 @@
 	hand_order(order, patron)
 	if(trick)
 		order.wait_time *= ENTERPRISE_SHIFT_TRICK_TIME
-		order.requests = order.tricks
+		order.request_line = ENTERPRISE_PATRON_LINE_ASK_TRICK
 	return order
 
 /datum/enterprise_order/table_service
 	state = ENTERPRISE_ORDER_STATE_WAIT
 	meal_time = ENTERPRISE_SHIFT_MEAL_TIME
 	thanks_line = ENTERPRISE_PATRON_LINE_BAR_THANKS
-	requests = list(
-		"Over here! I will have the %WHAT.",
-		"The %WHAT for this table, if you please.",
-		"Could I get the %WHAT?",
-	)
+	request_line = ENTERPRISE_PATRON_LINE_ASK_TABLE
 
 /datum/enterprise_order/table_service/get_stay_chance()
 	return 100
@@ -403,15 +399,7 @@
 	thanks_line = ENTERPRISE_PATRON_LINE_HOT_THANKS
 	late_line = ENTERPRISE_PATRON_LINE_HOT_LATE
 	forgives_throws = TRUE
-	requests = list(
-		"I am starving! The %WHAT, and quickly!",
-		"Food! Give me the %WHAT, now!",
-		"The %WHAT, before I drop dead right here!",
-	)
-	var/list/tricks = list(
-		"I know it is not on your list. I still want the %WHAT!",
-		"Never mind the menu. Make me the %WHAT!",
-	)
+	request_line = ENTERPRISE_PATRON_LINE_ASK_HOT
 
 /datum/enterprise_order/hot_meal/get_stay_chance()
 	return 100

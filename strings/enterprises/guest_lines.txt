@@ -1,0 +1,254 @@
+[no_bar]
+No bar to stand at? What kind of house is this?
+Where does one get a drink here?
+
+[no_table]
+Not a single free table. Shameful.
+Nowhere to sit? I will remember this.
+
+[no_table/noble]
+You expect me to eat standing?
+Clear a table for me. Now.
+
+[no_room]
+No rooms left? I walked all day for this.
+Full up, are you? Bah.
+
+[lost]
+I cannot even get there. What a maze.
+The way is shut. Wonderful.
+
+[offended]
+That is MY table! I am not staying here another moment.
+Eat at your own table! I am leaving.
+
+[offended/noble]
+How dare you sit down with me uninvited?
+
+[offended/vagrant]
+Found the one good seat all year, and you take it. Figures.
+
+[fed_up]
+I have had enough of this place.
+Never again. Good day.
+
+[fed_up/sellsword]
+I have slept in trenches with better service.
+
+[farewell]
+My thanks, keeper. Until next time.
+A fine house. Farewell.
+
+[farewell/minstrel]
+I shall put this house into a song. A kind one.
+
+[farewell/merchant]
+I will tell the caravan to stop here.
+
+[farewell/noble]
+Adequate. You may expect me again.
+
+[farewell/vagrant]
+Best day I have had since harvest. Bless you.
+
+[farewell_plain]
+Time to be off. Good day.
+That will do. Farewell.
+
+[farewell_bitter]
+I have sat in better barns.
+Do not expect me back soon.
+
+[farewell_bitter/noble]
+My household will hear of this.
+
+[scared]
+Stop sneaking around! You are scaring me! / Хватит тут красться! Ты меня пугаешь!
+
+[busy]
+Not now, I am busy.
+Later, friend. I am in the middle of something.
+
+[busy/noble]
+Do I look as if I have time for you?
+
+[aside]
+Pardon me. I shall find another seat.
+Am I in the way? I will move along.
+
+[aside/vagrant]
+All right, all right. I am used to it.
+
+[order_note]
+I have left my order on the counter, by the ledger.
+My order is on the counter. I shall be at my table.
+
+[order_thanks]
+Now that was a meal. My thanks, keeper.
+Well served! Here is my coin.
+
+[order_thanks/merchant]
+Worth every coin, and I know what a coin is worth.
+
+[order_thanks/noble]
+My own cook could learn from yours.
+
+[order_late]
+I have waited long enough. Nobody brought my order.
+Still nothing on my table? I am done waiting.
+
+[order_late/noble]
+I do not wait. Remember that.
+
+[bar_thanks]
+That hit the spot. Here is my coin.
+A good pour, keeper. Keep the place open.
+
+[bar_thanks/labourer]
+Ahh. Now my back can forgive me.
+
+[bar_thanks/sellsword]
+That washes the road down.
+
+[bar_late]
+Is nobody pouring here? Forget it, then.
+Dry as a bone, this bar. Never mind my drink.
+
+[hot_thanks]
+Gods, I needed that. Here is your coin.
+Gone already! That was good. Take this.
+
+[hot_late]
+Too slow! I will find something to eat elsewhere.
+I could have starved to death waiting here!
+
+[thrown]
+Mind where you throw that!
+Is that how you serve people here?
+
+[spilled]
+I am soaked! Look at this!
+All over the place! What a way to pour a drink!
+
+[spilled/noble]
+This is silk! Do you know what silk costs?
+
+[too_dear]
+Too dear for my purse, keeper.
+There is nothing here I can afford.
+
+[dear]
+At these prices? You are robbing me.
+That costs more than my boots did.
+
+[dear/merchant]
+I know what that cost you. Shame on you, keeper.
+
+[cheap]
+That cheap? You have made yourself a friend.
+Fair prices! Who would have thought.
+
+[short_pay]
+That is all it was worth. Take it.
+I am not paying full price for this.
+
+[tip]
+And something for your trouble.
+This is for you, not for the house.
+
+[tip/noble]
+Keep the change. It only weighs me down.
+
+[closed]
+Closing already? Very well.
+Closed, is it? I was about to leave anyway.
+
+[ask_bar]
+%WHAT, keeper, if you please.
+Pour me some %WHAT, keeper.
+I will have the %WHAT.
+
+[ask_bar/sellsword]
+%WHAT. And leave the bottle where I can see it.
+
+[ask_bar/vagrant]
+I have got coin, I swear. %WHAT, please.
+
+[ask_table]
+Over here! I will have the %WHAT.
+The %WHAT for this table, if you please.
+Could I get the %WHAT?
+
+[ask_table/noble]
+Bring me the %WHAT. On a clean plate.
+
+[ask_hot]
+I am starving! The %WHAT, and quickly!
+Food! Give me the %WHAT, now!
+The %WHAT, before I drop dead right here!
+
+[ask_trick]
+I know it is not on your list. I still want the %WHAT!
+Never mind the menu. Make me the %WHAT!
+
+[ask_special]
+And now, the %WHAT.
+I am ready for my %WHAT.
+
+[hurry]
+And be quick about it!
+I have no time to lose!
+Hurry, will you?
+
+[ruckus]
+Another round for the whole house!
+Why is everyone so quiet? Sing, you dogs!
+I can drink any of you under this table!
+
+[refuse]
+Make me!
+I paid for this seat and I am staying in it!
+
+[yield]
+All right, all right, I am going!
+Hands off! I know where the door is.
+
+[hurt]
+What was that for?!
+Are you out of your mind? I did nothing!
+
+[caught]
+Let go! Take it, take it all!
+It was only a joke, I swear!
+
+[brawl]
+Say that again, I dare you!
+Right, that does it!
+
+[turned_down]
+A pity. Another time, then.
+Ah, well. No harm in asking.
+
+[pleased]
+You are the jewel of this house.
+I shall be back, and not for the ale.
+
+[advance_service]
+I hear this house offers more than ale. Care to show me?
+Could I buy a little of your time as well?
+
+[advance_boldness]
+Right here, right now. Let them look!
+I cannot wait until we find a room!
+
+[advance_lap]
+You have been on your feet all day. Sit with me a while.
+There is room right here, if you are tired.
+
+[advance_undress]
+It is warm in here. Would you not take something off?
+A coin says you look even better without that.
+
+[advance_special_drink]
+They say the best drink here is not on the menu. It is yours.
+Something special, if you understand me. From you.

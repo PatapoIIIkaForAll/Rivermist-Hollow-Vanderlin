@@ -25,17 +25,12 @@
 		show_wish()
 
 /datum/enterprise_order/proc/announce()
-	if(!length(requests))
+	if(!request_line)
 		return
-	var/static/list/hurries = list(
-		"And be quick about it!",
-		"I have no time to lose!",
-		"Hurry, will you?",
-	)
 	var/what = (dish_name && drink_name) ? "[dish_name] and the [drink_name]" : get_title()
-	patron.remarks += replacetext(pick(requests), "%WHAT", what)
+	patron.remark(request_line, what)
 	if(urgent)
-		patron.remarks += pick(hurries)
+		patron.remark(ENTERPRISE_PATRON_LINE_HURRY)
 	log_game("[enterprise.name]: [patron.name] asked for [what].")
 
 /datum/enterprise_order/proc/get_wants()
@@ -120,11 +115,7 @@
 	)
 	thanks_line = ENTERPRISE_PATRON_LINE_BAR_THANKS
 	late_line = ENTERPRISE_PATRON_LINE_BAR_LATE
-	requests = list(
-		"%WHAT, keeper, if you please.",
-		"Pour me some %WHAT, keeper.",
-		"I will have the %WHAT.",
-	)
+	request_line = ENTERPRISE_PATRON_LINE_ASK_BAR
 
 /datum/enterprise_order/bar_drink/get_wait()
 	return wait_time || enterprise.get_bar_wait()

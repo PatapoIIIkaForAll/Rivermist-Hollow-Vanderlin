@@ -49,7 +49,7 @@
 	var/settled = FALSE
 	var/needs_cutlery = FALSE
 	var/forgives_throws = FALSE
-	var/list/requests
+	var/request_line
 	var/bill = 0
 	var/list/turf/watched = list()
 	var/list/obj/item/plate/plates = list()
@@ -95,7 +95,7 @@
 	paper.updateinfolinks()
 	paper.update_appearance(UPDATE_ICON_STATE)
 	note = WEAKREF(paper)
-	patron.remark_order(ENTERPRISE_PATRON_LINE_ORDER_NOTE)
+	patron.remark(ENTERPRISE_PATRON_LINE_ORDER_NOTE)
 	log_game("[enterprise.name]: [patron.name] left an order for [dish_name] and [drink_name][wish ? ", the drink if there is any" : ""].")
 	enterprise.guests_changed()
 
@@ -314,9 +314,9 @@
 	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
 	house.log_order(src, TRUE, paid, tip)
 	if(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL)
-		eater.remark_mood(ENTERPRISE_PATRON_LINE_SHORT_PAY)
+		eater.remark(ENTERPRISE_PATRON_LINE_SHORT_PAY)
 	else
-		eater.remark_order(thanks_line)
+		eater.remark(thanks_line)
 	if(tip)
 		give_tip(tip)
 	house.earn(paid)
@@ -338,7 +338,7 @@
 	var/forgiving = morning
 	log_game("[house.name]: [waiter.name] waited in vain for [get_title()] and [stays ? "stayed on" : "left"].")
 	house.log_order(src, FALSE, 0)
-	waiter.remark_order(late_line)
+	waiter.remark(late_line)
 	waiter.end_order()
 	if(!forgiving)
 		waiter.change_mood(-1, ENTERPRISE_MOOD_CAUSE_LATE)
@@ -353,41 +353,6 @@
 	var/datum/enterprise_order/meal_order
 	var/order_tried = FALSE
 	var/morning_order = FALSE
-	var/static/list/order_lines = list(
-		ENTERPRISE_PATRON_LINE_ORDER_NOTE = list(
-			"I have left my order on the counter, by the ledger.",
-			"My order is on the counter. I shall be at my table.",
-		),
-		ENTERPRISE_PATRON_LINE_ORDER_THANKS = list(
-			"Now that was a meal. My thanks, keeper.",
-			"Well served! Here is my coin.",
-		),
-		ENTERPRISE_PATRON_LINE_ORDER_LATE = list(
-			"I have waited long enough. Nobody brought my order.",
-			"Still nothing on my table? I am done waiting.",
-		),
-		ENTERPRISE_PATRON_LINE_BAR_THANKS = list(
-			"That hit the spot. Here is my coin.",
-			"A good pour, keeper. Keep the place open.",
-		),
-		ENTERPRISE_PATRON_LINE_BAR_LATE = list(
-			"Is nobody pouring here? Forget it, then.",
-			"Dry as a bone, this bar. Never mind my drink.",
-		),
-		ENTERPRISE_PATRON_LINE_HOT_THANKS = list(
-			"Gods, I needed that. Here is your coin.",
-			"Gone already! That was good. Take this.",
-		),
-		ENTERPRISE_PATRON_LINE_HOT_LATE = list(
-			"Too slow! I will find something to eat elsewhere.",
-			"I could have starved to death waiting here!",
-		),
-	)
-
-/mob/living/simple_animal/enterprise_patron/proc/remark_order(kind)
-	var/list/choices = order_lines[kind]
-	if(length(choices))
-		remarks += pick(choices)
 
 /mob/living/simple_animal/enterprise_patron/proc/plan_order()
 	if(meal_order || order_tried || !enterprise)
@@ -531,7 +496,7 @@
 	var/obj/item/reagent_containers/food/snacks/dish = pick_from_offer(get_offer(ENTERPRISE_MENU_KITCHEN), patron, patron.purse - get_cheapest_price(drinks))
 	var/datum/reagent/consumable/drink = dish ? pick_from_offer(drinks, patron, patron.purse - get_serving_price(dish)) : null
 	if(!drink)
-		patron.remark_mood(ENTERPRISE_PATRON_LINE_TOO_DEAR)
+		patron.remark(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 		return null
 	var/datum/enterprise_order/order = new(patron, src)
 	order.morning = morning

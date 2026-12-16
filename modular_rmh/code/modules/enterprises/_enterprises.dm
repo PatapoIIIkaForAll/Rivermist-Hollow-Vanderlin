@@ -13,6 +13,7 @@
 #include "enterprise_kegs.dm"
 #include "enterprise_kitchen.dm"
 #include "enterprise_ladders.dm"
+#include "enterprise_lines.dm"
 #include "enterprise_lodgers.dm"
 #include "enterprise_map.dm"
 #include "enterprise_menu.dm"

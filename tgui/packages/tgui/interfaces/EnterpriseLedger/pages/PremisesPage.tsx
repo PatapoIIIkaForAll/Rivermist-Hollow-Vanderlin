@@ -15,9 +15,16 @@ import { useBackend } from '../../../backend';
 import { UI_INTERACTIVE } from '../../../constants';
 import { Chip, Tier } from '../parts';
 import { getPurposeIcon, getPurposeLabel } from '../purposes';
-import type { Data, FloorInfo, Locale, PageProps, RoomInfo } from '../types';
+import type {
+  Data,
+  FloorInfo,
+  Locale,
+  PageProps,
+  PickedRoom,
+  RoomInfo,
+} from '../types';
 
-const LEGEND_WIDTH = '17em';
+const LEGEND_WIDTH = '19em';
 const HOVER_DELAY = 250;
 const HOVER_BUDGET = 40;
 const HOVER_BUDGET_WINDOW = 60000;
@@ -79,8 +86,8 @@ type LegendEntry = {
 
 const getLegendEntries = (
   rooms: RoomInfo[],
-  z: number | null,
   damaged: Record<string, number>,
+  isShown: (room: RoomInfo) => boolean,
 ) => {
   const teams: Record<number, RoomInfo[]> = {};
   for (const room of rooms) {
@@ -90,7 +97,7 @@ const getLegendEntries = (
   const shown: Record<number, boolean> = {};
   const entries: LegendEntry[] = [];
   for (const room of rooms) {
-    if (room.z !== z || shown[room.group]) {
+    if (!isShown(room) || shown[room.group]) {
       continue;
     }
     shown[room.group] = true;
@@ -110,13 +117,15 @@ type LegendRowProps = {
   enterprise: string;
   entry: LegendEntry;
   occupant: string | undefined;
+  picked: boolean;
   onHover: (id: number) => void;
-  onOpen: (id: number) => void;
+  onPick: (id: number) => void;
 };
 
 const LegendRow = (props: LegendRowProps) => {
-  const { locale, enterprise, entry, occupant, onHover, onOpen } = props;
-  const { room, grouped, beds, damaged } = entry;
+  const { locale, enterprise, entry, occupant, picked, onHover, onPick } =
+    props;
+  const { room, grouped, damaged } = entry;
   const purpose = getPurposeLabel(locale, enterprise, room.purpose);
 
   return (
@@ -124,11 +133,12 @@ const LegendRow = (props: LegendRowProps) => {
       className={classes([
         'RmhTavern__roomRow',
         !!damaged && 'RmhTavern__roomRow--damaged',
+        picked && 'RmhTavern__roomRow--picked',
       ])}
       color="transparent"
       onMouseOver={() => onHover(room.id)}
       onMouseLeave={() => onHover(0)}
-      onClick={() => onOpen(room.id)}
+      onClick={() => onPick(room.id)}
     >
       <Stack align="center">
         <Stack.Item width="1.75em" textAlign="center">
@@ -142,8 +152,6 @@ const LegendRow = (props: LegendRowProps) => {
             <Tier level={room.level}>
               {locale.levelNames[room.level] || room.level}
             </Tier>
-            {!grouped && <span>{purpose}</span>}
-            {!!beds && <Chip icon="bed">{beds}</Chip>}
             {!!occupant && <Chip tone="info">{occupant}</Chip>}
             {!!damaged && (
               <Chip tone="bad" icon="house-crack">
@@ -157,33 +165,132 @@ const LegendRow = (props: LegendRowProps) => {
   );
 };
 
+const RoomCard = (props: {
+  locale: Locale;
+  enterprise: string;
+  entry: LegendEntry;
+  picked: PickedRoom;
+  occupant: string | undefined;
+}) => {
+  const { locale, enterprise, entry, picked, occupant } = props;
+  const { act } = useBackend<Data>();
+  const { room, grouped, beds, damaged } = entry;
+  const purpose = getPurposeLabel(locale, enterprise, room.purpose);
+  const finished = room.level >= picked.max_level;
+
+  return (
+    <div className="RmhTavern__roomCard">
+      <div className="RmhTavern__roomCardHead">
+        <span className="RmhTavern__sigil">
+          <Icon name={getPurposeIcon(room.purpose)} />
+        </span>
+        <div>
+          <h2>{grouped ? purpose : room.name}</h2>
+          {!grouped && <div className="RmhTavern__hint">{purpose}</div>}
+        </div>
+      </div>
+      <div className="RmhTavern__roomMeta">
+        <Tier level={room.level}>
+          {locale.levelNames[room.level] || room.level}
+        </Tier>
+        {!!beds && <Chip icon="bed">{beds}</Chip>}
+        {!!occupant && <Chip tone="info">{occupant}</Chip>}
+        {!!damaged && (
+          <Chip tone="bad" icon="house-crack">
+            {locale.formatDamaged(damaged)}
+          </Chip>
+        )}
+      </div>
+      <Button
+        fluid
+        className="RmhTavern__roomAction"
+        icon="arrow-up"
+        disabled={finished}
+        onClick={() => act('open_room', { room: room.id, page: 'upgrade' })}
+      >
+        {finished
+          ? locale.labels.roomFinished
+          : picked.upgrade_cost
+            ? locale.formatUpgrade(picked.upgrade_cost)
+            : locale.room.upgrade}
+      </Button>
+      {!!picked.repair_cost && (
+        <Button
+          fluid
+          className="RmhTavern__roomAction RmhTavern__roomAction--bad"
+          icon="hammer"
+          onClick={() => act('repair_room', { room: room.id })}
+        >
+          {locale.formatRepair(picked.repair_cost)}
+        </Button>
+      )}
+      <Button
+        fluid
+        className="RmhTavern__roomAction"
+        icon="circle-info"
+        onClick={() => act('open_room', { room: room.id })}
+      >
+        {locale.room.info}
+      </Button>
+    </div>
+  );
+};
+
 const Legend = (props: { locale: Locale }) => {
   const { locale } = props;
   const { act, data } = useBackend<Data>();
+  const rooms = data.rooms || [];
   const occupants = data.occupants || {};
   const damaged = data.damaged || {};
-  const entries = getLegendEntries(data.rooms || [], data.viewed_z, damaged);
+  const picked = data.picked;
+  const entries = getLegendEntries(
+    rooms,
+    damaged,
+    (room) => room.z === data.viewed_z,
+  );
+  const [pickedEntry] = picked
+    ? getLegendEntries(rooms, damaged, (room) => room.id === picked.id)
+    : [];
   const hover = useHoverSender((id) => act('hover_room', { room: id }));
-  const open = (id: number) => act('open_room', { room: id });
+  const pick = (id: number) => act('pick_room', { room: id });
 
   return (
-    <Section fill scrollable title={locale.labels.legend}>
-      <Box color="label" mb={1}>
-        {locale.labels.legendHint}
-      </Box>
-      {!entries.length && <Box color="label">{locale.labels.legendEmpty}</Box>}
-      {entries.map((entry) => (
-        <LegendRow
-          key={entry.room.id}
-          locale={locale}
-          enterprise={data.name}
-          entry={entry}
-          occupant={occupants[entry.room.id]}
-          onHover={hover}
-          onOpen={open}
-        />
-      ))}
-    </Section>
+    <Stack vertical fill>
+      <Stack.Item>
+        {picked && pickedEntry ? (
+          <RoomCard
+            locale={locale}
+            enterprise={data.name}
+            entry={pickedEntry}
+            picked={picked}
+            occupant={occupants[picked.id]}
+          />
+        ) : (
+          <div className="RmhTavern__roomCard RmhTavern__roomCard--empty">
+            {locale.labels.legendHint}
+          </div>
+        )}
+      </Stack.Item>
+      <Stack.Item grow>
+        <Section fill scrollable title={locale.labels.legend}>
+          {!entries.length && (
+            <Box color="label">{locale.labels.legendEmpty}</Box>
+          )}
+          {entries.map((entry) => (
+            <LegendRow
+              key={entry.room.id}
+              locale={locale}
+              enterprise={data.name}
+              entry={entry}
+              occupant={occupants[entry.room.id]}
+              picked={entry.room.group === picked?.id}
+              onHover={hover}
+              onPick={pick}
+            />
+          ))}
+        </Section>
+      </Stack.Item>
+    </Stack>
   );
 };
 

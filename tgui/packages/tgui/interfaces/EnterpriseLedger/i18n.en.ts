@@ -61,8 +61,9 @@ const locale: Locale = {
     resetView: 'Reset view',
     legend: 'Rooms on this floor',
     legendHint:
-      'Point at a room to light it up. Click it on the map for its menu, or here for its details. The mouse wheel over the map zooms in and out.',
-    legendEmpty: 'No rooms on this floor.',
+      'Click a room on the plan or in the list. Drag the plan with the mouse and zoom with the wheel.',
+    legendEmpty: 'There are no rooms on this floor.',
+    roomFinished: 'As good as it gets',
     bookBalance: 'In the ledger',
     bookHint:
       'Put coins on the ledger to pay them in. They cannot be taken back out: they go to upgrades, repairs and stock.',
