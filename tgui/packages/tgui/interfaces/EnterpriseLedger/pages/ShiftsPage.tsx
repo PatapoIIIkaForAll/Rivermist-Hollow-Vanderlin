@@ -13,9 +13,10 @@ import type {
   ShiftRules,
 } from '../types';
 
-const MAX_STARS = 3;
+const STARS = [1, 2, 3];
 const DECISECONDS_IN_SECOND = 10;
 const SECONDS_IN_MINUTE = 60;
+const EVERYONE = 100;
 
 const SHIFT_ICONS: Record<string, string> = {
   bar: 'beer-mug-empty',
@@ -23,11 +24,16 @@ const SHIFT_ICONS: Record<string, string> = {
   cook: 'fire-burner',
 };
 
-const Rule = (props: { icon: string; children: ReactNode }) => (
-  <li>
+const Rule = (props: {
+  icon: string;
+  label: string;
+  children: ReactNode;
+}) => (
+  <div className="RmhTavern__shiftRule">
     <Icon name={props.icon} />
-    <span>{props.children}</span>
-  </li>
+    <span className="RmhTavern__hint">{props.label}</span>
+    <b>{props.children}</b>
+  </div>
 );
 
 const Stat = (props: { label: string; value: number; bad?: boolean }) => (
@@ -46,23 +52,21 @@ const Stat = (props: { label: string; value: number; bad?: boolean }) => (
 
 const Results = (props: { locale: Locale; results: ShiftResults }) => {
   const { locale, results } = props;
-  const stars: ReactNode[] = [];
-  for (let index = 0; index < MAX_STARS; index++) {
-    stars.push(
-      <Icon
-        key={index}
-        name="star"
-        className={classes([
-          'RmhTavern__star',
-          index < results.stars && 'RmhTavern__star--won',
-        ])}
-      />,
-    );
-  }
   return (
     <div className="RmhTavern__shiftResults">
       <div className="RmhTavern__overline">{locale.shifts.last}</div>
-      <div>{stars}</div>
+      <div>
+        {STARS.map((star) => (
+          <Icon
+            key={star}
+            name="star"
+            className={classes([
+              'RmhTavern__star',
+              star <= results.stars && 'RmhTavern__star--won',
+            ])}
+          />
+        ))}
+      </div>
       <div>{locale.formatShiftResults(results)}</div>
     </div>
   );
@@ -89,27 +93,22 @@ const ShiftOffer = (props: {
   );
   return (
     <>
-      <ul className="RmhTavern__shiftRules">
-        <Rule icon="clock">
-          {locale.formatShiftPace(
-            span(rules.length),
-            span(rules.interval),
-            rules.crowd,
-          )}
+      <div className="RmhTavern__shiftRules">
+        <Rule icon="clock" label={locale.shiftRules.length}>
+          {span(rules.length)}
         </Rule>
-        <Rule icon="hourglass-half">
-          {locale.formatShiftWait(
-            span(rules.wait),
-            span(rules.urgent_wait),
-            rules.urgent_chance,
-          )}
+        <Rule icon="users" label={locale.shiftRules.crowd}>
+          {rules.crowd}
         </Rule>
-        {locale.shifts.extras[shift.id]?.map((line) => (
-          <Rule key={line} icon="circle-info">
-            {line}
+        {rules.urgent_chance < EVERYONE && (
+          <Rule icon="hourglass-half" label={locale.shiftRules.wait}>
+            {span(rules.wait)}
           </Rule>
-        ))}
-      </ul>
+        )}
+        <Rule icon="bolt" label={locale.shiftRules.urgent}>
+          {span(rules.urgent_wait)}
+        </Rule>
+      </div>
       <div className="RmhTavern__shiftFoot">
         {!!block && (
           <div className="RmhTavern__shiftBlock">
@@ -251,12 +250,7 @@ export const ShiftsPage = (props: PageProps) => {
                 <span className="RmhTavern__sigil">
                   <Icon name={SHIFT_ICONS[shift.id] || 'user'} />
                 </span>
-                <div>
-                  <h2>{locale.shifts.names[shift.id] || shift.id}</h2>
-                  <div className="RmhTavern__hint">
-                    {locale.shifts.about[shift.id]}
-                  </div>
-                </div>
+                <h2>{locale.shifts.names[shift.id] || shift.id}</h2>
               </header>
               {!!rules &&
                 (shift.active ? (

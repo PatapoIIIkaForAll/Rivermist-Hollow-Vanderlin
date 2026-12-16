@@ -31,6 +31,7 @@ type BoardTask = {
 };
 
 type HistoryEntry = {
+  id: number;
   title: string;
   poster_name: string;
   payment: string;
@@ -60,7 +61,7 @@ type Data = {
   staff_names: string[];
   tasks: BoardTask[];
   history: HistoryEntry[];
-  commissions?: CommissionInfo[];
+  commissions?: CommissionInfo[] | null;
   catalogue?: CatalogueItem[];
   request_limits?: RequestLimits;
   can_give?: BooleanLike;
@@ -439,8 +440,8 @@ export const QuestBoard = () => {
               {history.length === 0 && (
                 <Box className="QuestBoard__Empty">{t.historyEmpty}</Box>
               )}
-              {history.map((entry, i) => (
-                <HistoryRow key={i} t={t} entry={entry} />
+              {history.map((entry) => (
+                <HistoryRow key={entry.id} t={t} entry={entry} />
               ))}
             </div>
           ) : (

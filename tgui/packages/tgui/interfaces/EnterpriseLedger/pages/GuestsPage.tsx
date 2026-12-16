@@ -4,7 +4,7 @@ import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
 import { Zones } from '../house';
-import { capitalize, pickName } from '../names';
+import { ItemName } from '../ItemName';
 import {
   Avatar,
   Chip,
@@ -92,17 +92,16 @@ export const getDoing = (locale: Locale, guest: GuestInfo): ReactNode => {
 
 export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
   const { locale, guest } = props;
-  const kind = getGuestKind(locale, guest);
   const place = guest.goal !== 'leave' && guest.place;
 
   return (
     <div className="RmhTavern__guest">
-      <Avatar name={kind} />
+      <Avatar name={guest.name} />
       <div className="RmhTavern__guestText">
         <div className="RmhTavern__guestName">
-          {kind}
+          {guest.name}
           <span className="RmhTavern__guestStatus">
-            {locale.statuses[guest.status]}
+            {getGuestKind(locale, guest)}
           </span>
           {!!guest.drunk && (
             <Chip tone="warn" icon="wine-bottle">
@@ -150,15 +149,12 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
   const waiting = order.state === 'wait' && guest.stage === 'stay';
   const urgent = waiting && isUrgent(order);
   const place = guest.goal === 'bar' ? locale.board.atBar : guest.place;
-  const drink =
-    order.drink &&
-    [
-      capitalize(pickName(locale, order.drink, order.drink_ru)),
-      locale.formatPortion(order.portion),
-      order.wish ? locale.board.wish : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+  const amount = [
+    locale.formatPortion(order.portion),
+    order.wish ? locale.board.wish : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div
@@ -170,7 +166,7 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
       <div className="RmhTavern__orderHead">
         <span className="RmhTavern__orderWho">
           <Mood locale={locale} guest={guest} compact />
-          {getGuestKind(locale, guest)}
+          {guest.name}
         </span>
         <span className="RmhTavern__orderTags">
           {!!order.urgent && <Chip tone="bad">{locale.board.urgent}</Chip>}
@@ -180,13 +176,18 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
       {!!order.dish && (
         <div className="RmhTavern__orderLine">
           <Icon name="drumstick-bite" />
-          <span>{capitalize(pickName(locale, order.dish, order.dish_ru))}</span>
+          <span>
+            <ItemName name={order.dish} translated={order.dish_ru} />
+          </span>
         </div>
       )}
-      {!!drink && (
+      {!!order.drink && (
         <div className="RmhTavern__orderLine">
           <Icon name="wine-glass" />
-          <span>{drink}</span>
+          <span>
+            <ItemName name={order.drink} translated={order.drink_ru} /> ·{' '}
+            {amount}
+          </span>
         </div>
       )}
       {!!order.cutlery && (
@@ -268,27 +269,22 @@ const CallTile = (props: { locale: Locale; guests: GuestsData }) => {
 
 const Lodging = (props: { locale: Locale; lodging: LodgingData }) => {
   const { locale, lodging } = props;
-  const slots: ReactNode[] = [];
-  for (let index = 0; index < lodging.rooms; index++) {
-    const forPatrons = index < lodging.cap;
-    const taken = forPatrons && index < lodging.taken;
-    slots.push(
-      <span
-        key={index}
-        className={classes([
-          'RmhTavern__slot',
-          forPatrons && 'RmhTavern__slot--open',
-          taken && 'RmhTavern__slot--taken',
-        ])}
-      />,
-    );
-  }
+  const slots = Array.from({ length: lodging.rooms }, (_, room) => room + 1);
   return (
     <>
-      <div className="RmhTavern__hint">
-        {locale.formatLodging(lodging.cap, lodging.rooms)}
+      <div className="RmhTavern__slots">
+        {slots.map((slot) => (
+          <span
+            key={slot}
+            className={classes([
+              'RmhTavern__slot',
+              slot <= lodging.cap && 'RmhTavern__slot--open',
+              slot <= Math.min(lodging.cap, lodging.taken) &&
+                'RmhTavern__slot--taken',
+            ])}
+          />
+        ))}
       </div>
-      <div className="RmhTavern__slots">{slots}</div>
       <div>{locale.formatLodgingTaken(lodging.taken, lodging.cap)}</div>
     </>
   );
@@ -304,9 +300,7 @@ const Kinds = (props: { locale: Locale; guests: GuestsData }) => {
   );
   const numeral = (level: number) => locale.roman[level] || `${level}`;
   const getShare = (entry: GuestKindWeight) =>
-    entry.weight
-      ? locale.formatPercent(Math.round((entry.weight * 100) / total))
-      : locale.board.kindsNever;
+    locale.formatPercent(Math.round((entry.weight * 100) / total));
   return (
     <>
       <div className="RmhTavern__renown">
@@ -316,15 +310,14 @@ const Kinds = (props: { locale: Locale; guests: GuestsData }) => {
         )}
         <Meter value={guests.renown} max={guests.renown_max} tone="gold" />
       </div>
-      <div className="RmhTavern__hint">{locale.board.kindsHint}</div>
       {statuses.map((status) => (
         <div key={status} className="RmhTavern__kindGroup">
           <div className="RmhTavern__overline">{locale.statuses[status]}</div>
           {kinds
             .filter((entry) => entry.status === status)
             .map((entry) => (
-              <div key={entry.kind} className="RmhTavern__kind">
-                <span>{locale.guestKinds[entry.kind] || entry.kind}</span>
+              <div key={entry.id} className="RmhTavern__kind">
+                <span>{locale.guestKinds[entry.id] || entry.id}</span>
                 <Meter value={entry.weight} max={heaviest} />
                 <span className="RmhTavern__kindWeight">{getShare(entry)}</span>
               </div>
@@ -431,7 +424,6 @@ export const GuestsPage = (props: PageProps) => {
           </Section>
         )}
       </div>
-      <div className="RmhTavern__hint">{locale.guests.hint}</div>
     </div>
   );
 };

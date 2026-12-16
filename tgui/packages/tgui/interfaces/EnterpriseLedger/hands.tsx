@@ -10,7 +10,8 @@ import {
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
-import { capitalize, pickName } from './names';
+import { ItemName } from './ItemName';
+import { capitalize } from './names';
 import { Chip, Empty, Meter, type Tone } from './parts';
 import type {
   CookingInfo,
@@ -21,7 +22,7 @@ import type {
   Locale,
 } from './types';
 
-const MAX_GRADE = 3;
+const GRADES = [1, 2, 3];
 const TIRED = 30;
 const LOWEST_MOOD = -2;
 const ABOUT_LENGTH = 240;
@@ -43,22 +44,20 @@ const STATE_TONES: Record<string, Tone> = {
   show_out: 'warn',
 };
 
-const Stars = (props: { grade: number }) => {
-  const stars: ReactNode[] = [];
-  for (let index = 0; index < MAX_GRADE; index++) {
-    stars.push(
+const Stars = (props: { grade: number }) => (
+  <span className="RmhTavern__stars">
+    {GRADES.map((grade) => (
       <Icon
-        key={index}
+        key={grade}
         name="star"
         className={classes([
           'RmhTavern__star',
-          index < props.grade && 'RmhTavern__star--won',
+          grade <= props.grade && 'RmhTavern__star--won',
         ])}
-      />,
-    );
-  }
-  return <span className="RmhTavern__stars">{stars}</span>;
-};
+      />
+    ))}
+  </span>
+);
 
 const Portrait = (props: { hand: HandInfo }) => {
   const { hand } = props;
@@ -122,14 +121,10 @@ const Cooking = (props: { locale: Locale }) => {
   const [picked, setPicked] = useState<number | null>(null);
   const cooking = data.cooking || [];
   const dishes = (data.menu_items || [])
-    .filter(
-      (item) =>
-        item.department === 'kitchen' &&
-        item.tier <= (data.menu?.max_tier ?? 0),
-    )
+    .filter((item) => item.department === 'kitchen')
     .map((item) => ({
       value: item.id,
-      displayText: capitalize(pickName(locale, item.name, item.name_ru)),
+      displayText: capitalize(item.name),
     }))
     .sort((a, b) => a.displayText.localeCompare(b.displayText));
   const getWho = (entry: CookingInfo) => {
@@ -142,10 +137,12 @@ const Cooking = (props: { locale: Locale }) => {
     <div className="RmhTavern__queue">
       <div className="RmhTavern__hint">{text.queue}</div>
       {!cooking.length && <div>{text.queueNone}</div>}
-      {cooking.map((entry, index) => (
-        <div key={index} className="RmhTavern__queueRow">
+      {cooking.map((entry) => (
+        <div key={entry.id} className="RmhTavern__queueRow">
           <Icon name={entry.started ? 'fire' : 'hourglass-half'} />
-          <span>{capitalize(pickName(locale, entry.name, entry.name_ru))}</span>
+          <span>
+            <ItemName name={entry.name} translated={entry.name_ru} />
+          </span>
           <span className="RmhTavern__hint">{getWho(entry)}</span>
         </div>
       ))}
@@ -328,8 +325,7 @@ const ApplicantRow = (props: { locale: Locale; hand: HandInfo }) => {
         </div>
         <div className="RmhTavern__guestDoing">
           {text.looks[hand.look]} ·{' '}
-          {text.formatTemper(text.tempers[hand.temper])} ·{' '}
-          {text.rolesAbout[hand.role]}
+          {text.formatTemper(text.tempers[hand.temper])}
         </div>
       </div>
       <div className="RmhTavern__handWage">{locale.formatWage(hand.wage)}</div>
@@ -360,7 +356,7 @@ const Editor = (props: {
   const { act } = useBackend<Data>();
   const text = locale.staff;
   const [form, setForm] = useState<HandForm>(() => ({
-    role: hand?.role || rules[0].role,
+    role: hand?.role || rules[0].id,
     name: hand?.name || '',
     look: hand?.look || rules[0].looks[0],
     temper: hand?.temper || Object.keys(text.tempers)[0],
@@ -368,7 +364,7 @@ const Editor = (props: {
     about: hand?.about || '',
     portrait: hand?.portrait || '',
   }));
-  const rule = rules.find((entry) => entry.role === form.role) || rules[0];
+  const rule = rules.find((entry) => entry.id === form.role) || rules[0];
   const change = (part: Partial<HandForm>) => setForm({ ...form, ...part });
   const save = () => {
     act(hand ? 'hand_edit' : 'hand_create', { ...form, id: hand?.id });
@@ -381,14 +377,12 @@ const Editor = (props: {
           <Field label={text.role}>
             {rules.map((entry) => (
               <Button
-                key={entry.role}
-                icon={ROLE_ICONS[entry.role]}
-                selected={entry.role === form.role}
-                onClick={() =>
-                  change({ role: entry.role, look: entry.looks[0] })
-                }
+                key={entry.id}
+                icon={ROLE_ICONS[entry.id]}
+                selected={entry.id === form.role}
+                onClick={() => change({ role: entry.id, look: entry.looks[0] })}
               >
-                {text.roles[entry.role]}
+                {text.roles[entry.id]}
               </Button>
             ))}
           </Field>
@@ -487,7 +481,6 @@ export const Hands = (props: {
   return (
     <>
       <div className="RmhTavern__handsHead">
-        <div className="RmhTavern__hint">{text.handsHint}</div>
         <Button
           icon="user-pen"
           data-guide="create"
@@ -516,17 +509,11 @@ export const Applicants = (props: { locale: Locale; hands: HandInfo[] }) => {
   const { locale, hands } = props;
   const text = locale.staff;
   return (
-    <>
-      <div className="RmhTavern__hint">{text.applicantsHint}</div>
-      {hands.length ? (
-        <Section>
-          {hands.map((hand) => (
-            <ApplicantRow key={hand.id} locale={locale} hand={hand} />
-          ))}
-        </Section>
-      ) : (
-        <Empty icon="user-plus">{text.applicantsNone}</Empty>
-      )}
-    </>
+    <Section>
+      {hands.map((hand) => (
+        <ApplicantRow key={hand.id} locale={locale} hand={hand} />
+      ))}
+      {!hands.length && <Empty icon="user-plus">{text.applicantsNone}</Empty>}
+    </Section>
   );
 };

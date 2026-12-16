@@ -1,8 +1,41 @@
 import type { BooleanLike } from 'tgui-core/react';
 
+export type Feature =
+  | 'kitchen'
+  | 'commissions'
+  | 'grades'
+  | 'stores'
+  | 'mood'
+  | 'trouble'
+  | 'gold';
+
+export type PlanSprite = [
+  icon: number,
+  state: string,
+  dir: number,
+  plane: number,
+  layer: number,
+  x?: number,
+  y?: number,
+  tint?: string | null,
+  alpha?: number,
+  turn?: number[] | null,
+];
+
+export type FloorPlanData = {
+  floor: number;
+  version: string;
+  width: number;
+  height: number;
+  icons: string[];
+  sprites: PlanSprite[];
+  looks: number[][];
+  cells: (number[] | 0)[];
+  owners: number[];
+};
+
 export type PrestigeGrade = {
-  level: number;
-  unlocked: BooleanLike;
+  id: number;
   saved: BooleanLike;
   spent: BooleanLike;
 };
@@ -34,7 +67,7 @@ export type GuestInfo = {
   stage: string;
   place: string | null;
   status: number;
-  mood: number;
+  mood: number | null;
   cause: string | null;
   drunk: number;
   trouble: GuestTrouble | null;
@@ -149,7 +182,7 @@ export type DayData = {
 };
 
 export type LevelPerk = {
-  level: number;
+  id: number;
   threshold: number;
   rent_share: number;
   eviction: number;
@@ -162,7 +195,7 @@ export type LevelPerk = {
 };
 
 export type GuestKindWeight = {
-  kind: string;
+  id: string;
   status: number;
   weight: number;
 };
@@ -175,7 +208,7 @@ export type MenuItem = {
   name: string;
   name_ru?: string | null;
   tier: number;
-  price: number;
+  base: number;
   icon?: string | null;
   icon_state?: string | null;
   color?: string | null;
@@ -183,11 +216,10 @@ export type MenuItem = {
 
 export type MenuData = {
   listed: Record<MenuDepartment, number[]>;
-  max_tier: number;
+  departments: MenuDepartment[];
   minimum: number;
   portion: number;
-  prices: number[];
-  markups: Record<string, number>;
+  markups: Record<string, number> | null;
   markup_min: number;
   markup_max: number;
   markup_step: number;
@@ -244,7 +276,6 @@ export type ShiftData = {
 export type PickedRoom = {
   id: number;
   upgrade_cost: number;
-  max_level: number;
   can_grade: BooleanLike;
   repair_cost: number;
 };
@@ -302,7 +333,7 @@ export type HandInfo = {
 };
 
 export type HandRules = {
-  role: string;
+  id: string;
   looks: string[];
   wages: number[];
   limit: number;
@@ -319,6 +350,7 @@ export type HandForm = {
 };
 
 export type CookingInfo = {
+  id: number;
   name: string;
   name_ru: string | null;
   guest: BooleanLike;
@@ -377,13 +409,14 @@ export type AnnexData = {
 };
 
 export type Data = {
+  language: string;
+  translate: BooleanLike;
   name: string;
-  map: string | null;
   floors: FloorInfo[];
   rooms: RoomInfo[];
   perks: LevelPerk[];
   upgrade_costs: number[];
-  soon_pages: string[];
+  features: Feature[];
   menu_items: MenuItem[];
   shift_rules: ShiftRules[];
   hand_rules: HandRules[];
@@ -392,9 +425,8 @@ export type Data = {
   can_manage: BooleanLike;
   is_staff: BooleanLike;
   shifts: ShiftData[];
-  viewed_z: number | null;
+  plan?: FloorPlanData;
   picked: PickedRoom | null;
-  frame: number[] | null;
   book_balance: number;
   earned_round: number;
   earned_today: number;
@@ -406,10 +438,11 @@ export type Data = {
   staff: StaffData | null;
   hands: HandInfo[] | null;
   cooking: CookingInfo[];
-  commissions: CommissionInfo[];
+  commissions: CommissionInfo[] | null;
   exports: ExportInfo[];
   occupants: Record<string, string> | null;
   damaged: Record<string, number> | null;
+  soiled: Record<string, number[]> | null;
   debug: DebugData | null;
   chronicle: ChronicleEntry[];
   day: DayData | null;
@@ -430,7 +463,7 @@ export type RoomInfo = {
 };
 
 export type FloorInfo = {
-  z: number;
+  id: number;
   basement: BooleanLike;
   tiles: number;
 };
@@ -491,6 +524,8 @@ export type RoomData = {
   seatings: number;
   contents: ContentLine[];
   upgrades: UpgradeLine[];
+  stains: number;
+  bodies: number;
   repair_cost: number;
   repair_account_cost: number;
   tenant: TenantInfo | null;
@@ -560,7 +595,6 @@ export type Locale = {
   levelNames: string[];
   guestKinds: Record<string, string>;
   labels: {
-    yourRole: string;
     roleManager: string;
     roleStaff: string;
     roleOutsider: string;
@@ -571,16 +605,12 @@ export type Locale = {
     premises: string;
     premisesMissing: string;
     basement: string;
-    guestRooms: string;
-    guestRoomsNone: string;
     surveyAgain: string;
     resetView: string;
     legend: string;
-    legendHint: string;
+    planWaiting: string;
     legendEmpty: string;
-    roomFinished: string;
     bookBalance: string;
-    bookHint: string;
     earnedRound: string;
     earnedToday: string;
   };
@@ -590,10 +620,7 @@ export type Locale = {
     earned: string;
     next: string;
     nextNone: string;
-    roundNote: string;
     gradesTitle: string;
-    gradesHint: string;
-    gradeLocked: string;
     gradeEmpty: string;
     gradeReady: string;
     gradeSpent: string;
@@ -632,30 +659,22 @@ export type Locale = {
     upgradeItemsNone: string;
     upgradeMaxLevel: string;
     upgradeBlocked: string;
-    upgradeNotForSale: string;
     upgradeFunds: string;
     prestigeGrade: string;
-    prestigeGradeHint: string;
   };
   guests: {
     title: string;
-    hint: string;
     morning: string;
     morningDue: string;
     morningNext: string;
     morningLocked: string;
-    calls: string;
     call: string;
     callStaff: string;
     callNone: string;
     callLocked: string;
-    entrance: string;
-    entranceOpen: string;
     entranceClosed: string;
     present: string;
     presentNone: string;
-    who: string;
-    doing: string;
     barStay: string;
     barWalk: string;
     tableStay: string;
@@ -692,20 +711,16 @@ export type Locale = {
   };
   stock: {
     title: string;
-    hint: string;
     capacity: string;
     empty: string;
     price: string;
-    buy: string;
     funds: string;
   };
   kegs: {
     title: string;
-    hint: string;
     stored: string;
     volume: string;
     custom: string;
-    noKegs: string;
     empty: string;
     store: string;
     takeEmpty: string;
@@ -715,21 +730,18 @@ export type Locale = {
     funds: string;
     share: string;
   };
-  formatPremises: (floors: number, basements: number, tiles: number) => string;
   formatFloor: (number: number) => string;
   formatTiles: (tiles: number) => string;
-  formatBeds: (beds: number) => string;
   formatRepair: (cost: number) => string;
   formatRepairHint: (book: number, account: number) => string;
   formatDamaged: (count: number) => string;
+  formatStains: (count: number) => string;
+  formatBodies: (count: number) => string;
   formatGone: (count: number) => string;
   formatMisplaced: (count: number) => string;
   formatBroken: (count: number) => string;
-  formatLevel: (level: number, maxLevel: number) => string;
-  formatLevelUp: (level: number, nextLevel: number) => string;
   formatStay: (hours: number, minutes: number) => string;
   formatUpgrade: (cost: number) => string;
-  formatRent: (rent: number) => string;
   formatBuy: (cost: number) => string;
   formatCapacity: (cap: number) => string;
   formatUnits: (amount: number) => string;
@@ -744,7 +756,6 @@ export type Locale = {
   drunkSteps: string[];
   troubles: Record<GuestTrouble, string>;
   troubleTasks: Record<GuestTrouble, string>;
-  troubleHints: Record<GuestTrouble, string>;
   orders: {
     walk: string;
     note: string;
@@ -755,7 +766,6 @@ export type Locale = {
     barWait: string;
     barMeal: string;
   };
-  formatOrderLeft: (minutes: number) => string;
   menu: {
     cardTitle: string;
     departments: Record<MenuDepartment, string>;
@@ -765,9 +775,6 @@ export type Locale = {
     remove: string;
     clear: string;
     clearConfirm: string;
-    followed: string;
-    asleep: string;
-    kitchenHint: string;
     taskTitle: string;
     markup: string;
     markupAll: string;
@@ -777,14 +784,10 @@ export type Locale = {
   };
   formatMarkup: (value: number) => string;
   formatMenuMissing: (missing: number) => string;
-  formatMenuLocked: (count: number, numeral: string) => string;
   formatMenuTier: (tier: number) => string;
-  formatMenuBarHint: (portion: number) => string;
   formatTaskMenu: (departments: string[]) => string;
   shifts: {
     names: Record<string, string>;
-    about: Record<string, string>;
-    extras: Record<string, string[]>;
     blocks: Record<string, string>;
     start: string;
     stop: string;
@@ -813,11 +816,9 @@ export type Locale = {
     closeIt: string;
     closeConfirm: string;
     doors: string;
-    doorsHint: string;
     zones: Record<string, string>;
     zoneClosed: string;
     cash: string;
-    cashHint: string;
     take: string;
     takeAll: string;
   };
@@ -830,7 +831,6 @@ export type Locale = {
     away: string;
     dismissed: string;
     wage: string;
-    peopleHint: string;
     recruit: string;
     lookAround: string;
     recruitNone: string;
@@ -839,12 +839,9 @@ export type Locale = {
     dismiss: string;
     recall: string;
     sure: string;
-    handsHint: string;
     handsNone: string;
-    applicantsHint: string;
     applicantsNone: string;
     roles: Record<string, string>;
-    rolesAbout: Record<string, string>;
     grades: string[];
     tempers: Record<string, string>;
     formatTemper: (temper: string) => string;
@@ -881,7 +878,6 @@ export type Locale = {
     portraitHint: string;
     save: string;
     cancel: string;
-    ownerOnly: string;
   };
   formatWage: (wage: number) => string;
   formatShifts: (shifts: number, paid: number) => string;
@@ -890,16 +886,12 @@ export type Locale = {
   formatCustomer: (name: string) => string;
   commissions: {
     town: string;
-    townHint: string;
     townNone: string;
     people: string;
-    peopleHint: string;
     peopleNone: string;
     sent: string;
-    sentHint: string;
     sentNone: string;
     give: string;
-    giveHint: string;
     ready: string;
   };
   formatReward: (reward: number) => string;
@@ -913,22 +905,18 @@ export type Locale = {
     empty: string;
   };
   formatSeller: (name: string, role: string) => string;
-  formatShiftPace: (length: string, interval: string, crowd: number) => string;
-  formatShiftWait: (wait: string, urgentWait: string, chance: number) => string;
+  shiftRules: {
+    length: string;
+    crowd: string;
+    wait: string;
+    urgent: string;
+  };
   formatShiftRest: (clock: string) => string;
   formatShiftMenu: (departments: string[]) => string;
   formatShiftResults: (results: ShiftResults) => string;
-  nav: {
-    manage: string;
-    soon: string;
-    soonTag: string;
-    soonHint: string;
-  };
-  subtitles: Record<string, string>;
   roman: string[];
   dayParts: Record<DayPart, string>;
   dayNext: Record<DayPart, string>;
-  dayHints: Record<DayPart, string>;
   formatDayLeft: (next: string, clock: string) => string;
   kpi: {
     book: string;
@@ -950,24 +938,17 @@ export type Locale = {
     title: string;
     quiet: string;
     locked: string;
-    lockedMorning: string;
-    lockedLater: string;
-    damagedHint: string;
     call: string;
     open: string;
     closed: string;
-    closedHint: string;
-    debtHint: string;
   };
   formatTaskWait: (guest: string, dish: string) => string;
   formatTaskNote: (guest: string) => string;
   formatTaskMood: (guest: string, mood: string) => string;
   formatTaskTrouble: (guest: string, trouble: string) => string;
-  formatTaskDamaged: (room: string, count: number) => string;
   formatTaskCalls: (left: number) => string;
   formatTaskUpgrade: (room: string, level: number) => string;
   formatTaskUpgradeCost: (cost: number, funds: number) => string;
-  formatTaskReady: (name: string) => string;
   formatTaskDebt: (name: string) => string;
   formatLeft: (clock: string) => string;
   chronicle: {
@@ -992,8 +973,6 @@ export type Locale = {
     guestsTitle: string;
     lodgingTitle: string;
     kindsTitle: string;
-    kindsHint: string;
-    kindsNever: string;
     wish: string;
     eating: string;
     carrying: string;
@@ -1004,11 +983,9 @@ export type Locale = {
   };
   formatPortion: (portion: number) => string;
   formatRenown: (numeral: string, max: string) => string;
-  formatLodging: (cap: number, rooms: number) => string;
   formatLodgingTaken: (taken: number, cap: number) => string;
   perks: {
     title: string;
-    hint: string;
     now: string;
     next: string;
     threshold: string;
@@ -1033,6 +1010,5 @@ export type Locale = {
 export type PageProps = {
   locale: Locale;
   pageId: string;
-  guided: boolean;
   onNavigate: (pageId: string) => void;
 };

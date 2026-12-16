@@ -1,7 +1,7 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
 import { type ComponentType, useRef, useState } from 'react';
-import { Button, Icon, Tooltip } from 'tgui-core/components';
+import { Button, Icon } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
@@ -54,36 +54,26 @@ type NavItemProps = {
   label: string;
   active?: boolean;
   badge?: Badge;
-  soon?: string;
-  tooltip?: string;
-  onClick?: () => void;
+  onClick: () => void;
 };
 
 const NavItem = (props: NavItemProps) => {
-  const { icon, label, active, badge, soon, tooltip, onClick } = props;
+  const { icon, label, active, badge, onClick } = props;
   return (
     <Button
       className={classes([
         'RmhTavern__navItem',
         active && 'RmhTavern__navItem--active',
-        !!soon && 'RmhTavern__navItem--soon',
       ])}
       color="transparent"
-      disabled={!!soon}
-      tooltip={tooltip}
-      tooltipPosition="right"
       onClick={onClick}
     >
       <Icon name={icon} />
       <span className="RmhTavern__navText">{label}</span>
-      {soon ? (
-        <span className="RmhTavern__soonTag">{soon}</span>
-      ) : (
-        !!badge?.count && (
-          <span className={`RmhTavern__badge RmhTavern__badge--${badge.tone}`}>
-            {badge.count}
-          </span>
-        )
+      {!!badge?.count && (
+        <span className={`RmhTavern__badge RmhTavern__badge--${badge.tone}`}>
+          {badge.count}
+        </span>
       )}
     </Button>
   );
@@ -110,7 +100,6 @@ const Sidebar = (props: SidebarProps) => {
   const { locale, pages, pageId, onSelect } = props;
   const { data } = useBackend<Data>();
   const badges: Record<string, Badge> = getBadges(locale, data);
-  const soon = data.soon_pages || [];
   const enterpriseName = locale.enterpriseNames[data.name] || data.name;
   const working = (data.shifts || [])
     .filter((shift) => shift.active)
@@ -127,7 +116,6 @@ const Sidebar = (props: SidebarProps) => {
           <div className="RmhTavern__brandSub">{locale.windowTitle}</div>
         </div>
       </div>
-      <div className="RmhTavern__navLabel">{locale.nav.manage}</div>
       {pages.map((id) => (
         <NavItem
           key={id}
@@ -138,20 +126,6 @@ const Sidebar = (props: SidebarProps) => {
           onClick={() => onSelect(id)}
         />
       ))}
-      {!!soon.length && (
-        <>
-          <div className="RmhTavern__navLabel">{locale.nav.soon}</div>
-          {soon.map((id) => (
-            <NavItem
-              key={id}
-              icon="hourglass-half"
-              label={locale.pages[id] || id}
-              soon={locale.nav.soonTag}
-              tooltip={locale.nav.soonHint}
-            />
-          ))}
-        </>
-      )}
       <div className="RmhTavern__sideFooter">
         <div className="RmhTavern__purse">
           <span className="RmhTavern__purseLabel">
@@ -191,8 +165,7 @@ const Sidebar = (props: SidebarProps) => {
 
 const DayChip = (props: { locale: Locale; day: DayData }) => {
   const { locale, day } = props;
-  const hint = locale.dayHints[day.next];
-  const chip = (
+  return (
     <div className="RmhTavern__day">
       <Icon name={DAY_ICONS[day.part] || 'sun'} />
       <div>
@@ -207,13 +180,6 @@ const DayChip = (props: { locale: Locale; day: DayData }) => {
         </div>
       </div>
     </div>
-  );
-  return hint ? (
-    <Tooltip content={hint} position="bottom-end">
-      {chip}
-    </Tooltip>
-  ) : (
-    chip
   );
 };
 
@@ -231,9 +197,6 @@ const Header = (props: {
       <div>
         <div className="RmhTavern__overline">{enterpriseName}</div>
         <h1 className="RmhTavern__title">{locale.pages[pageId] || pageId}</h1>
-        {!!locale.subtitles[pageId] && (
-          <div className="RmhTavern__subtitle">{locale.subtitles[pageId]}</div>
-        )}
       </div>
       <div className="RmhTavern__headerSide">
         <OpenToggle locale={locale} />
@@ -298,7 +261,6 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
               <Page
                 locale={locale}
                 pageId={pageId}
-                guided={guided}
                 onNavigate={openPage}
               />
             </div>

@@ -4,8 +4,8 @@ import { Button } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
+import { ItemName } from './ItemName';
 import { MENU_DEPARTMENTS } from './menu';
-import { capitalize, pickName } from './names';
 import { Empty } from './parts';
 import type { Locale, SaleData, SaleItem } from './types';
 
@@ -16,7 +16,7 @@ const SaleLine = (props: { locale: Locale; item: SaleItem }) => {
   return (
     <div className="RmhTavern__dish">
       <span className="RmhTavern__dishName">
-        {capitalize(pickName(locale, item.name, item.name_ru))}
+        <ItemName name={item.name} translated={item.name_ru} />
       </span>
       <span className="RmhTavern__dishDots" />
       <span>{item.price}</span>

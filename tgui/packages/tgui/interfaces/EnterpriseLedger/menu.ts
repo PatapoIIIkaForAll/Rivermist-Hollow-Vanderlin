@@ -1,21 +1,27 @@
-import { capitalize, pickName } from './names';
-import type { Locale, MenuData, MenuDepartment, MenuItem } from './types';
+import { capitalize } from './names';
+import type { MenuData, MenuDepartment, MenuItem } from './types';
 
 export const MENU_DEPARTMENTS: MenuDepartment[] = ['kitchen', 'bar'];
 
-export type PricedItem = MenuItem & { label: string; markup: number };
+export type PricedItem = MenuItem & {
+  label: string;
+  markup: number;
+  price: number;
+};
 
 export const getPricedItems = (
-  locale: Locale,
   items: MenuItem[],
   menu: MenuData,
 ): PricedItem[] =>
-  items.map((item, index) => ({
-    ...item,
-    label: capitalize(pickName(locale, item.name, item.name_ru)),
-    price: menu.prices[index] ?? item.price,
-    markup: menu.markups[item.id] ?? menu.markup_fair,
-  }));
+  items.map((item) => {
+    const markup = menu.markups?.[item.id] ?? menu.markup_fair;
+    return {
+      ...item,
+      label: capitalize(item.name),
+      markup,
+      price: Math.max(Math.round((item.base * markup) / 100), 1),
+    };
+  });
 
 export type MarkupMood = 'cheap' | 'fair' | 'dear';
 
@@ -30,18 +36,14 @@ export const getActiveItems = (
   items: MenuItem[],
   menu: MenuData,
   department: MenuDepartment,
-) =>
-  items.filter(
-    (item) =>
-      item.tier <= menu.max_tier && menu.listed[department].includes(item.id),
-  );
+) => items.filter((item) => menu.listed[department].includes(item.id));
 
 export const getUnsetDepartments = (
   items: MenuItem[],
   menu: MenuData | null | undefined,
 ) =>
   menu
-    ? MENU_DEPARTMENTS.filter(
+    ? menu.departments.filter(
         (department) =>
           getActiveItems(items, menu, department).length < menu.minimum,
       )

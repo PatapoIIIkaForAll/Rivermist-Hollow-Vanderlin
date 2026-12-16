@@ -1,6 +1,6 @@
-import locale from './EnterpriseLedger/i18n.en';
+import { useLocale } from './EnterpriseLedger/locale';
 import { EnterpriseRoomView } from './EnterpriseLedger/RoomView';
 
 export const EnterpriseRoom = () => {
-  return <EnterpriseRoomView locale={locale} />;
+  return <EnterpriseRoomView locale={useLocale()} />;
 };

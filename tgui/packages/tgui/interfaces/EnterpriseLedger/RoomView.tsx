@@ -224,17 +224,36 @@ const InfoPage = (props: RoomPageProps) => {
   );
 };
 
+const Mess = (props: RoomPageProps) => {
+  const { locale } = props;
+  const { data } = useBackend<RoomData>();
+  if (!data.stains && !data.bodies) {
+    return null;
+  }
+  return (
+    <div className="RmhTavern__roomMeta">
+      {!!data.stains && (
+        <Chip tone="bad" icon="droplet">
+          {locale.formatStains(data.stains)}
+        </Chip>
+      )}
+      {!!data.bodies && (
+        <Chip tone="bad" icon="skull">
+          {locale.formatBodies(data.bodies)}
+        </Chip>
+      )}
+    </div>
+  );
+};
+
 const UpgradeButtons = (props: RoomPageProps) => {
   const { locale } = props;
   const { act, data } = useBackend<RoomData>();
-  const blocked = !!data.repair_cost;
+  const blocked = !!(data.repair_cost || data.stains || data.bodies);
 
   return (
     <div className="RmhTavern__stack">
       {blocked && <NoticeBox danger>{locale.room.upgradeBlocked}</NoticeBox>}
-      {!data.upgrade_cost && !data.can_grade && (
-        <Box color="label">{locale.room.upgradeNotForSale}</Box>
-      )}
       {!!data.upgrade_cost && (
         <div>
           <Button
@@ -258,7 +277,6 @@ const UpgradeButtons = (props: RoomPageProps) => {
           icon="crown"
           textAlign="center"
           disabled={blocked}
-          tooltip={locale.room.prestigeGradeHint}
           onClick={() => act('prestige_grade')}
         >
           {locale.room.prestigeGrade}
@@ -379,6 +397,7 @@ export const EnterpriseRoomView = (props: { locale: Locale }) => {
             </Tabs>
           </Box>
           <div className="RmhTavern__windowBody">
+            <Mess locale={locale} />
             <Page locale={locale} />
           </div>
         </div>

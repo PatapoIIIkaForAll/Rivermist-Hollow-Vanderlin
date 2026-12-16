@@ -1,6 +1,6 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -12,7 +12,8 @@ import {
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
-import { capitalize, pickName } from './names';
+import { Guide } from './Guide';
+import { ItemName } from './ItemName';
 import { Chip, Meter, Tier } from './parts';
 import type { KegData, KegDrink, Locale, StockData, StockEntry } from './types';
 import { useIconRefs } from './useIconRefs';
@@ -57,7 +58,7 @@ const KegRow = (props: KegRowProps) => {
     <div className="RmhTavern__line">
       <Icon name="wine-glass" color="label" />
       <span className="RmhTavern__lineText">
-        {capitalize(pickName(locale, drink.name, drink.name_ru))}
+        <ItemName name={drink.name} translated={drink.name_ru} />
         {!!drink.custom && (
           <Box inline ml={0.5}>
             <Chip tone="plum">{locale.kegs.other}</Chip>
@@ -117,18 +118,11 @@ const KegSection = (props: KegSectionProps) => {
 
   return (
     <div className="RmhTavern__stack">
-      <div className="RmhTavern__hint">{locale.kegs.hint}</div>
       <div className="RmhTavern__facts">
         <Fact
           label={locale.kegs.stored}
-          value={
-            kegs.keg_cap
-              ? `${kegs.stored} / ${kegs.keg_cap}`
-              : locale.kegs.noKegs
-          }
-          meter={
-            kegs.keg_cap ? { value: kegs.stored, max: kegs.keg_cap } : undefined
-          }
+          value={`${kegs.stored} / ${kegs.keg_cap}`}
+          meter={{ value: kegs.stored, max: kegs.keg_cap }}
         />
         <Fact
           label={locale.kegs.volume}
@@ -155,6 +149,7 @@ const KegSection = (props: KegSectionProps) => {
       </div>
       <Section
         title={locale.kegs.title}
+        data-guide="kegs"
         buttons={
           <>
             <Button icon="arrow-down" onClick={() => act('store_keg')}>
@@ -211,7 +206,9 @@ const StockRow = (props: StockRowProps) => {
         )}
       </span>
       <div className="RmhTavern__lineText">
-        <div>{capitalize(pickName(locale, entry.name, entry.name_ru))}</div>
+        <div>
+          <ItemName name={entry.name} translated={entry.name_ru} />
+        </div>
         <Meter value={entry.amount} max={cap} />
       </div>
       <Box color="label" textAlign="right">
@@ -241,7 +238,6 @@ const GoodsView = (props: { locale: Locale }) => {
 
   return (
     <div className="RmhTavern__stack">
-      <div className="RmhTavern__hint">{locale.stock.hint}</div>
       <div className="RmhTavern__facts">
         <Fact
           label={locale.stock.capacity}
@@ -251,7 +247,7 @@ const GoodsView = (props: { locale: Locale }) => {
           <Fact label={locale.stock.funds} value={data.funds} />
         )}
       </div>
-      <Section title={locale.stock.title}>
+      <Section title={locale.stock.title} data-guide="goods">
         {!entries.length && <Box color="label">{locale.stock.empty}</Box>}
         {entries.map((entry) => (
           <StockRow
@@ -272,6 +268,8 @@ const GoodsView = (props: { locale: Locale }) => {
 export const EnterpriseStockView = (props: { locale: Locale }) => {
   const { locale } = props;
   const { data } = useBackend<StockData>();
+  const [guided, setGuided] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   useIconRefs();
   const kegs = data.kegs;
   const enterpriseName =
@@ -286,7 +284,7 @@ export const EnterpriseStockView = (props: { locale: Locale }) => {
       theme="rmh-tavern"
     >
       <Window.Content>
-        <div className="RmhTavern RmhTavern--window">
+        <div className="RmhTavern RmhTavern--window" ref={rootRef}>
           <div className="RmhTavern__windowHead">
             <span className="RmhTavern__sigil">
               <Icon name={kegs ? 'wine-bottle' : 'box'} />
@@ -298,6 +296,13 @@ export const EnterpriseStockView = (props: { locale: Locale }) => {
             <Tier level={data.level}>
               {locale.levelNames[data.level] || data.level}
             </Tier>
+            <Button
+              className="RmhTavern__guideOpen"
+              icon="question"
+              tooltip={locale.guide.open}
+              tooltipPosition="bottom-end"
+              onClick={() => setGuided(true)}
+            />
           </div>
           <div className="RmhTavern__windowBody">
             {kegs ? (
@@ -306,6 +311,14 @@ export const EnterpriseStockView = (props: { locale: Locale }) => {
               <GoodsView locale={locale} />
             )}
           </div>
+          {guided && (
+            <Guide
+              locale={locale}
+              steps={locale.guide.steps[kegs ? 'kegs' : 'stock']}
+              rootRef={rootRef}
+              onClose={() => setGuided(false)}
+            />
+          )}
         </div>
       </Window.Content>
     </Window>

@@ -182,34 +182,48 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='map']",
       title: 'Plan',
-      text: 'Drag the plan with the mouse, zoom with the wheel, click the rooms.',
-    },
-    {
-      target: "[data-guide='card']",
-      title: 'Room',
-      text: 'The chosen room shows up here: upgrade it, repair it or see what is inside.',
+      text: 'Hold the left button to drag the plan, zoom with the wheel. Click a room and its menu opens beside it: upgrade, repair or see what is inside.',
     },
     {
       target: "[data-guide='legend']",
       title: 'Rooms on this floor',
-      text: 'Hover to find a room on the plan. Click to choose it.',
+      text: 'Hover to find a room on the plan. Click to choose it. Red marks rooms with broken or missing things, blood or bodies. Until it is cleared up, such a room does nothing and cannot be upgraded.',
     },
   ],
   prestige: [
     {
       target: "[data-guide='level']",
       title: 'Owner level',
-      text: 'It grows with everything the tavern has earned over all rounds and never drops.',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends. Every new level adds something new to the ledger.',
     },
     {
       target: "[data-guide='grades']",
       title: 'Saved upgrades',
-      text: 'The first upgrade you buy of each level stays with you for the next round.',
+      text: 'The first upgrade you buy of each level stays with you. Next round you can put it into any room once, for free.',
     },
     {
       target: "[data-guide='perks']",
       title: 'What a level gives',
-      text: 'Your column is lit. To the right is what opens next.',
+      text: 'Your column is lit.',
+    },
+  ],
+  stock: [
+    {
+      target: "[data-guide='goods']",
+      title: 'Buying post',
+      text: 'Bring food here and the town pays for it at once. A manager may buy it back for the kitchen.',
+    },
+  ],
+  kegs: [
+    {
+      target: '.RmhTavern__facts',
+      title: 'Store',
+      text: 'Pour a bottle or a mug in. The town pays for alcohol, water is free. The staff buy drink back for less, and anyone may take water.',
+    },
+    {
+      target: "[data-guide='kegs']",
+      title: 'Kegs',
+      text: 'Drag a keg here and press the button to hand it in. Drink is poured into a keg beside you or into an empty one from the store.',
     },
   ],
 };

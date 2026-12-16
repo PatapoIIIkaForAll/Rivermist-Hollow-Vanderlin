@@ -19,9 +19,6 @@ const getGradeState = (
   locale: Locale,
   grade: PrestigeGrade,
 ): { text: string; tone: Tone } => {
-  if (!grade.unlocked) {
-    return { text: locale.prestige.gradeLocked, tone: 'dim' };
-  }
   if (!grade.saved) {
     return { text: locale.prestige.gradeEmpty, tone: 'warn' };
   }
@@ -35,6 +32,7 @@ type PerkRow = {
   id: string;
   label: string;
   value: (perk: LevelPerk) => ReactNode;
+  known?: (perk: LevelPerk) => boolean;
 };
 
 const getPerkRows = (locale: Locale): PerkRow[] => [
@@ -77,15 +75,18 @@ const getPerkRows = (locale: Locale): PerkRow[] => [
     id: 'morning',
     label: locale.perks.morning,
     value: (perk) => locale.formatPercent(perk.morning_chance),
+    known: (perk) => !!perk.morning_chance,
   },
   {
     id: 'leave',
     label: locale.perks.leave,
     value: (perk) => locale.formatPercent(perk.leave_chance),
+    known: (perk) => !!perk.morning_chance,
   },
   {
     id: 'water',
     label: locale.perks.water,
+    known: (perk) => !!perk.water,
     value: (perk) =>
       perk.water ? <Icon name="check" color="good" /> : locale.perks.waterNone,
   },
@@ -97,25 +98,21 @@ const PerksTable = (props: {
   level: number;
 }) => {
   const { locale, perks, level } = props;
-  const rows = getPerkRows(locale);
+  const rows = getPerkRows(locale).filter(
+    (row) => !row.known || perks.some(row.known),
+  );
   const cellClass = (perkLevel: number) =>
-    classes([
-      perkLevel === level && 'RmhTavern__perkNow',
-      perkLevel === level + 1 && 'RmhTavern__perkNext',
-    ]);
+    classes([perkLevel === level && 'RmhTavern__perkNow']);
   return (
     <table className="RmhTavern__perks">
       <thead>
         <tr>
           <th />
           {perks.map((perk) => (
-            <th key={perk.level} className={cellClass(perk.level)}>
-              {locale.roman[perk.level] || perk.level}
-              {perk.level === level && (
+            <th key={perk.id} className={cellClass(perk.id)}>
+              {locale.roman[perk.id] || perk.id}
+              {perk.id === level && (
                 <span className="RmhTavern__perkMark">{locale.perks.now}</span>
-              )}
-              {perk.level === level + 1 && (
-                <span className="RmhTavern__perkMark">{locale.perks.next}</span>
               )}
             </th>
           ))}
@@ -126,7 +123,7 @@ const PerksTable = (props: {
           <tr key={row.id}>
             <td>{row.label}</td>
             {perks.map((perk) => (
-              <td key={perk.level} className={cellClass(perk.level)}>
+              <td key={perk.id} className={cellClass(perk.id)}>
                 {row.value(perk)}
               </td>
             ))}
@@ -177,36 +174,31 @@ export const PrestigePage = (props: PageProps) => {
             </div>
           )}
           <div className="RmhTavern__hint" style={{ marginTop: '0.35rem' }}>
-            {locale.labels.earnedRound}: {data.earned_round}.{' '}
-            {locale.prestige.roundNote}
+            {locale.labels.earnedRound}: {data.earned_round}
           </div>
         </div>
       </div>
       {!!perks.length && (
         <Section title={locale.perks.title} data-guide="perks">
-          <div className="RmhTavern__hint" style={{ marginBottom: '0.4rem' }}>
-            {locale.perks.hint}
-          </div>
           <PerksTable locale={locale} perks={perks} level={prestige.level} />
         </Section>
       )}
-      <Section title={locale.prestige.gradesTitle} data-guide="grades">
-        <div className="RmhTavern__hint" style={{ marginBottom: '0.4rem' }}>
-          {locale.prestige.gradesHint}
-        </div>
-        {prestige.grades.map((grade) => {
-          const state = getGradeState(locale, grade);
-          return (
-            <div key={grade.level} className="RmhTavern__line">
-              <span className="RmhTavern__lineText">
-                {locale.roman[grade.level] || grade.level} ·{' '}
-                {locale.levelNames[grade.level]}
-              </span>
-              <Chip tone={state.tone}>{state.text}</Chip>
-            </div>
-          );
-        })}
-      </Section>
+      {!!prestige.grades.length && (
+        <Section title={locale.prestige.gradesTitle} data-guide="grades">
+          {prestige.grades.map((grade) => {
+            const state = getGradeState(locale, grade);
+            return (
+              <div key={grade.id} className="RmhTavern__line">
+                <span className="RmhTavern__lineText">
+                  {locale.roman[grade.id] || grade.id} ·{' '}
+                  {locale.levelNames[grade.id]}
+                </span>
+                <Chip tone={state.tone}>{state.text}</Chip>
+              </div>
+            );
+          })}
+        </Section>
+      )}
     </div>
   );
 };

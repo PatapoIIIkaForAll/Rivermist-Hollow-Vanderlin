@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Button, Icon, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../../backend';
-import { capitalize, pickName } from '../names';
+import { ItemName } from '../ItemName';
 import { Chip, Countdown, Empty, Meter } from '../parts';
 import type { CommissionInfo, Data, Locale, PageProps } from '../types';
 
@@ -20,7 +20,7 @@ const CommissionCard = (props: {
       <header className="RmhTavern__orderHead">
         <span className="RmhTavern__commissionName">
           <Icon name={drink ? 'wine-bottle' : 'drumstick-bite'} />
-          {capitalize(pickName(locale, commission.name, commission.name_ru))}
+          <ItemName name={commission.name} translated={commission.name_ru} />
         </span>
         <span className="RmhTavern__commissionPay">
           {locale.formatReward(commission.reward)}
@@ -31,7 +31,9 @@ const CommissionCard = (props: {
         <Chip tone="dim">{locale.menu.tiers[department][commission.tier]}</Chip>
       </div>
       <div className="RmhTavern__hint">
-        {pickName(locale, commission.customer, commission.customer_ru)}
+        {locale.language === 'ru'
+          ? commission.customer_ru
+          : commission.customer}
       </div>
       <div className="RmhTavern__energy">
         <Meter value={commission.given} max={commission.amount} tone="gold" />
@@ -46,7 +48,6 @@ const CommissionCard = (props: {
         {!commission.ready && !!data.is_staff && (
           <Button
             icon="hand-holding"
-            tooltip={text.giveHint}
             onClick={() => act('commission_give', { id: commission.id })}
           >
             {text.give}
@@ -61,14 +62,12 @@ const CommissionList = (props: {
   locale: Locale;
   mark: string;
   title: string;
-  hint: string;
   empty: ReactNode;
   commissions: CommissionInfo[];
 }) => {
-  const { locale, mark, title, hint, empty, commissions } = props;
+  const { locale, mark, title, empty, commissions } = props;
   return (
     <Section title={title} data-guide={mark}>
-      <div className="RmhTavern__hint">{hint}</div>
       {commissions.length ? (
         <div className="RmhTavern__orders">
           {commissions.map((commission) => (
@@ -98,7 +97,6 @@ export const CommissionsPage = (props: PageProps) => {
         locale={locale}
         mark="town"
         title={text.town}
-        hint={text.townHint}
         empty={text.townNone}
         commissions={commissions.filter((entry) => !!entry.town)}
       />
@@ -106,21 +104,19 @@ export const CommissionsPage = (props: PageProps) => {
         locale={locale}
         mark="people"
         title={text.people}
-        hint={text.peopleHint}
         empty={text.peopleNone}
         commissions={commissions.filter((entry) => !entry.town)}
       />
       <Section title={text.sent} data-guide="sent">
-        <div className="RmhTavern__hint">{text.sentHint}</div>
         {exports.length ? (
           exports.map((entry) => (
             <div key={entry.id} className="RmhTavern__event">
               <span className="RmhTavern__eventTime">{entry.time}</span>
               <span className="RmhTavern__eventDot RmhTavern__eventDot--plum" />
               <span className="RmhTavern__eventText">
-                {capitalize(pickName(locale, entry.name, entry.name_ru))},{' '}
+                <ItemName name={entry.name} translated={entry.name_ru} />,{' '}
                 {locale.formatAmount(entry.amount, !!entry.drink)} ·{' '}
-                {pickName(locale, entry.customer, entry.customer_ru)}
+                {locale.language === 'ru' ? entry.customer_ru : entry.customer}
               </span>
             </div>
           ))

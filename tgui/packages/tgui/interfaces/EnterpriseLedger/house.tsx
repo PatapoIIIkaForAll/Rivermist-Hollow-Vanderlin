@@ -53,7 +53,6 @@ export const Zones = (props: { locale: Locale }) => {
   const zones = data.house?.zones || [];
   return (
     <Section title={text.doors} data-guide="zones">
-      <div className="RmhTavern__hint">{text.doorsHint}</div>
       <div className="RmhTavern__zones">
         {zones.map((zone) => (
           <Button
@@ -113,7 +112,6 @@ export const Cash = (props: { locale: Locale }) => {
           </>
         )}
       </div>
-      <div className="RmhTavern__hint">{text.cashHint}</div>
       {!!house && (
         <div className="RmhTavern__hint">{locale.formatTax(house.tax)}</div>
       )}

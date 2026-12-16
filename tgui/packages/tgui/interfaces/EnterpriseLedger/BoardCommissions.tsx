@@ -9,6 +9,7 @@ import {
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
+import { ItemName } from './ItemName';
 import { capitalize } from './names';
 import type { CommissionInfo, MenuDepartment } from './types';
 
@@ -28,15 +29,12 @@ const DECISECONDS_IN_MINUTE = 600;
 const STRINGS = {
   en: {
     orderTitle: 'Order something',
-    orderHint:
-      'Pay in advance, and the tavern will make it. If nobody does within an hour, the money comes back.',
     what: 'A dish or a drink',
     count: 'How many',
     portions: 'Portions',
-    pay: 'I pay',
+    pay: 'I pay in advance',
     order: 'Order',
     own: 'Already ordered',
-    ownHint: 'One order at a time.',
     list: 'Orders and requests',
     none: 'Nobody has asked for anything yet.',
     units: 'ligulae',
@@ -44,7 +42,6 @@ const STRINGS = {
     reward: 'Reward',
     done: 'Done',
     give: 'Hand in',
-    giveHint: 'Give what you hold',
     take: 'Pick up',
     cancel: 'Call off',
     ready: 'Ready',
@@ -53,15 +50,12 @@ const STRINGS = {
   },
   ru: {
     orderTitle: 'Заказать',
-    orderHint:
-      'Заплатите вперёд, и таверна приготовит. Если за час никто не возьмётся, деньги вернут.',
     what: 'Блюдо или напиток',
     count: 'Сколько',
     portions: 'Порций',
-    pay: 'Плачу',
+    pay: 'Плачу вперёд',
     order: 'Заказать',
     own: 'Уже заказано',
-    ownHint: 'По одному заказу за раз.',
     list: 'Заказы и просьбы',
     none: 'Пока никто ничего не просит.',
     units: 'ед.',
@@ -69,7 +63,6 @@ const STRINGS = {
     reward: 'Награда',
     done: 'Сдано',
     give: 'Сдать',
-    giveHint: 'Отдать то, что в руках',
     take: 'Забрать',
     cancel: 'Отменить',
     ready: 'Готово',
@@ -82,11 +75,10 @@ type Texts = (typeof STRINGS)['en'];
 
 const RequestForm = (props: {
   t: Texts;
-  russian: boolean;
   catalogue: CatalogueItem[];
   limits: RequestLimits;
 }) => {
-  const { t, russian, catalogue, limits } = props;
+  const { t, catalogue, limits } = props;
   const { act } = useBackend();
   const [picked, setPicked] = useState<number | null>(null);
   const [count, setCount] = useState(1);
@@ -94,7 +86,7 @@ const RequestForm = (props: {
   const options = catalogue
     .map((item) => ({
       value: item.id,
-      displayText: capitalize((russian && item.name_ru) || item.name),
+      displayText: capitalize(item.name),
     }))
     .sort((a, b) => a.displayText.localeCompare(b.displayText));
   const item = catalogue.find((entry) => entry.id === picked);
@@ -103,7 +95,6 @@ const RequestForm = (props: {
   return (
     <div className="QuestBoard__HistoryRow">
       <div className="QuestBoard__HistoryTitle">{t.orderTitle}</div>
-      <Box mb={1}>{t.orderHint}</Box>
       <div className="QuestBoard__Request">
         <Dropdown
           width="18em"
@@ -157,7 +148,7 @@ const CommissionRow = (props: {
   return (
     <div className="QuestBoard__HistoryRow">
       <div className="QuestBoard__HistoryTitle">
-        {capitalize((russian && commission.name_ru) || commission.name)},{' '}
+        <ItemName name={commission.name} translated={commission.name_ru} />,{' '}
         {commission.amount} {unit}
       </div>
       <Box>
@@ -180,7 +171,6 @@ const CommissionRow = (props: {
         {canGive && !commission.ready && (
           <Button
             icon="hand-holding"
-            tooltip={t.giveHint}
             onClick={() => send('commission_give')}
           >
             {t.give}
@@ -220,12 +210,10 @@ export const BoardCommissions = (props: {
       {ordered ? (
         <div className="QuestBoard__HistoryRow">
           <div className="QuestBoard__HistoryTitle">{t.own}</div>
-          <Box>{t.ownHint}</Box>
         </div>
       ) : (
         <RequestForm
           t={t}
-          russian={russian}
           catalogue={catalogue}
           limits={limits}
         />

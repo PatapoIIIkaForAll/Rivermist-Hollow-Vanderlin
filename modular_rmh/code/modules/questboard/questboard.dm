@@ -126,6 +126,7 @@ GLOBAL_LIST_EMPTY(questboard_active_takers)
 	var/leader_job_title = ""
 	var/list/datum/board_task/tasks = list()
 	var/list/history = list()
+	var/history_seq = 0
 	var/list/pending_post = list()
 	var/board_location_name = ""
 	var/leader_label = ""
@@ -471,6 +472,7 @@ GLOBAL_LIST_EMPTY(questboard_active_takers)
 	if(taker)
 		to_chat(taker, span_boldnotice("[user.real_name] has signed off on \"[task.title]\" as complete."))
 	history += list(list(
+		"id" = ++history_seq,
 		"title" = task.title,
 		"poster_name" = task.poster_name,
 		"payment" = task.payment,

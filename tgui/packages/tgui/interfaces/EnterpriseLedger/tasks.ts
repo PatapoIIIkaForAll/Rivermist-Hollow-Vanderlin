@@ -1,12 +1,12 @@
 import { getUnsetDepartments } from './menu';
-import { pickName } from './names';
+import { capitalize } from './names';
 import { getMoodLook, type Tone } from './parts';
 import { getPurposeLabel } from './purposes';
 import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
 
 const URGENT_ORDER = 3 * 60 * 10;
 const URGENT_SHARE = 1 / 3;
-const MAX_LEVEL = 4;
+const GOLD_LEVEL = 4;
 const UPGRADE_TIPS = 2;
 
 export type TaskItem = {
@@ -14,6 +14,8 @@ export type TaskItem = {
   tone: Tone;
   icon: string;
   title: string;
+  name?: string | null;
+  translated?: string | null;
   detail?: string;
   left?: number | null;
   page?: string;
@@ -26,7 +28,10 @@ export type RoomGroup = {
   id: number;
   label: string;
   level: number;
+  beds: number;
   damaged: number;
+  stains: number;
+  bodies: number;
   rooms: RoomInfo[];
 };
 
@@ -42,6 +47,7 @@ const TONE_RANK: Record<Tone, number> = {
 
 export const getRoomGroups = (locale: Locale, data: Data) => {
   const damaged = data.damaged || {};
+  const soiled = data.soiled || {};
   const groups: Record<number, RoomGroup> = {};
   const order: number[] = [];
   for (const room of data.rooms || []) {
@@ -51,14 +57,21 @@ export const getRoomGroups = (locale: Locale, data: Data) => {
         id: room.group,
         label: room.name,
         level: room.level,
+        beds: 0,
         damaged: 0,
+        stains: 0,
+        bodies: 0,
         rooms: [],
       };
       groups[room.group] = group;
       order.push(room.group);
     }
     group.rooms.push(room);
+    const [stains, bodies] = soiled[room.id] || [0, 0];
+    group.beds += room.beds;
     group.damaged += damaged[room.id] || 0;
+    group.stains += stains;
+    group.bodies += bodies;
     group.level = Math.max(group.level, room.level);
   }
   return order.map((id) => {
@@ -69,6 +82,9 @@ export const getRoomGroups = (locale: Locale, data: Data) => {
     return group;
   });
 };
+
+export const isSpoiled = (group: RoomGroup) =>
+  !!(group.damaged || group.stains || group.bodies);
 
 export const isWaiting = (guest: GuestInfo) =>
   guest.goal !== 'leave' &&
@@ -87,7 +103,6 @@ export const getTasks = (locale: Locale, data: Data) => {
   const owner = !!data.prestige;
 
   for (const guest of guests?.present || []) {
-    const kind = locale.guestKinds[guest.kind] || guest.name;
     const order = guest.order;
     if (guest.goal === 'leave' && !guest.trouble) {
       continue;
@@ -98,10 +113,11 @@ export const getTasks = (locale: Locale, data: Data) => {
         tone: isUrgent(order) ? 'bad' : 'warn',
         icon: order.dish ? 'utensils' : 'beer-mug-empty',
         title: locale.formatTaskWait(
-          kind,
-          pickName(locale, order.dish, order.dish_ru) ||
-            pickName(locale, order.drink, order.drink_ru),
+          guest.name,
+          capitalize(order.dish || order.drink || ''),
         ),
+        name: order.dish || order.drink,
+        translated: order.dish ? order.dish_ru : order.drink_ru,
         detail:
           guest.goal === 'bar' ? locale.board.atBar : guest.place || undefined,
         left: order.time_left,
@@ -112,7 +128,7 @@ export const getTasks = (locale: Locale, data: Data) => {
         id: `note-${guest.id}`,
         tone: 'info',
         icon: 'scroll',
-        title: locale.formatTaskNote(kind),
+        title: locale.formatTaskNote(guest.name),
         page: 'guests',
       });
     }
@@ -122,19 +138,19 @@ export const getTasks = (locale: Locale, data: Data) => {
         tone: guest.trouble === 'rowdy' ? 'warn' : 'bad',
         icon: 'hand-fist',
         title: locale.formatTaskTrouble(
-          kind,
+          guest.name,
           locale.troubleTasks[guest.trouble],
         ),
-        detail: locale.troubleHints[guest.trouble],
+        detail: guest.place || undefined,
         page: 'guests',
       });
-    } else if (guest.mood < 0) {
+    } else if (guest.mood !== null && guest.mood < 0) {
       const look = getMoodLook(locale, guest);
       tasks.push({
         id: `mood-${guest.id}`,
         tone: look.tone,
         icon: look.icon,
-        title: locale.formatTaskMood(kind, look.name),
+        title: locale.formatTaskMood(guest.name, look.name),
         detail: look.cause,
         page: 'guests',
       });
@@ -143,15 +159,21 @@ export const getTasks = (locale: Locale, data: Data) => {
 
   const groups = getRoomGroups(locale, data);
   for (const group of groups) {
-    if (!group.damaged) {
+    if (!isSpoiled(group)) {
       continue;
     }
     tasks.push({
       id: `damage-${group.id}`,
       tone: 'bad',
-      icon: 'house-crack',
-      title: locale.formatTaskDamaged(group.label, group.damaged),
-      detail: locale.tasks.damagedHint,
+      icon: group.damaged ? 'house-crack' : 'droplet',
+      title: group.label,
+      detail: [
+        group.damaged && locale.formatDamaged(group.damaged),
+        group.stains && locale.formatStains(group.stains),
+        group.bodies && locale.formatBodies(group.bodies),
+      ]
+        .filter(Boolean)
+        .join(', '),
       room: owner ? group.id : undefined,
       roomPage: 'info',
     });
@@ -163,7 +185,6 @@ export const getTasks = (locale: Locale, data: Data) => {
       tone: 'info',
       icon: 'door-closed',
       title: locale.tasks.closed,
-      detail: locale.tasks.closedHint,
     });
   } else if (guests && !guests.open) {
     tasks.push({
@@ -171,9 +192,6 @@ export const getTasks = (locale: Locale, data: Data) => {
       tone: guests.morning_due ? 'bad' : 'warn',
       icon: 'door-closed',
       title: locale.tasks.locked,
-      detail: guests.morning_due
-        ? locale.tasks.lockedMorning
-        : locale.tasks.lockedLater,
     });
   }
 
@@ -184,7 +202,6 @@ export const getTasks = (locale: Locale, data: Data) => {
         tone: 'bad',
         icon: 'coins',
         title: locale.formatTaskDebt(hand.name),
-        detail: locale.tasks.debtHint,
         page: 'staff',
       });
     }
@@ -222,8 +239,9 @@ export const getTasks = (locale: Locale, data: Data) => {
   const funds = data.funds;
   if (owner && funds !== null && funds !== undefined) {
     const costs = data.upgrade_costs || [];
+    const top = data.features?.includes('gold') ? GOLD_LEVEL : GOLD_LEVEL - 1;
     const tips = groups
-      .filter((group) => !group.damaged && group.level < MAX_LEVEL)
+      .filter((group) => !isSpoiled(group) && group.level < top)
       .map((group) => ({ group, cost: costs[group.level] || 0 }))
       .filter((tip) => tip.cost > 0 && tip.cost <= funds)
       .sort((a, b) => a.cost - b.cost)
@@ -257,9 +275,7 @@ export const getBadges = (locale: Locale, data: Data) => {
     (task) => task.tone === 'bad' || task.tone === 'warn',
   ).length;
   const waiting = (data.guests?.present || []).filter(isWaiting).length;
-  const damaged = getRoomGroups(locale, data).filter(
-    (group) => group.damaged,
-  ).length;
+  const damaged = getRoomGroups(locale, data).filter(isSpoiled).length;
   return {
     overview: { count: pressing, tone: (urgent ? 'bad' : 'warn') as Tone },
     guests: { count: waiting, tone: 'warn' as Tone },

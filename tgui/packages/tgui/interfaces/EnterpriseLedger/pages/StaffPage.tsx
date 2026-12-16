@@ -7,7 +7,6 @@ import { Applicants, Hands } from '../hands';
 import { Avatar, Chip } from '../parts';
 import type { Data, Locale, PageProps, PersonInfo, StaffData } from '../types';
 
-const RANK_MANAGER = 2;
 const RANK_PARTNER = 3;
 const RANK_OWNER = 4;
 
@@ -113,7 +112,6 @@ const People = (props: { locale: Locale; staff: StaffData }) => {
   );
   return (
     <>
-      <div className="RmhTavern__hint">{text.peopleHint}</div>
       <Section>
         {people.map((person) => (
           <PersonRow
@@ -190,7 +188,7 @@ export const StaffPage = (props: PageProps) => {
 
   return (
     <div className="RmhTavern__stack">
-      {staff.rank >= RANK_PARTNER ? (
+      {staff.rank >= RANK_PARTNER && (
         <div className="RmhTavern__tabs">
           {tabs.map((entry) => (
             <Button
@@ -203,10 +201,6 @@ export const StaffPage = (props: PageProps) => {
             </Button>
           ))}
         </div>
-      ) : (
-        staff.rank < RANK_MANAGER && (
-          <div className="RmhTavern__hint">{text.ownerOnly}</div>
-        )
       )}
       {tab === 'people' && <People locale={locale} staff={staff} />}
       {tab === 'hands' && (

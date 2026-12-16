@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Button, Section } from 'tgui-core/components';
+import { Button, Section, Tooltip } from 'tgui-core/components';
 
 import { useBackend } from '../../../backend';
 import { Chronicle } from '../chronicle';
 import { Cash } from '../house';
+import { useTranslation } from '../ItemName';
 import { Countdown, Empty, Kpi, Meter, Task } from '../parts';
-import { getRoomGroups, getTasks, isWaiting, type TaskItem } from '../tasks';
+import {
+  getRoomGroups,
+  getTasks,
+  isSpoiled,
+  isWaiting,
+  type TaskItem,
+} from '../tasks';
 import type { Data, Locale, PageProps } from '../types';
 import { GuestRow } from './GuestsPage';
 
@@ -21,6 +28,7 @@ type TaskRowProps = {
 const TaskRow = (props: TaskRowProps) => {
   const { locale, task, onNavigate } = props;
   const { act } = useBackend<Data>();
+  const translation = useTranslation()(task.name, task.translated);
   let action;
   if (task.call) {
     action = (
@@ -65,7 +73,15 @@ const TaskRow = (props: TaskRowProps) => {
     <Task
       tone={task.tone}
       icon={task.icon}
-      title={task.title}
+      title={
+        translation ? (
+          <Tooltip content={translation}>
+            <span>{task.title}</span>
+          </Tooltip>
+        ) : (
+          task.title
+        )
+      }
       detail={detail}
       action={action}
     />
@@ -80,9 +96,7 @@ export const OverviewPage = (props: PageProps) => {
   const chronicle = data.chronicle || [];
   const present = data.guests?.present || [];
   const waiting = present.filter(isWaiting).length;
-  const damaged = getRoomGroups(locale, data).filter(
-    (group) => group.damaged,
-  ).length;
+  const damaged = getRoomGroups(locale, data).filter(isSpoiled).length;
   const prestige = data.prestige;
 
   return (

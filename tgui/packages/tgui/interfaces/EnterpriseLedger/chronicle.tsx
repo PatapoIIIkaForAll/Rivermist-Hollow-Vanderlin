@@ -1,6 +1,8 @@
+import { Tooltip } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
-import { pickName } from './names';
+import { useTranslation } from './ItemName';
+import { capitalize } from './names';
 import { Empty, getGroupLabel, type Tone } from './parts';
 import type { ChronicleEntry, ChronicleKind, Locale, RoomInfo } from './types';
 
@@ -53,6 +55,7 @@ type ChronicleProps = {
 
 export const Chronicle = (props: ChronicleProps) => {
   const { locale, enterprise, entries, rooms } = props;
+  const translate = useTranslation();
   if (!entries.length) {
     return <Empty icon="feather-pointed">{locale.chronicle.empty}</Empty>;
   }
@@ -73,6 +76,16 @@ export const Chronicle = (props: ChronicleProps) => {
           entry.purpose,
           !!entry.grouped,
         );
+        const translation = translate(entry.dish, entry.dish_ru);
+        const text = (
+          <span className="RmhTavern__eventText">
+            {locale.formatChronicle(
+              { ...entry, dish: capitalize(entry.dish || '') },
+              guest,
+              room,
+            )}
+          </span>
+        );
         return (
           <div
             key={entry.id}
@@ -85,13 +98,11 @@ export const Chronicle = (props: ChronicleProps) => {
             <span
               className={`RmhTavern__eventDot RmhTavern__eventDot--${CHRONICLE_TONES[entry.kind] || 'dim'}`}
             />
-            <span className="RmhTavern__eventText">
-              {locale.formatChronicle(
-                { ...entry, dish: pickName(locale, entry.dish, entry.dish_ru) },
-                guest,
-                room,
-              )}
-            </span>
+            {translation ? (
+              <Tooltip content={translation}>{text}</Tooltip>
+            ) : (
+              text
+            )}
           </div>
         );
       })}

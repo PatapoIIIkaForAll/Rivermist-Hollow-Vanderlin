@@ -67,7 +67,6 @@ const locale: Locale = {
     guildmaster: 'Глава гильдии',
   },
   labels: {
-    yourRole: 'Ваша роль',
     roleManager: 'Управляющий',
     roleStaff: 'Сотрудник',
     roleOutsider: 'Посторонний',
@@ -78,17 +77,12 @@ const locale: Locale = {
     premises: 'Помещения',
     premisesMissing: 'Не найдены: книга стоит вне помещений.',
     basement: 'Подвал',
-    guestRooms: 'Жилые комнаты',
-    guestRoomsNone: 'Не найдены',
     surveyAgain: 'Осмотреть заново',
-    resetView: 'Вернуть как было',
+    resetView: 'Весь этаж',
     legend: 'Комнаты этажа',
-    legendHint:
-      'Щёлкните комнату на плане или в списке. План можно тянуть мышью и приближать колесом.',
+    planWaiting: 'Рисуем план',
     legendEmpty: 'На этом этаже комнат нет.',
-    roomFinished: 'Лучше уже некуда',
     bookBalance: 'В кассе',
-    bookHint: 'Монеты вносят в кассу, положив их на книгу.',
     earnedRound: 'Заработано за раунд',
     earnedToday: 'Заработано за день',
   },
@@ -98,11 +92,7 @@ const locale: Locale = {
     earned: 'Заработано всего',
     next: 'Следующий уровень при',
     nextNone: 'Достигнут высший уровень',
-    roundNote: 'Заработок этого раунда засчитают, когда раунд закончится.',
     gradesTitle: 'Сохранённые улучшения',
-    gradesHint:
-      'Первое купленное улучшение каждого уровня остаётся с вами. В следующем раунде его можно один раз поставить в любую комнату бесплатно.',
-    gradeLocked: 'Откроется с этим уровнем владельца',
     gradeEmpty: 'Ещё не куплено',
     gradeReady: 'Можно поставить',
     gradeSpent: 'Уже поставлено в этом раунде',
@@ -140,33 +130,23 @@ const locale: Locale = {
     upgradeItems: 'Что обновится',
     upgradeItemsNone: 'Обстановка в этой комнате не изменится.',
     upgradeMaxLevel: 'Лучше эту комнату уже не сделать.',
-    upgradeBlocked: 'Сначала верните вещи на место или почините комнату.',
-    upgradeNotForSale:
-      'Первый уровень не купить: он откроется с первым уровнем владельца.',
+    upgradeBlocked: 'Комната не в порядке.',
     upgradeFunds: 'В кассе и на счёте вместе',
     prestigeGrade: 'Поставить сохранённое',
-    prestigeGradeHint:
-      'Бесплатно: уйдёт улучшение этого уровня, сохранённое раньше.',
   },
   guests: {
     title: 'Гости',
-    hint: 'Один гость приходит сам каждое утро в 8. Ещё двоих за день может позвать управляющий.',
     morning: 'Утренний гость',
     morningDue: 'Придёт в 8 утра',
     morningNext: 'Следующий придёт завтра в 8 утра',
     morningLocked: 'в 8 все входы были заперты, и гость ушёл',
-    calls: 'Можно позвать сегодня',
     call: 'Позвать гостя',
     callStaff: 'Звать гостей может только управляющий.',
     callNone: 'На сегодня гостей больше не позвать.',
     callLocked: 'Все входы заперты: гостю не войти.',
-    entrance: 'Вход',
-    entranceOpen: 'Открыт',
     entranceClosed: 'Все входные двери заперты',
     present: 'Сейчас в заведении',
     presentNone: 'Гостей нет.',
-    who: 'Гость',
-    doing: 'Занятие',
     barStay: 'Сидит у стойки',
     barWalk: 'Идёт к стойке',
     tableStay: 'Сидит за столом',
@@ -208,20 +188,16 @@ const locale: Locale = {
   },
   stock: {
     title: 'Место закупки',
-    hint: 'Принесите сюда еду, и за неё сразу заплатят. Управляющий может выкупить её для кухни.',
     capacity: 'Вмещает каждого вида',
     empty: 'Пока ничего не принесли.',
     price: 'Заплачено',
-    buy: 'Выкупить',
     funds: 'В кассе и на счёте вместе',
   },
   kegs: {
     title: 'Бочки и напитки',
-    hint: 'Слейте сюда бутылку или кружку. Бочку подтащите и нажмите «Сдать бочку». За алкоголь платит город, за воду не платят. Персонал выкупает напитки дешевле, а воду берёт кто угодно. Наливают в бочку рядом с вами или в пустую со склада.',
     stored: 'Пустых бочек на складе',
     volume: 'Напитков в хранилище',
     custom: 'Других напитков',
-    noKegs: 'хранят с первого уровня',
     empty: 'В хранилище пока нет напитков.',
     store: 'Сдать бочку',
     takeEmpty: 'Взять пустую бочку',
@@ -231,23 +207,19 @@ const locale: Locale = {
     funds: 'В кассе и на счёте вместе',
     share: 'Вы платите',
   },
-  formatPremises: (floors, basements, tiles) =>
-    `Этажей: ${floors}, подвальных уровней: ${basements}, клеток: ${tiles}`,
   formatFloor: (number) => `Этаж ${number}`,
   formatTiles: (tiles) => `клеток: ${tiles}`,
-  formatBeds: (beds) => `кроватей: ${beds}`,
   formatRepair: (cost) => `Починить: ${cost}`,
   formatRepairHint: (book, account) =>
     `${book} из кассы, а если там не хватит, ${account} со счёта`,
   formatDamaged: (count) => `не в порядке: ${count}`,
+  formatStains: (count) => `кровь: ${count}`,
+  formatBodies: (count) => `тела: ${count}`,
   formatGone: (count) => `пропало: ${count}`,
   formatMisplaced: (count) => `не на месте: ${count}`,
   formatBroken: (count) => `сломано: ${count}`,
-  formatLevel: (level, maxLevel) => `${level} из ${maxLevel}`,
-  formatLevelUp: (level, nextLevel) => `Уровень ${level} → ${nextLevel}`,
   formatStay: (hours, minutes) => `${hours} ч ${minutes} мин`,
   formatUpgrade: (cost) => `Улучшить за ${cost}`,
-  formatRent: (rent) => `${rent} за ночь`,
   formatBuy: (cost) => `Выкупить за ${cost}`,
   formatCapacity: (cap) => `по ${cap} каждого вида`,
   formatUnits: (amount) => `${amount} ед.`,
@@ -286,11 +258,6 @@ const locale: Locale = {
     brawl: 'в потасовке',
     flight: 'убегает с добычей',
   },
-  troubleHints: {
-    rowdy: 'Выставить его можно через осмотр или силой.',
-    brawl: 'Побитого гостя выносят, остальные скоро уйдут.',
-    flight: 'Сбейте его с ног, и он всё выронит.',
-  },
   orders: {
     walk: 'Идёт за свой стол',
     note: 'Несёт записку с заказом к стойке',
@@ -301,7 +268,6 @@ const locale: Locale = {
     barWait: 'Ждёт у стойки',
     barMeal: 'Пьёт у стойки',
   },
-  formatOrderLeft: (minutes) => `ещё ${minutes} мин`,
   menu: {
     cardTitle: 'Меню',
     departments: { kitchen: 'Кухня', bar: 'Стойка' },
@@ -326,50 +292,19 @@ const locale: Locale = {
     remove: 'Убрать из меню',
     clear: 'Убрать всё',
     clearConfirm: 'Убрать всё?',
-    followed: 'Гости заказывают только отсюда.',
-    asleep: 'Для вашего уровня владельца такое пока не просят.',
-    kitchenHint:
-      'Цена блюда: продукты по сегодняшнему рынку, умноженные на полтора, и ваша наценка.',
     taskTitle: 'Меню не составлено',
     markup: 'Наценка',
     markupAll: 'Наценка на всё сразу',
-    markupCheap: 'Дешевле обычного: гости довольны',
+    markupCheap: 'Гости довольны',
     markupFair: 'Обычная цена',
-    markupDear: 'Слишком дорого: гости недовольны',
+    markupDear: 'Гости недовольны',
   },
   formatMarkup: (value) => `${value}%`,
-  formatMenuMissing: (missing) =>
-    `Гости просят что угодно. Добавьте ещё ${missing}, и они будут заказывать отсюда.`,
-  formatMenuLocked: (count, numeral) =>
-    `${count} в списке, с уровня владельца ${numeral}`,
+  formatMenuMissing: (missing) => `Добавьте ещё ${missing}`,
   formatMenuTier: (tier) => `тир ${tier}`,
-  formatMenuBarHint: (portion) =>
-    `Цена порции, ${portion} ед.: сколько напиток стоит на рынке сегодня, умноженное на полтора, и ваша наценка.`,
-  formatTaskMenu: (departments) =>
-    `${departments.join(' и ')}: пока гости просят что угодно.`,
+  formatTaskMenu: (departments) => departments.join(', '),
   shifts: {
     names: { bar: 'Бармен', waitress: 'Официантка', cook: 'Повар' },
-    about: {
-      bar: 'Гости садятся к стойке и просят налить.',
-      waitress: 'Гости садятся за столы и ждут, пока им принесут.',
-      cook: 'К стойке идут голодные, и всем нужна еда.',
-    },
-    extras: {
-      bar: [
-        'Довольный гость может попросить ещё.',
-        'Бывают пьяные, буйные и воры.',
-      ],
-      waitress: [
-        'К блюду нужна вилка или ложка на столе.',
-        'Довольный гость может закапризничать и заказать ещё.',
-        'Пьяный может подставить подножку или схватить за рукав.',
-      ],
-      cook: [
-        'Иногда просят блюдо, которого нет в меню.',
-        'Едят мгновенно и не обижаются, если еду бросить.',
-        'Бывают пьяные, буйные и воры.',
-      ],
-    },
     blocks: {
       locked: 'Все входы заперты: гости не войдут.',
       seats: 'Нет свободных мест.',
@@ -392,20 +327,16 @@ const locale: Locale = {
     workers: 'На смене',
     last: 'Прошлая смена',
     annexTitle: 'К таверне примыкает заведение для взрослых',
-    annexAllowed:
-      'Гости могут заигрывать с вами на смене. Соглашаться или нет, решаете вы.',
-    annexBarred:
-      'Вас это не коснётся, пока вы не включите «Tavern Advances» в настройках ERP.',
+    annexAllowed: 'Гости могут заигрывать с вами на смене.',
+    annexBarred: 'У вас выключено: «Tavern Advances» в настройках ERP.',
   },
   house: {
     open: 'Открыто',
     closed: 'Закрыто',
     openIt: 'Открыть таверну',
-    closeIt:
-      'Закрыть таверну: новые гости не придут, а те, кто есть, разойдутся',
+    closeIt: 'Закрыть таверну',
     closeConfirm: 'Закрыть?',
     doors: 'Куда пускать гостей',
-    doorsHint: 'Закрытую часть таверны гости обходят стороной.',
     zones: {
       bar: 'Стойка',
       tables: 'Столы',
@@ -414,12 +345,10 @@ const locale: Locale = {
     },
     zoneClosed: 'Сейчас гостей сюда не пускают',
     cash: 'Касса',
-    cashHint: 'Чтобы внести монеты, положите их на книгу.',
     take: 'Взять',
     takeAll: 'Взять всё',
   },
-  formatTax: (percent) =>
-    `На рассвете город берёт налог: ${percent}% дневной выручки. Чем богаче комнаты, тем он выше.`,
+  formatTax: (percent) => `Налог на рассвете: ${percent}%`,
   staff: {
     tabPeople: 'Люди',
     tabHands: 'Наёмные работники',
@@ -428,21 +357,15 @@ const locale: Locale = {
     away: 'не в игре',
     dismissed: 'уволен',
     wage: 'За смену',
-    peopleHint:
-      'Жалованье приходит на счёт в конце смены, если в кассе есть деньги.',
     recruit: 'Предложить работу тому, кто рядом',
     lookAround: 'Осмотреться',
-    recruitNone: 'Рядом никого. Позовите человека к книге.',
+    recruitNone: 'Рядом никого.',
     promote: 'Сделать совладельцем',
     demote: 'Больше не совладелец',
     dismiss: 'Уволить',
     recall: 'Взять обратно',
     sure: 'Точно?',
-    handsHint:
-      'За день платят вперёд, потом каждое утро. Два дня без денег, и работник уйдёт.',
-    handsNone: 'Пока никого. Посмотрите, кто ищет работу, или впишите своего.',
-    applicantsHint:
-      'Каждое утро приходят новые люди. Взять можно сколько угодно, платят только тем, кто вышел на работу.',
+    handsNone: 'Пока никого.',
     applicantsNone: 'Сегодня работу никто не ищет.',
     roles: {
       barman: 'Бармен',
@@ -450,13 +373,6 @@ const locale: Locale = {
       waitress: 'Официантка',
       bard: 'Бард',
       bouncer: 'Вышибала',
-    },
-    rolesAbout: {
-      barman: 'наливает гостям у стойки и продаёт всем, кто подойдёт',
-      cook: 'готовит заказанное, продукты покупает из кассы',
-      waitress: 'разносит заказы, прибирает зал, подходит на зов',
-      bard: 'играет в зале, и у всех поднимается настроение',
-      bouncer: 'выставляет буянов и ловит воров',
     },
     grades: ['Новичок', 'Опытный', 'Мастер'],
     tempers: {
@@ -509,7 +425,7 @@ const locale: Locale = {
     song: 'Играет',
     songAny: 'Что захочет',
     queue: 'Очередь повара',
-    queueNone: 'Пусто. Заказы гостей попадают сюда сами.',
+    queueNone: 'Пусто',
     queueAdd: 'Приготовить',
     queuePick: 'Блюдо на запас',
     queueClear: 'Убрать всё, что ещё не начато',
@@ -524,7 +440,6 @@ const locale: Locale = {
     portraitHint: 'Ссылка на картинку, как у персонажа',
     save: 'Записать',
     cancel: 'Отмена',
-    ownerOnly: 'Нанимает и увольняет владелец.',
   },
   formatWage: (wage) => `${wage} в день`,
   formatShifts: (shifts, paid) =>
@@ -536,18 +451,12 @@ const locale: Locale = {
   formatCustomer: (name) => `для ${name}`,
   commissions: {
     town: 'Просит город',
-    townHint:
-      'Каждое утро приходят новые просьбы. Продукты с рынка не подойдут: нужно приготовить самим. Часть награды идёт в кассу, часть тому, кто сдал.',
     townNone: 'На сегодня просьб больше нет.',
     people: 'Просят соседи',
-    peopleHint: 'Заказать может любой, у доски таверны. Платят вперёд.',
     peopleNone: 'Пока никто ничего не заказал.',
     sent: 'Отправлено',
-    sentHint: 'С каждой отправки город получает пошлину.',
     sentNone: 'Ещё ничего не отправляли.',
     give: 'Сдать',
-    giveHint:
-      'Отдать то, что у вас в руках: блюдо, поднос или посуду с напитком',
     ready: 'Готово, ждёт хозяина',
   },
   formatReward: (reward) => `+${reward}`,
@@ -565,34 +474,17 @@ const locale: Locale = {
     [minutes && `${minutes} мин`, seconds && `${seconds} с`]
       .filter(Boolean)
       .join(' '),
-  formatShiftPace: (length, interval, crowd) =>
-    `Длится ${length}. Гость раз в ${interval} и чаще к концу, до ${crowd} сразу.`,
-  formatShiftWait: (wait, urgentWait, chance) =>
-    chance >= 100
-      ? `Спешат все: ждут не дольше ${urgentWait}.`
-      : `Ждут до ${wait}. Спешат ${chance}%: ждут ${urgentWait}.`,
+  shiftRules: {
+    length: 'Длится',
+    crowd: 'Гостей сразу',
+    wait: 'Ждут',
+    urgent: 'Спешащие ждут',
+  },
   formatShiftRest: (clock) => `Перерыв: ещё ${clock}`,
   formatShiftMenu: (departments) =>
     `Сначала составьте меню: ${departments.join(' и ').toLowerCase()}.`,
   formatShiftResults: (results) =>
     `Подано ${results.served} из ${results.served + results.missed}. Выручка ${results.earned}, чаевые ${results.tips}.`,
-  nav: {
-    manage: 'Управление',
-    soon: 'Скоро',
-    soonTag: 'скоро',
-    soonHint: 'Этот раздел ещё в работе.',
-  },
-  subtitles: {
-    overview: 'Что требует внимания и что случилось за день.',
-    guests: 'Кто в зале, что заказано и сколько ещё ждут.',
-    menu: 'Что подают: гости заказывают только то, что в меню.',
-    shifts: 'Выберите роль, и гости пойдут один за другим.',
-    staff: 'Кто здесь работает и сколько ему платят.',
-    commissions: 'Что приготовить для города и для соседей.',
-    premises: 'Карта этажей, уровни комнат и что не на месте.',
-    prestige: 'Уровень владельца и что даёт следующий.',
-    debug: 'Только в тестовой сборке.',
-  },
   roman: ['0', 'I', 'II', 'III', 'IV'],
   dayParts: {
     dawn: 'Рассвет',
@@ -605,12 +497,6 @@ const locale: Locale = {
     day: 'день',
     dusk: 'закат',
     night: 'ночь',
-  },
-  dayHints: {
-    dawn: 'На рассвете начинается новый день: приходит утренний гость, и снова можно звать гостей.',
-    day: '',
-    dusk: 'На закате постояльцы-NPC и жильцы, которых нет в игре, платят за ночь.',
-    night: '',
   },
   formatDayLeft: (next, clock) => `${next} через ${clock}`,
   kpi: {
@@ -633,27 +519,19 @@ const locale: Locale = {
     title: 'Дела',
     quiet: 'Срочных дел нет.',
     locked: 'Все входные двери заперты',
-    lockedMorning: 'Утренний гость не сможет войти.',
-    lockedLater: 'Новые гости не войдут.',
-    damagedHint:
-      'Комната в беспорядке: ни улучшить её, ни получить от неё пользу.',
     call: 'Позвать',
     open: 'Открыть',
     closed: 'Таверна закрыта',
-    closedHint: 'Новые гости не приходят.',
-    debtHint: 'Ещё день без денег, и работник уйдёт.',
   },
   formatTaskWait: (guest, dish) => `${guest} ждёт: ${dish}`,
   formatTaskNote: (guest) => `${guest} несёт записку к стойке`,
   formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} настроение`,
   formatTaskTrouble: (guest, trouble) => `${guest} ${trouble}`,
-  formatTaskDamaged: (room, count) => `${room}: не в порядке ${count}`,
   formatTaskCalls: (left) => `Можно позвать гостей: ещё ${left}`,
   formatTaskUpgrade: (room, level) =>
     `«${room}» можно поднять до уровня ${level}`,
   formatTaskUpgradeCost: (cost, funds) =>
     `Стоит ${cost}, в кассе и на счёте ${funds}`,
-  formatTaskReady: (name) => `Готово к отправке: ${name}`,
   formatTaskDebt: (name) => `${name}: жалованье не заплачено`,
   formatLeft: (clock) => `осталось ${clock}`,
   chronicle: {
@@ -763,9 +641,6 @@ const locale: Locale = {
     guestsTitle: 'Гости в заведении',
     lodgingTitle: 'Постояльцы NPC',
     kindsTitle: 'Кто к нам ходит',
-    kindsHint:
-      'Слава складывается из уровня владельца, лучшего зала и лучшей комнаты. Чем она выше, тем богаче гости.',
-    kindsNever: 'не придёт',
     wish: 'по желанию',
     eating: 'Ест',
     carrying: 'Несёт записку к стойке',
@@ -776,12 +651,9 @@ const locale: Locale = {
   },
   formatPortion: (portion) => `от ${portion} ед.`,
   formatRenown: (numeral, max) => `Слава заведения: ${numeral} из ${max}`,
-  formatLodging: (cap, rooms) =>
-    `NPC занимают не больше половины жилых комнат: ${cap} из ${rooms}. Остальные остаются игрокам.`,
   formatLodgingTaken: (taken, cap) => `занято NPC: ${taken} из ${cap}`,
   perks: {
     title: 'Что даёт уровень владельца',
-    hint: 'Уровень растёт от всего, что таверна заработала за все ваши раунды.',
     now: 'сейчас',
     next: 'далее',
     threshold: 'Нужно заработать всего',

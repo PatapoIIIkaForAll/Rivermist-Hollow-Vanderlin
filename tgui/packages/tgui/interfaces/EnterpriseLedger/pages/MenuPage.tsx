@@ -10,11 +10,11 @@ import {
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
+import { ItemName, useTranslation } from '../ItemName';
 import {
   getActiveItems,
   getMarkupMood,
   getPricedItems,
-  MENU_DEPARTMENTS,
   type PricedItem,
 } from '../menu';
 import { Empty } from '../parts';
@@ -116,24 +116,23 @@ const CardLine = (props: {
 }) => {
   const { locale, item, menu, canPrice, open, onOpen, onToggle, onMarkup } =
     props;
-  const asleep = item.tier > menu.max_tier;
   const mood = getMarkupMood(menu, item.markup);
   return (
     <>
-      <div
-        className={classes([
-          'RmhTavern__dish',
-          asleep && 'RmhTavern__dish--asleep',
-        ])}
-        title={asleep ? locale.menu.asleep : undefined}
-      >
-        <span className="RmhTavern__dishName">{item.label}</span>
+      <div className="RmhTavern__dish">
+        <span className="RmhTavern__dishName">
+          <ItemName name={item.name} translated={item.name_ru} />
+        </span>
         <span className="RmhTavern__dishDots" />
         <Button
           className={`RmhTavern__dishPrice RmhTavern__dishPrice--${mood}`}
           color="transparent"
           disabled={!canPrice}
-          tooltip={`${locale.menu.markup}: ${locale.formatMarkup(item.markup)}`}
+          tooltip={
+            menu.markups
+              ? `${locale.menu.markup}: ${locale.formatMarkup(item.markup)}`
+              : undefined
+          }
           onClick={onOpen}
         >
           {item.price}
@@ -238,9 +237,11 @@ const CardSection = (props: {
           onMarkup={onMarkup}
         />
       ))}
-      <div className="RmhTavern__courseNote">
-        {missing > 0 ? locale.formatMenuMissing(missing) : locale.menu.followed}
-      </div>
+      {missing > 0 && (
+        <div className="RmhTavern__courseNote">
+          {locale.formatMenuMissing(missing)}
+        </div>
+      )}
     </section>
   );
 };
@@ -251,6 +252,7 @@ const CatalogueRow = (props: {
   onToggle: Toggle;
 }) => {
   const { item, listed, onToggle } = props;
+  const translate = useTranslation();
   return (
     <Button
       className={classes([
@@ -258,6 +260,7 @@ const CatalogueRow = (props: {
         listed && 'RmhTavern__offer--listed',
       ])}
       color="transparent"
+      tooltip={translate(item.name, item.name_ru)}
       onClick={() => onToggle(item.id, !listed)}
     >
       <ItemIcon item={item} />
@@ -277,35 +280,24 @@ const CatalogueTier = (props: {
   onToggle: Toggle;
 }) => {
   const { locale, department, tier, items, menu, onToggle } = props;
-  const locked = tier > menu.max_tier;
   return (
     <div className="RmhTavern__tierBlock">
       <div className="RmhTavern__tierHead">
-        {locked && <Icon name="lock" />}
         <span className="RmhTavern__tierName">
           {locale.menu.tiers[department][tier]}
         </span>
-        <span className="RmhTavern__hint">
-          {locked
-            ? locale.formatMenuLocked(
-                items.length,
-                locale.roman[tier] || `${tier}`,
-              )
-            : locale.formatMenuTier(tier)}
-        </span>
+        <span className="RmhTavern__hint">{locale.formatMenuTier(tier)}</span>
       </div>
-      {!locked && (
-        <div className="RmhTavern__offers">
-          {items.map((item) => (
-            <CatalogueRow
-              key={item.id}
-              item={item}
-              listed={menu.listed[department].includes(item.id)}
-              onToggle={onToggle}
-            />
-          ))}
-        </div>
-      )}
+      <div className="RmhTavern__offers">
+        {items.map((item) => (
+          <CatalogueRow
+            key={item.id}
+            item={item}
+            listed={menu.listed[department].includes(item.id)}
+            onToggle={onToggle}
+          />
+        ))}
+      </div>
     </div>
   );
 };
@@ -313,7 +305,7 @@ const CatalogueTier = (props: {
 export const MenuPage = (props: PageProps) => {
   const { locale } = props;
   const { act, data } = useBackend<Data>();
-  const [department, setDepartment] = useState<MenuDepartment>('kitchen');
+  const [chosen, setChosen] = useState<MenuDepartment>('kitchen');
   const [search, setSearch] = useState('');
   useIconRefs();
   const menu = data.menu;
@@ -322,7 +314,9 @@ export const MenuPage = (props: PageProps) => {
     return <NoticeBox>{locale.labels.sectionInProgress}</NoticeBox>;
   }
 
-  const items = getPricedItems(locale, data.menu_items || [], menu);
+  const departments = menu.departments;
+  const department = departments.includes(chosen) ? chosen : departments[0];
+  const items = getPricedItems(data.menu_items || [], menu);
   const onToggle: Toggle = (id, listed) => act('menu_set', { id, listed });
   const onMarkup: SetMarkup = (target, value) =>
     act(
@@ -338,25 +332,25 @@ export const MenuPage = (props: PageProps) => {
     (item) =>
       item.department === department &&
       (!wanted ||
-        item.label.toLowerCase().includes(wanted) ||
-        item.name.toLowerCase().includes(wanted)),
+        item.name.toLowerCase().includes(wanted) ||
+        !!item.name_ru?.toLowerCase().includes(wanted)),
   );
-  const tiers = [...new Set(offered.map((item) => item.tier))].sort((a, b) =>
-    a > menu.max_tier || b > menu.max_tier ? a - b : b - a,
+  const tiers = [...new Set(offered.map((item) => item.tier))].sort(
+    (a, b) => b - a,
   );
 
   return (
     <div className="RmhTavern__menu">
       <aside className="RmhTavern__menuCard">
         <div className="RmhTavern__menuTitle">{locale.menu.cardTitle}</div>
-        {MENU_DEPARTMENTS.map((id) => (
+        {departments.map((id) => (
           <CardSection
             key={id}
             locale={locale}
             department={id}
             items={items}
             menu={menu}
-            canPrice={!!data.can_manage}
+            canPrice={!!data.can_manage && !!menu.markups}
             onToggle={onToggle}
             onMarkup={onMarkup}
             onClear={onClear}
@@ -365,12 +359,12 @@ export const MenuPage = (props: PageProps) => {
       </aside>
       <div className="RmhTavern__catalogue">
         <div className="RmhTavern__catalogueTools">
-          {MENU_DEPARTMENTS.map((id) => (
+          {departments.map((id) => (
             <Button
               key={id}
               icon={DEPARTMENT_ICONS[id]}
               selected={id === department}
-              onClick={() => setDepartment(id)}
+              onClick={() => setChosen(id)}
             >
               {locale.menu.departments[id]}
             </Button>
@@ -381,11 +375,6 @@ export const MenuPage = (props: PageProps) => {
             value={search}
             onChange={setSearch}
           />
-        </div>
-        <div className="RmhTavern__hint">
-          {department === 'bar'
-            ? locale.formatMenuBarHint(menu.portion)
-            : locale.menu.kitchenHint}
         </div>
         <div className="RmhTavern__catalogueList">
           {!tiers.length && (

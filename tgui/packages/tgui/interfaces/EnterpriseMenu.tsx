@@ -1,6 +1,6 @@
-import locale from './EnterpriseLedger/i18n.en';
+import { useLocale } from './EnterpriseLedger/locale';
 import { EnterpriseSaleView } from './EnterpriseLedger/SaleView';
 
 export const EnterpriseMenu = () => {
-  return <EnterpriseSaleView locale={locale} />;
+  return <EnterpriseSaleView locale={useLocale()} />;
 };

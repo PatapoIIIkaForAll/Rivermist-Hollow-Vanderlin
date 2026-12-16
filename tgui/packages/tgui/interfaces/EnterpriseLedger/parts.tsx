@@ -152,7 +152,7 @@ const MOOD_LOOKS: { icon: string; tone: Tone }[] = [
 const LOWEST_MOOD = -2;
 
 export const getMoodLook = (locale: Locale, guest: GuestInfo) => {
-  const index = guest.mood - LOWEST_MOOD;
+  const index = (guest.mood ?? 0) - LOWEST_MOOD;
   const name = locale.moods[index] || '';
   return {
     ...(MOOD_LOOKS[index] || MOOD_LOOKS[-LOWEST_MOOD]),
@@ -167,6 +167,9 @@ export const Mood = (props: {
   compact?: boolean;
 }) => {
   const { locale, guest, compact } = props;
+  if (guest.mood === null) {
+    return null;
+  }
   const look = getMoodLook(locale, guest);
   return (
     <span
