@@ -2,7 +2,7 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
-import type { GuideStep, Locale } from './types';
+import type { Feature, GuideStep, Locale } from './types';
 
 const CARD_WIDTH = 300;
 const CARD_GAP = 12;
@@ -14,6 +14,16 @@ type Mark = GuideStep & { rect: Rect };
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), Math.max(min, max));
+
+export const getKnownSteps = (
+  steps: GuideStep[] | undefined,
+  features: Feature[],
+) =>
+  (steps || []).filter(
+    ({ since, until }) =>
+      (!since || features.includes(since)) &&
+      (!until || !features.includes(until)),
+  );
 
 const placeCard = (rect: Rect, root: Size, height: number) => {
   const top = clamp(rect.top, EDGE, root.height - height - EDGE);

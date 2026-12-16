@@ -484,7 +484,13 @@ const locale: Locale = {
   formatShiftMenu: (departments) =>
     `Сначала составьте меню: ${departments.join(' и ').toLowerCase()}.`,
   formatShiftResults: (results) =>
-    `Подано ${results.served} из ${results.served + results.missed}. Выручка ${results.earned}, чаевые ${results.tips}.`,
+    [
+      `Подано ${results.served} из ${results.served + results.missed}`,
+      `выручка ${results.earned}`,
+      results.tips ? `чаевые ${results.tips}` : '',
+    ]
+      .filter(Boolean)
+      .join(', '),
   roman: ['0', 'I', 'II', 'III', 'IV'],
   dayParts: {
     dawn: 'Рассвет',
@@ -565,7 +571,14 @@ const locale: Locale = {
           ? `${guest}: рядом с гостем разлили напиток`
           : `${guest}: рядом с гостем швырнули посуду`;
       case 'shift_done':
-        return `Смена «${guest}»: подано ${entry.count}, упущено ${entry.missed}, +${entry.paid}, чаевые ${entry.tip}`;
+        return [
+          `Смена «${guest}»: подано ${entry.count}`,
+          `упущено ${entry.missed}`,
+          `+${entry.paid}`,
+          entry.tip ? `чаевые ${entry.tip}` : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
       case 'rent':
         return `Постояльцы заплатили за ночь: +${entry.paid}`;
       case 'night':

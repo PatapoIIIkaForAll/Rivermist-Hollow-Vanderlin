@@ -42,7 +42,7 @@
 			html += "<h2>[copytext(line, 3)]</h2>"
 		else if(length(line))
 			html += "<p>[line]</p>"
-		else if(length(html) && !findtext(html[length(html)], "</h2>"))
+		else if(length(html) && html[length(html)] != "<br>" && !findtext(html[length(html)], "</h2>"))
 			html += "<br>"
 	var/text = html.Join()
 	for(var/word in numbers)

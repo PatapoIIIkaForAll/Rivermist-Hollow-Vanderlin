@@ -1,12 +1,12 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
-import { type ComponentType, useRef, useState } from 'react';
+import { type ComponentType, useMemo, useRef, useState } from 'react';
 import { Button, Icon } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
-import { Guide } from './Guide';
+import { Guide, getKnownSteps } from './Guide';
 import { OpenToggle } from './house';
 import { CommissionsPage } from './pages/CommissionsPage';
 import { DebugPage } from './pages/DebugPage';
@@ -225,7 +225,10 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
   const pageId = pages.includes(selectedId) ? selectedId : pages[0];
   const Page = (PAGES[pageId] || PAGES.overview).component;
   const enterpriseName = locale.enterpriseNames[data.name] || data.name;
-  const steps = locale.guide.steps[pageId];
+  const steps = useMemo(
+    () => getKnownSteps(locale.guide.steps[pageId], data.features || []),
+    [locale, pageId, data.features],
+  );
   const openPage = (id: string) => {
     setGuided(false);
     setSelectedId(id);
@@ -261,7 +264,7 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
               <Page locale={locale} pageId={pageId} onNavigate={openPage} />
             </div>
           </div>
-          {guided && !!steps && (
+          {guided && !!steps.length && (
             <Guide
               key={pageId}
               locale={locale}

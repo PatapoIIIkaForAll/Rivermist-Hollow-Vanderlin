@@ -57,6 +57,7 @@ const PAGE_ATTRS = [
   'width',
   'height',
   'alt',
+  'title',
 ];
 
 /** Attributes kept only on the named tag. */
@@ -66,6 +67,7 @@ const TAG_ATTRS: Record<string, string> = {
   height: 'IMG',
   alt: 'IMG',
   start: 'OL',
+  title: 'SPAN',
 };
 
 /** Classes the page styles know; `rmh-continued` is set by paginate.ts. */

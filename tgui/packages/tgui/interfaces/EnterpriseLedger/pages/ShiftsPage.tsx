@@ -177,7 +177,9 @@ const ShiftLive = (props: {
         />
         <Stat label={locale.shifts.guests} value={shift.guests} />
         <Stat label={locale.shifts.earned} value={shift.earned} />
-        <Stat label={locale.shifts.tips} value={shift.tips} />
+        {(!!shift.tips || data.features?.includes('mood')) && (
+          <Stat label={locale.shifts.tips} value={shift.tips} />
+        )}
       </div>
       <div className="RmhTavern__shiftFoot">
         <div className="RmhTavern__overline">{locale.shifts.workers}</div>

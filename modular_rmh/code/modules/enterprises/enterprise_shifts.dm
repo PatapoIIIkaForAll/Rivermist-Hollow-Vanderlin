@@ -354,7 +354,7 @@
 	active = FALSE
 	closing = FALSE
 	ready_at = world.time + ENTERPRISE_SHIFT_REST
-	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned], чаевые [tips].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned], tips [tips].")
+	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned][tips ? ", чаевые [tips]" : ""].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned][tips ? ", tips [tips]" : ""].")
 	log_game("The [id] shift in the [enterprise.name] is over: [served] served, [missed] missed, [earned] earned, [tips] in tips.")
 	enterprise.note_chronicle("shift_done", list("shift" = id, "count" = served, "missed" = missed, "paid" = earned, "tip" = tips))
 	var/wages = 0

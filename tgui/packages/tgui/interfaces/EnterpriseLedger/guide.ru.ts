@@ -35,7 +35,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='hall']",
       title: 'Кто в зале',
+      text: 'Гости и чем они заняты.',
+      until: 'mood',
+    },
+    {
+      target: "[data-guide='hall']",
+      title: 'Кто в зале',
       text: 'Гости, чем они заняты и в каком настроении.',
+      since: 'mood',
     },
   ],
   guests: [
@@ -52,7 +59,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='present']",
       title: 'Гости',
+      text: 'Кто сейчас в таверне, где сидит и чем занят.',
+      until: 'mood',
+    },
+    {
+      target: "[data-guide='present']",
+      title: 'Гости',
       text: 'Настроение решает, сколько гость заплатит и оставит ли чаевые. Наведите на рожицу, чтобы узнать причину.',
+      since: 'mood',
     },
     {
       target: "[data-guide='zones']",
@@ -85,11 +99,19 @@ const guide: Record<string, GuideStep[]> = {
       target: '.RmhTavern__courseHead .Button',
       title: 'Наценка на всё',
       text: 'Меняет наценку сразу у всего раздела.',
+      since: 'mood',
+    },
+    {
+      target: '.RmhTavern__catalogueTools',
+      title: 'Что можно подавать',
+      text: 'Ищите по названию. Щелчок по строке добавляет её в меню или убирает.',
+      until: 'kitchen',
     },
     {
       target: '.RmhTavern__catalogueTools',
       title: 'Что можно подавать',
       text: 'Переключайте кухню и стойку, ищите по названию. Щелчок по строке добавляет её в меню или убирает.',
+      since: 'kitchen',
     },
     {
       target: '.RmhTavern__tierHead',
@@ -106,7 +128,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__shiftRules',
       title: 'Правила',
+      text: 'Сколько длится смена, сколько гостей бывает сразу и сколько они готовы ждать.',
+      until: 'kitchen',
+    },
+    {
+      target: '.RmhTavern__shiftRules',
+      title: 'Правила',
       text: 'Сколько длится смена, сколько гостей бывает сразу и сколько они готовы ждать. К блюду за столом нужна вилка или ложка.',
+      since: 'kitchen',
     },
     {
       target: '.RmhTavern__shiftFoot',

@@ -1,14 +1,22 @@
 /obj/item/paper/enterprise_order
 	name = "order note"
 	desc = "A note a guest has left for the house: what to bring to their table."
-	var/text_en
-	var/text_ru
+	var/datum/weakref/order_ref
+	var/written
 
-/obj/item/paper/enterprise_order/show_paper_hud(mob/user)
-	if(info == text_en || info == text_ru)
-		info = get_preferred_ui_language(user) == "ru" ? text_ru : text_en
-		updateinfolinks()
-	return ..()
+/obj/item/paper/enterprise_order/proc/write_down(datum/enterprise_order/order)
+	order_ref = WEAKREF(order)
+	written = order.get_note_text()
+	info = written
+	updateinfolinks()
+	update_appearance(UPDATE_ICON_STATE)
+
+/obj/item/paper/enterprise_order/rmh_reader_data(mob/user)
+	. = ..()
+	var/datum/enterprise_order/order = order_ref?.resolve()
+	if(order && info == written)
+		var/list/page = .["pages"][1]
+		page["html"] = order.get_note_text(user)
 
 /obj/effect/enterprise_meal_bar
 	icon = 'icons/effects/progressbar.dmi'
@@ -80,24 +88,25 @@
 	SIGNAL_HANDLER
 	qdel(src)
 
-/datum/enterprise_order/proc/get_note_text(russian)
+/datum/enterprise_order/proc/get_note_text(mob/reader)
+	var/russian = get_preferred_ui_language(reader) == "ru"
+	var/translated = enterprise_translates(reader)
 	var/minutes = round(enterprise.get_order_wait() / (1 MINUTES))
 	var/where = patron.table_set?.room?.get_title(russian)
+	var/dish = get_noted_name(dish_type, translated)
+	var/drink = get_noted_name(drink_type, translated)
 	if(russian)
-		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].[dish_name ? "<br>Блюдо: [get_noted_name(dish_type)]." : ""]<br>Напиток: [get_noted_name(drink_type)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
-	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].[dish_name ? "<br>Dish: [dish_name]." : ""]<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring it to my table. I shall wait [minutes] minutes."
+		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].[dish ? "<br>Блюдо: [dish]." : ""]<br>Напиток: [drink], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
+	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].[dish ? "<br>Dish: [dish]." : ""]<br>Drink: [drink], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring it to my table. I shall wait [minutes] minutes."
 
-/datum/enterprise_order/proc/get_noted_name(named_type)
-	return "<span title=\"[enterprise_name_of(named_type, TRUE)]\">[enterprise_name_of(named_type)]</span>"
+/datum/enterprise_order/proc/get_noted_name(named_type, translated)
+	var/name = enterprise_name_of(named_type)
+	return (name && translated) ? "<span title=\"[enterprise_name_of(named_type, TRUE)]\">[name]</span>" : name
 
 /datum/enterprise_order/proc/post_note()
 	state = ENTERPRISE_ORDER_STATE_WAIT
 	var/obj/item/paper/enterprise_order/paper = new(note_table)
-	paper.text_en = get_note_text(FALSE)
-	paper.text_ru = get_note_text(TRUE)
-	paper.info = paper.text_en
-	paper.updateinfolinks()
-	paper.update_appearance(UPDATE_ICON_STATE)
+	paper.write_down(src)
 	note = WEAKREF(paper)
 	patron.remark(ENTERPRISE_PATRON_LINE_ORDER_NOTE)
 	log_game("[enterprise.name]: [patron.name] left an order for [dish_name ? "[dish_name] and " : ""][drink_name][wish ? ", the drink if there is any" : ""].")

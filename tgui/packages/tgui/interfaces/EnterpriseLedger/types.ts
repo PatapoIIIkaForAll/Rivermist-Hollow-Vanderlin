@@ -575,7 +575,13 @@ export type StockData = {
   kegs: KegData | null;
 };
 
-export type GuideStep = { target: string; title: string; text: string };
+export type GuideStep = {
+  target: string;
+  title: string;
+  text: string;
+  since?: Feature;
+  until?: Feature;
+};
 
 export type Locale = {
   language: 'ru' | 'en';

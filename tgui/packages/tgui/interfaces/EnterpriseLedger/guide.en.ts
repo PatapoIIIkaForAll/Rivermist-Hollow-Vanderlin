@@ -35,7 +35,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='hall']",
       title: 'Who is in',
+      text: 'The guests and what they are doing.',
+      until: 'mood',
+    },
+    {
+      target: "[data-guide='hall']",
+      title: 'Who is in',
       text: 'The guests, what they are doing and how they feel.',
+      since: 'mood',
     },
   ],
   guests: [
@@ -47,12 +54,19 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='orders']",
       title: 'Orders',
-      text: 'Who asked for what and how long they will wait. A red frame means time is almost up. Put the order on the table in front of the guest or hand it over.',
+      text: 'Who asked for what and how long they will wait. A red frame means time is almost up. Put the order on the table in front of the guest or hand it over. A vagrant does not care what is poured or into what, while people of means expect a mug or a goblet.',
+    },
+    {
+      target: "[data-guide='present']",
+      title: 'Guests',
+      text: 'Who is in the tavern now, where they sit and what they are doing.',
+      until: 'mood',
     },
     {
       target: "[data-guide='present']",
       title: 'Guests',
       text: 'Mood decides how much a guest pays and whether they tip. Hover over the face to see why they feel that way.',
+      since: 'mood',
     },
     {
       target: "[data-guide='zones']",
@@ -62,51 +76,66 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='lodging']",
       title: 'Lodgers',
-      text: 'NPC guests rent no more than half of the rooms and pay at dusk. The rest are for players.',
+      text: 'NPC guests rent no more than half of the rooms and pay at dusk: the bright squares are for them, the rest for players.',
     },
     {
       target: "[data-guide='kinds']",
       title: 'Who comes',
-      text: 'The better the hall and the rooms, the more often people with money drop in.',
+      text: 'Renown comes from your owner level, the best hall and the best room. The higher it is, the more often people with money drop in.',
     },
   ],
   menu: [
     {
       target: '.RmhTavern__menuCard',
       title: 'Menu',
-      text: 'Guests order only from here. With fewer than three lines in a section they ask for anything.',
+      text: 'Guests order only from here, and more often what is already cooked or poured. With fewer than three lines in a section they ask for anything.',
     },
     {
       target: '.RmhTavern__dishPrice',
       title: 'Price',
-      text: 'Click the price to change the markup. Above 120% guests grumble, below the usual they are glad. Product prices move with the market.',
+      text: 'What the products cost on the market today, times one and a half, plus your markup. Click the price to change it. Above 120% guests grumble, below the usual they are glad.',
     },
     {
       target: '.RmhTavern__courseHead .Button',
       title: 'Markup for everything',
       text: 'Changes the markup of the whole section at once.',
+      since: 'mood',
+    },
+    {
+      target: '.RmhTavern__catalogueTools',
+      title: 'What can be served',
+      text: 'Search by name. A click on a line adds it to the menu or takes it off.',
+      until: 'kitchen',
     },
     {
       target: '.RmhTavern__catalogueTools',
       title: 'What can be served',
       text: 'Switch between the kitchen and the bar, or search by name. A click on a line adds it to the menu or takes it off.',
+      since: 'kitchen',
     },
     {
       target: '.RmhTavern__tierHead',
       title: 'Tiers',
-      text: 'The higher the tier, the wealthier the guest who will like it. Higher tiers open with your owner level.',
+      text: 'The higher the tier, the wealthier the guest who will like it.',
     },
   ],
   shifts: [
     {
       target: '.RmhTavern__shiftCard',
       title: 'Shift',
-      text: 'Fifteen minutes of work: guests come one after another. Anyone on the staff may take any role.',
+      text: 'Fifteen minutes of work. Anyone on the staff may take any role. Guests come by the number of hands: one person on three shifts gets no more of them than on one. Fall behind, and the flow slows down.',
     },
     {
       target: '.RmhTavern__shiftRules',
       title: 'Rules',
-      text: 'How long it lasts, how often guests come and how long they will wait.',
+      text: 'How long a shift lasts, how many guests there are at once and how long they will wait.',
+      until: 'kitchen',
+    },
+    {
+      target: '.RmhTavern__shiftRules',
+      title: 'Rules',
+      text: 'How long a shift lasts, how many guests there are at once and how long they will wait. A dish at a table needs a fork or a spoon.',
+      since: 'kitchen',
     },
     {
       target: '.RmhTavern__shiftFoot',
@@ -143,7 +172,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__handActs',
       title: 'To work',
-      text: 'The day is paid from the till in advance. Those you let go stay on the list and can be called again.',
+      text: 'The day is paid from the till in advance, then every morning. Two days without pay, and the worker leaves for good. Those you let go stay on the list and can be called again.',
     },
     {
       target: '.RmhTavern__places',

@@ -485,7 +485,13 @@ const locale: Locale = {
   formatShiftMenu: (departments) =>
     `Set the menu first: ${departments.join(' and ').toLowerCase()}.`,
   formatShiftResults: (results) =>
-    `Served ${results.served} of ${results.served + results.missed}. Takings ${results.earned}, tips ${results.tips}.`,
+    [
+      `Served ${results.served} of ${results.served + results.missed}`,
+      `takings ${results.earned}`,
+      results.tips ? `tips ${results.tips}` : '',
+    ]
+      .filter(Boolean)
+      .join(', '),
   roman: ['0', 'I', 'II', 'III', 'IV'],
   dayParts: {
     dawn: 'Dawn',
@@ -566,7 +572,14 @@ const locale: Locale = {
           ? `${guest}: a drink was spilled next to the guest`
           : `${guest}: crockery was thrown next to the guest`;
       case 'shift_done':
-        return `${guest} shift: ${entry.count} served, ${entry.missed} missed, +${entry.paid}, ${entry.tip} in tips`;
+        return [
+          `${guest} shift: ${entry.count} served`,
+          `${entry.missed} missed`,
+          `+${entry.paid}`,
+          entry.tip ? `${entry.tip} in tips` : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
       case 'rent':
         return `Lodgers paid for the night: +${entry.paid}`;
       case 'night':
