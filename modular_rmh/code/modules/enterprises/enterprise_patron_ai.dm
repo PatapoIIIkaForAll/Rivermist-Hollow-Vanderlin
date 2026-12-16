@@ -1,11 +1,12 @@
 /datum/ai_controller/enterprise_patron
-	movement_delay = 0.5 SECONDS
+	movement_delay = ENTERPRISE_PATRON_DELAY
 	max_target_distance = 300
 	can_idle = FALSE
 	ai_movement = /datum/ai_movement/hybrid_pathing/enterprise_patron
 	idle_behavior = /datum/idle_behavior/nothing
 	planning_subtrees = list(
 		/datum/ai_planning_subtree/enterprise_patron_speak,
+		/datum/ai_planning_subtree/enterprise_patron_trouble,
 		/datum/ai_planning_subtree/enterprise_patron_watch,
 		/datum/ai_planning_subtree/enterprise_patron/find_table/order,
 		/datum/ai_planning_subtree/enterprise_patron/leave,
@@ -61,6 +62,8 @@
 		return
 	var/line = patron.remarks[1]
 	patron.remarks.Cut(1, 2)
+	if(patron.drunkenness >= ENTERPRISE_DRUNK)
+		line = slur(line)
 	controller.queue_behavior(/datum/ai_behavior/perform_speech, line)
 
 /datum/ai_planning_subtree/enterprise_patron

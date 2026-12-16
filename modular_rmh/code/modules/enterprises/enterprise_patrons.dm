@@ -67,6 +67,11 @@
 	dress()
 
 /mob/living/simple_animal/enterprise_patron/Destroy()
+	release_worker()
+	if(brawl)
+		brawl.drop(src)
+	QDEL_LIST(swag)
+	QDEL_NULL(proposal)
 	vacate()
 	seat = null
 	origin = null
@@ -75,6 +80,10 @@
 
 /mob/living/simple_animal/enterprise_patron/death(gibbed)
 	enterprise?.report_death(src)
+	release_worker()
+	drop_swag()
+	if(brawl)
+		brawl.drop(src)
 	leave_seat()
 	vacate()
 	forget_enterprise()

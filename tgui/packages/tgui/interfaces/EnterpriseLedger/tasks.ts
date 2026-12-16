@@ -88,7 +88,7 @@ export const getTasks = (locale: Locale, data: Data) => {
   for (const guest of guests?.present || []) {
     const kind = locale.guestKinds[guest.kind] || guest.name;
     const order = guest.order;
-    if (guest.goal === 'leave') {
+    if (guest.goal === 'leave' && !guest.trouble) {
       continue;
     }
     if (order?.state === 'wait') {
@@ -111,7 +111,19 @@ export const getTasks = (locale: Locale, data: Data) => {
         page: 'guests',
       });
     }
-    if (guest.mood < 0) {
+    if (guest.trouble) {
+      tasks.push({
+        id: `trouble-${guest.id}`,
+        tone: guest.trouble === 'rowdy' ? 'warn' : 'bad',
+        icon: 'hand-fist',
+        title: locale.formatTaskTrouble(
+          kind,
+          locale.troubleTasks[guest.trouble],
+        ),
+        detail: locale.troubleHints[guest.trouble],
+        page: 'guests',
+      });
+    } else if (guest.mood < 0) {
       const look = getMoodLook(locale, guest);
       tasks.push({
         id: `mood-${guest.id}`,

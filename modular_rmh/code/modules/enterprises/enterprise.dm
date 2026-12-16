@@ -24,6 +24,8 @@
 	fixture_refs = null
 	QDEL_LIST(room_templates)
 	QDEL_LIST(furnishings)
+	QDEL_NULL(brawl)
+	QDEL_LIST_ASSOC_VAL(annexes)
 	QDEL_LIST_ASSOC_VAL(shifts)
 	QDEL_LIST(patrons)
 	furnishing_by_type = null
@@ -37,7 +39,9 @@
 	shown_plane_masters = null
 	anchors = null
 	claimed_by_z = null
-	SSenterprises.enterprises -= type
+	QDEL_NULL(audience)
+	if(SSenterprises.enterprises[type] == src)
+		SSenterprises.enterprises -= type
 	return ..()
 
 /datum/enterprise/proc/is_owner(mob/user)
@@ -101,6 +105,7 @@
 		"prestige" = owner ? get_prestige_data() : null,
 		"guests" = get_guests_data(user),
 		"menu" = get_menu_data(),
+		"annex" = get_annex_data(user),
 		"occupants" = get_occupants_data(),
 		"damaged" = get_damaged_data(),
 		"chronicle" = chronicle,
@@ -178,6 +183,22 @@
 		"patron_kinds" = kinds,
 	)
 
+/datum/enterprise/proc/debug_trouble(kind)
+	if(kind == "brawl")
+		return !!start_brawl(patrons)
+	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
+		switch(kind)
+			if("drunk")
+				patron.drunkenness = ENTERPRISE_DRUNK
+			if("rowdy")
+				patron.rowdy = TRUE
+			if("thief")
+				patron.light_fingered = TRUE
+			else
+				return FALSE
+		patron.next_prank = 0
+	return length(patrons) > 0
+
 /datum/enterprise/proc/debug_act(action, list/params, mob/user)
 	switch(action)
 		if("debug_set")
@@ -234,6 +255,8 @@
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 				patron.change_mood(SIGN(amount))
 			return TRUE
+		if("debug_trouble")
+			return debug_trouble(params["kind"])
 		if("debug_shift_rest")
 			for(var/id in shifts)
 				var/datum/enterprise_shift/shift = shifts[id]
@@ -281,6 +304,7 @@
 	ledger_pages = list("overview", "guests", "menu", "shifts", "premises", "prestige")
 	soon_pages = list("staff", "commissions")
 	owner_pages = list("premises", "prestige")
+	annex_types = list(/datum/enterprise_annex/pleasure_house)
 	shift_types = list(
 		/datum/enterprise_shift/bar,
 		/datum/enterprise_shift/waitress,
@@ -323,7 +347,11 @@
 		return
 	enterprise.ledgers += src
 	if(SSenterprises.initialized)
-		enterprise.claim_premises(src)
+		return INITIALIZE_HINT_LATELOAD
+
+/obj/structure/fake_machine/enterprise_ledger/LateInitialize()
+	. = ..()
+	enterprise?.claim_premises(src)
 
 /obj/structure/fake_machine/enterprise_ledger/Destroy()
 	if(enterprise)

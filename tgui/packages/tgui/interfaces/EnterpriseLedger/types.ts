@@ -24,6 +24,8 @@ export type DebugData = {
   patron_kinds: string[];
 };
 
+export type GuestTrouble = 'rowdy' | 'brawl' | 'flight';
+
 export type GuestInfo = {
   id: string;
   name: string;
@@ -34,6 +36,8 @@ export type GuestInfo = {
   status: number;
   mood: number;
   cause: string | null;
+  drunk: number;
+  trouble: GuestTrouble | null;
   order: GuestOrder | null;
 };
 
@@ -81,6 +85,9 @@ export type ChronicleKind =
   | 'guest_scared'
   | 'guest_upset'
   | 'shift_done'
+  | 'brawl'
+  | 'theft'
+  | 'theft_stopped'
   | 'rent'
   | 'night'
   | 'upgrade'
@@ -194,6 +201,11 @@ export type ShiftData = {
   results: ShiftResults | null;
 };
 
+export type AnnexData = {
+  docked: BooleanLike;
+  allowed: BooleanLike;
+};
+
 export type Data = {
   name: string;
   map: string | null;
@@ -217,6 +229,7 @@ export type Data = {
   prestige: PrestigeData | null;
   guests: GuestsData | null;
   menu: MenuData | null;
+  annex: AnnexData | null;
   occupants: Record<string, string> | null;
   damaged: Record<string, number> | null;
   debug: DebugData | null;
@@ -481,6 +494,8 @@ export type Locale = {
     moodWorse: string;
     moodBetter: string;
     shiftRest: string;
+    trouble: string;
+    troubleKinds: Record<string, string>;
   };
   stock: {
     title: string;
@@ -533,6 +548,10 @@ export type Locale = {
   moodCauses: Record<string, string>;
   statuses: string[];
   formatMood: (mood: string, cause: string | undefined) => string;
+  drunkSteps: string[];
+  troubles: Record<GuestTrouble, string>;
+  troubleTasks: Record<GuestTrouble, string>;
+  troubleHints: Record<GuestTrouble, string>;
   orders: {
     walk: string;
     note: string;
@@ -583,6 +602,9 @@ export type Locale = {
     tips: string;
     workers: string;
     last: string;
+    annexTitle: string;
+    annexAllowed: string;
+    annexBarred: string;
   };
   formatSpan: (minutes: number, seconds: number) => string;
   formatShiftPace: (length: string, interval: string, crowd: number) => string;
@@ -631,6 +653,7 @@ export type Locale = {
   formatTaskWait: (guest: string, dish: string) => string;
   formatTaskNote: (guest: string) => string;
   formatTaskMood: (guest: string, mood: string) => string;
+  formatTaskTrouble: (guest: string, trouble: string) => string;
   formatTaskDamaged: (room: string, count: number) => string;
   formatTaskCalls: (left: number) => string;
   formatTaskUpgrade: (room: string, level: number) => string;

@@ -102,6 +102,16 @@ export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
           <span className="RmhTavern__guestStatus">
             {locale.statuses[guest.status]}
           </span>
+          {!!guest.drunk && (
+            <Chip tone="warn" icon="wine-bottle">
+              {locale.drunkSteps[guest.drunk]}
+            </Chip>
+          )}
+          {!!guest.trouble && (
+            <Chip tone="bad" icon="hand-fist">
+              {locale.troubles[guest.trouble]}
+            </Chip>
+          )}
         </div>
         <div className="RmhTavern__guestDoing">
           {getDoing(locale, guest)}

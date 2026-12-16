@@ -77,7 +77,7 @@
 		"bar" = goal == ENTERPRISE_PATRON_GOAL_BAR,
 		"dish" = dish_name,
 		"drink" = drink_name,
-		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"portion" = get_portion(),
 		"urgent" = urgent,
 		"cutlery" = needs_cutlery,
 		"wish" = wish,

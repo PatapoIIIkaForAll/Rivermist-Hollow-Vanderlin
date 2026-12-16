@@ -126,7 +126,9 @@
 /datum/enterprise_room_template/horny_room/get_effect(datum/enterprise_room/room, level, russian)
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
-	return russian ? "Особых эффектов пока нет." : "No special effects yet."
+	return russian \
+		? "Пока эта комната при заведении, гости на сменах могут заигрывать с теми, кто разрешил это в своих настройках." \
+		: "While the house has this room, the guests of a shift may make advances to those whose preferences allow it."
 
 /datum/enterprise_room_template/staff_quarters
 	id = ENTERPRISE_PURPOSE_STAFF_QUARTERS

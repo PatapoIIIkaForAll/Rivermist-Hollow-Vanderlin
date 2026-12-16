@@ -204,6 +204,7 @@
 /mob/living/simple_animal/enterprise_patron/proc/start_day()
 	fill_purse()
 	rounds_had = 0
+	drunkenness = 0
 	heard_music = FALSE
 	guest_mood -= SIGN(guest_mood)
 	mood_cause = null
@@ -268,8 +269,9 @@
 	var/mob/living/receiver = server?.resolve()
 	if(receiver && (receiver.stat != CONSCIOUS || receiver.z != patron.z || get_dist(receiver, patron) > ENTERPRISE_TIP_REACH))
 		receiver = null
-	var/handed = FALSE
-	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, served_at || get_turf(patron)))
+	var/list/coins = enterprise_make_coins(amount, served_at || get_turf(patron))
+	var/handed = receiver && prob(ENTERPRISE_TUCK_CHANCE) && patron.may_court(receiver) && patron.tuck_coins(receiver, coins)
+	for(var/obj/item/coin/coin as anything in coins)
 		if(receiver && (receiver.put_in_active_hand(coin) || receiver.put_in_inactive_hand(coin)))
 			handed = TRUE
 			continue

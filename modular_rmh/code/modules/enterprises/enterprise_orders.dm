@@ -108,6 +108,12 @@
 /datum/enterprise_order/proc/get_wait()
 	return wait_time || enterprise.get_order_wait()
 
+/datum/enterprise_order/proc/get_portion()
+	return ENTERPRISE_ORDER_DRINK_PORTION
+
+/datum/enterprise_order/proc/can_repeat()
+	return FALSE
+
 /datum/enterprise_order/proc/get_title()
 	return dish_name || drink_name
 
@@ -241,6 +247,7 @@
 			continue
 		cup.reagents.remove_reagent(drink, amount)
 		bill += amount * enterprise.get_order_drink_price(drink)
+		patron.get_drunk(drink)
 		left -= amount
 		if(left <= 0)
 			break
@@ -258,6 +265,7 @@
 		qdel(dish)
 	if(cup)
 		drink_from(cup)
+		patron.last_cup = WEAKREF(cup)
 	if(!wish || drunk)
 		unwatch()
 	drop_note()
@@ -394,6 +402,11 @@
 	free_table()
 	QDEL_NULL(meal_order)
 
+/mob/living/simple_animal/enterprise_patron/proc/abandon_order()
+	if(meal_order)
+		meal_order.settled = TRUE
+	end_order()
+
 /mob/living/simple_animal/enterprise_patron/proc/tend_order()
 	var/datum/enterprise_order/order = meal_order
 	if(!order || order.state == ENTERPRISE_ORDER_STATE_NOTE)
@@ -436,7 +449,7 @@
 		"morning" = meal_order.morning,
 		"dish" = meal_order.dish_name,
 		"drink" = meal_order.drink_name,
-		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"portion" = meal_order.get_portion(),
 		"wish" = meal_order.wish,
 		"urgent" = meal_order.urgent,
 		"cutlery" = meal_order.needs_cutlery,

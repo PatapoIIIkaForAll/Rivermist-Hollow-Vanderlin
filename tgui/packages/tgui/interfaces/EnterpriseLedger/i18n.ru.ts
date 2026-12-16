@@ -174,6 +174,13 @@ const locale: Locale = {
     moodWorse: 'Настроение всех хуже',
     moodBetter: 'Настроение всех лучше',
     shiftRest: 'Сбросить перерыв смен',
+    trouble: 'Неприятности: все гости сразу',
+    troubleKinds: {
+      drunk: 'Напоить',
+      rowdy: 'Сделать буйными',
+      thief: 'Сделать ворами',
+      brawl: 'Начать потасовку',
+    },
   },
   stock: {
     title: 'Место закупки',
@@ -236,10 +243,26 @@ const locale: Locale = {
     thrown: 'рядом швырнули посуду',
     spilled: 'рядом разлили напиток',
     music: 'играет музыка',
+    rowdy: 'рядом кто-то буянит',
+    hurt: 'с гостем обошлись грубо',
+    company: 'приятная компания',
+    refused: 'получил отказ',
   },
   statuses: ['чернь', 'простолюдины', 'уважаемый люд', 'благородные'],
   formatMood: (mood, cause) =>
     cause ? `Настроение: ${mood}, ${cause}` : `Настроение: ${mood}`,
+  drunkSteps: ['', 'навеселе', 'пьян'],
+  troubles: { rowdy: 'буянит', brawl: 'дерётся', flight: 'вор' },
+  troubleTasks: {
+    rowdy: 'буянит',
+    brawl: 'в потасовке',
+    flight: 'убегает с добычей',
+  },
+  troubleHints: {
+    rowdy: 'Выставить его можно через осмотр или силой.',
+    brawl: 'Побитого гостя выносят, остальные скоро уйдут.',
+    flight: 'Сбейте его с ног, и он всё выронит.',
+  },
   orders: {
     walk: 'Идёт за свой стол',
     note: 'Несёт записку с заказом к стойке',
@@ -297,14 +320,19 @@ const locale: Locale = {
       cook: 'К стойке идут голодные, и всем нужна еда.',
     },
     extras: {
-      bar: ['Довольный гость может попросить ещё.'],
+      bar: [
+        'Довольный гость может попросить ещё.',
+        'Бывают пьяные, буйные и воры.',
+      ],
       waitress: [
         'К блюду нужна вилка или ложка на столе.',
         'Довольный гость может закапризничать и заказать ещё.',
+        'Пьяный может подставить подножку или схватить за рукав.',
       ],
       cook: [
         'Иногда просят блюдо, которого нет в меню.',
         'Едят мгновенно и не обижаются, если еду бросить.',
+        'Бывают пьяные, буйные и воры.',
       ],
     },
     blocks: {
@@ -326,6 +354,11 @@ const locale: Locale = {
     tips: 'чаевые',
     workers: 'На смене',
     last: 'Прошлая смена',
+    annexTitle: 'К таверне примыкает заведение для взрослых',
+    annexAllowed:
+      'Гости могут заигрывать с вами на смене. Соглашаться или нет, решаете вы.',
+    annexBarred:
+      'Вас это не коснётся, пока вы не включите «Tavern Advances» в настройках ERP.',
   },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} мин`, seconds && `${seconds} с`]
@@ -406,6 +439,7 @@ const locale: Locale = {
   formatTaskWait: (guest, dish) => `${guest} ждёт: ${dish}`,
   formatTaskNote: (guest) => `${guest} несёт записку к стойке`,
   formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} настроение`,
+  formatTaskTrouble: (guest, trouble) => `${guest} ${trouble}`,
   formatTaskDamaged: (room, count) => `${room}: не в порядке ${count}`,
   formatTaskCalls: (left) => `Можно позвать гостей: ещё ${left}`,
   formatTaskUpgrade: (room, level) =>
@@ -453,6 +487,12 @@ const locale: Locale = {
         return `«${room}»: починка за ${entry.paid}`;
       case 'damage':
         return `«${room}»: не в порядке ${entry.count}`;
+      case 'brawl':
+        return `Потасовка, сцепилось гостей: ${entry.count}`;
+      case 'theft':
+        return `${guest}: гость стащил чужое и бежит к выходу`;
+      case 'theft_stopped':
+        return `${guest}: вора сбили с ног, добыча осталась в таверне`;
       default:
         return entry.kind;
     }

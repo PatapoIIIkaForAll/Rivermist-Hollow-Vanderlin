@@ -135,13 +135,13 @@
 /datum/enterprise_shift/proc/tell(russian, english)
 	for(var/datum/weakref/worker_ref as anything in workers)
 		var/mob/worker = worker_ref.resolve()
-		if(worker?.client)
+		if(enterprise.audience.is_here(worker))
 			to_chat(worker, span_notice(get_preferred_ui_language(worker) == "ru" ? russian : english))
 
 /datum/enterprise_shift/proc/ring()
 	for(var/datum/weakref/worker_ref as anything in workers)
 		var/mob/worker = worker_ref.resolve()
-		if(worker?.client)
+		if(enterprise.audience.is_here(worker))
 			worker.playsound_local(worker, 'sound/items/servant_bell.ogg', 30, FALSE)
 
 /datum/enterprise_shift/proc/start(mob/living/user)
@@ -204,7 +204,7 @@
 /datum/enterprise_shift/proc/is_attended()
 	for(var/datum/weakref/worker_ref as anything in workers)
 		var/mob/living/worker = worker_ref.resolve()
-		if(worker?.client && worker.stat == CONSCIOUS && enterprise.contains(worker))
+		if(enterprise.audience.is_here(worker) && worker.stat == CONSCIOUS && enterprise.contains(worker))
 			return TRUE
 	return FALSE
 
@@ -390,7 +390,10 @@
 	return patron.wants_round()
 
 /datum/enterprise_order/table_service/order_again()
-	return patron.shift?.make_order(patron)
+	return patron.shift?.make_next_order(patron)
+
+/datum/enterprise_order/table_service/can_repeat()
+	return patron.shift && !patron.shift.closing
 
 /datum/enterprise_order/hot_meal
 	goal = ENTERPRISE_PATRON_GOAL_BAR
@@ -421,6 +424,7 @@
 	joined.guests += src
 	goals = list(joined.goal)
 	purse = max(purse, joined.get_least_purse())
+	roll_temper()
 
 /mob/living/simple_animal/enterprise_patron/proc/leave_shift()
 	if(!shift)
@@ -429,6 +433,8 @@
 	shift = null
 
 /mob/living/simple_animal/enterprise_patron/proc/wants_round()
+	if(special_wish)
+		return TRUE
 	if(shift?.closing || rounds_had >= ENTERPRISE_BAR_ROUNDS)
 		return FALSE
 	return prob(enterprise.get_mood_entry(enterprise.another_chances, guest_mood))

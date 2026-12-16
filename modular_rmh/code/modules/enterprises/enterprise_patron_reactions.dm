@@ -36,10 +36,13 @@
 	. = ..()
 	if(attacker)
 		attacked_at = world.time
+		get_manhandled(attacker)
 
 /mob/living/simple_animal/enterprise_patron/attack_hand(mob/living/user, list/modifiers)
 	if(user.used_intent?.type == INTENT_HARM && !HAS_TRAIT(user, TRAIT_PACIFISM))
 		set_last_attacker(user)
+	else if(user.used_intent?.type == INTENT_DISARM || user.used_intent?.type == INTENT_GRAB)
+		get_manhandled(user, FALSE)
 	return ..()
 
 /mob/living/simple_animal/enterprise_patron/proc/get_killer()
@@ -146,21 +149,33 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 	if(enterprise && stat == CONSCIOUS && isliving(user) && user != src)
 		var/russian = get_preferred_ui_language(user) == "ru"
 		. += span_info(get_standing_text(russian))
+		var/temper = get_temper_text(russian)
+		if(temper)
+			. += span_warning(temper)
 		var/wish = meal_order?.get_wish_text(russian)
 		if(wish)
 			. += span_notice(wish)
 		. += "<a href='byond://?src=[REF(src)];enterprise_aside=1'>[russian ? "Попросить отойти" : "Ask to step aside"]</a>"
+		if(enterprise.is_staff(user))
+			. += "<a href='byond://?src=[REF(src)];enterprise_out=1'>[russian ? "Выставить за дверь" : "Show the door"]</a>"
 
 /mob/living/simple_animal/enterprise_patron/Topic(href, href_list)
 	. = ..()
-	if(!href_list["enterprise_aside"] || !enterprise || stat != CONSCIOUS)
+	if(!enterprise || stat != CONSCIOUS)
 		return
 	var/mob/living/asker = usr
 	if(!istype(asker) || asker == src || asker.stat != CONSCIOUS || asker.z != z)
 		return
 	if(get_dist(asker, src) > ENTERPRISE_PATRON_ASIDE_REACH || !can_see(asker, src, ENTERPRISE_PATRON_ASIDE_REACH))
+		if(href_list["enterprise_answer"])
+			to_chat(asker, span_warning(get_preferred_ui_language(asker) == "ru" ? "До гостя слишком далеко." : "The guest is too far away."))
 		return
-	enterprise.ask_aside(src, asker)
+	if(href_list["enterprise_aside"])
+		enterprise.ask_aside(src, asker)
+	else if(href_list["enterprise_out"])
+		enterprise.show_out(src, asker)
+	else if(href_list["enterprise_answer"])
+		proposal?.answer(asker, href_list["enterprise_answer"] == "yes")
 
 /datum/enterprise
 	var/alist/aside_asked = alist()

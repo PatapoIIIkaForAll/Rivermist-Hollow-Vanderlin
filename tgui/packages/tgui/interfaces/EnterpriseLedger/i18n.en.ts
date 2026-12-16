@@ -175,6 +175,13 @@ const locale: Locale = {
     moodWorse: 'Worsen every mood',
     moodBetter: 'Lift every mood',
     shiftRest: 'Skip the break between shifts',
+    trouble: 'Trouble: every guest at once',
+    troubleKinds: {
+      drunk: 'Get them drunk',
+      rowdy: 'Make them rowdy',
+      thief: 'Make them thieves',
+      brawl: 'Start a brawl',
+    },
   },
   stock: {
     title: 'Buying post',
@@ -237,10 +244,26 @@ const locale: Locale = {
     thrown: 'crockery was thrown nearby',
     spilled: 'a drink was spilled nearby',
     music: 'there is music',
+    rowdy: 'someone is making trouble nearby',
+    hurt: 'was treated roughly',
+    company: 'enjoys the company',
+    refused: 'was turned down',
   },
   statuses: ['rabble', 'commoners', 'respected folk', 'nobility'],
   formatMood: (mood, cause) =>
     cause ? `Mood: ${mood}, ${cause}` : `Mood: ${mood}`,
+  drunkSteps: ['', 'merry', 'drunk'],
+  troubles: { rowdy: 'rowdy', brawl: 'brawling', flight: 'thief' },
+  troubleTasks: {
+    rowdy: 'is making trouble',
+    brawl: 'is in a brawl',
+    flight: 'is running off with the loot',
+  },
+  troubleHints: {
+    rowdy: 'Examine the guest to show them the door, or use force.',
+    brawl: 'A beaten guest is carried out; the rest will leave soon.',
+    flight: 'Knock them down and it will all fall out.',
+  },
   orders: {
     walk: 'Going back to its table',
     note: 'Taking an order note to the counter',
@@ -298,14 +321,19 @@ const locale: Locale = {
       cook: 'The hungry come to the bar, and they all want food.',
     },
     extras: {
-      bar: ['A happy guest may ask for another.'],
+      bar: [
+        'A happy guest may ask for another.',
+        'Some come drunk, rowdy or light-fingered.',
+      ],
       waitress: [
         'A dish needs a fork or a spoon on the table.',
         'A happy guest may grow fussy and order more.',
+        'A drunk one may trip you or catch you by the sleeve.',
       ],
       cook: [
         'Now and then they want a dish that is not on the menu.',
         'They eat in an instant and do not mind thrown food.',
+        'Some come drunk, rowdy or light-fingered.',
       ],
     },
     blocks: {
@@ -327,6 +355,11 @@ const locale: Locale = {
     tips: 'tips',
     workers: 'On the shift',
     last: 'The last shift',
+    annexTitle: 'A house for adults adjoins the tavern',
+    annexAllowed:
+      'Guests may make advances to you on a shift. You decide whether to go along.',
+    annexBarred:
+      'It will not concern you until you turn on "Tavern Advances" in the ERP preferences.',
   },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} min`, seconds && `${seconds} s`]
@@ -408,6 +441,7 @@ const locale: Locale = {
   formatTaskWait: (guest, dish) => `${guest} is waiting for ${dish}`,
   formatTaskNote: (guest) => `${guest} is taking an order note to the bar`,
   formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} mood`,
+  formatTaskTrouble: (guest, trouble) => `${guest} ${trouble}`,
   formatTaskDamaged: (room, count) => `${room}: ${count} out of order`,
   formatTaskCalls: (left) => `You can send for ${left} more guests`,
   formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
@@ -454,6 +488,12 @@ const locale: Locale = {
         return `${room} put in order for ${entry.paid}`;
       case 'damage':
         return `${room}: ${entry.count} out of order`;
+      case 'brawl':
+        return `A brawl broke out: ${entry.count} guests`;
+      case 'theft':
+        return `${guest} took what was not theirs and ran for the door`;
+      case 'theft_stopped':
+        return `${guest} was knocked down, and the loot stayed here`;
       default:
         return entry.kind;
     }

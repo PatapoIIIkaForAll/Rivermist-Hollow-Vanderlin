@@ -59,7 +59,7 @@
 	if(dish_name)
 		parts += dish_name
 	if(drink_name)
-		parts += "[drink_name], [russian ? "от [ENTERPRISE_ORDER_DRINK_PORTION] ед." : "at least [ENTERPRISE_ORDER_DRINK_PORTION] units"]"
+		parts += "[drink_name], [russian ? "от [get_portion()] ед." : "at least [get_portion()] units"]"
 	if(needs_cutlery)
 		parts += russian ? "вилка или ложка" : "a fork or a spoon"
 	var/what = jointext(parts, "; ")
@@ -136,7 +136,10 @@
 	return patron.wants_round()
 
 /datum/enterprise_order/bar_drink/order_again()
-	return patron.shift ? patron.shift.make_order(patron) : enterprise.make_bar_order(patron)
+	return patron.shift ? patron.shift.make_next_order(patron) : enterprise.make_bar_order(patron)
+
+/datum/enterprise_order/bar_drink/can_repeat()
+	return patron.shift && !patron.shift.closing
 
 /datum/enterprise_order/proc/get_counter_turfs()
 	var/list/turf/pieces = enterprise.get_bar_turfs()

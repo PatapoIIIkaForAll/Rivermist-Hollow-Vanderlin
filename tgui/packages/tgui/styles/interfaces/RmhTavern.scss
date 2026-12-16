@@ -1624,3 +1624,21 @@ $ink-red: #7c2417;
 .RmhTavern__star--won {
   color: $gold-hi;
 }
+
+.RmhTavern__guestName .RmhTavern__chip {
+  margin-left: 0.4rem;
+  font-size: 0.78em;
+}
+
+.RmhTavern__annex {
+  @include frame($card);
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.6rem 0.85rem;
+
+  .Icon {
+    color: $bad;
+    font-size: 1.2rem;
+  }
+}

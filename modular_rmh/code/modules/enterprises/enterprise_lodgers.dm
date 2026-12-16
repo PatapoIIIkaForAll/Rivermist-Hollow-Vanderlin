@@ -69,7 +69,7 @@
 /datum/enterprise/proc/get_time_away(mob/living/who)
 	if(!who)
 		return INFINITY
-	if(who.client)
+	if(audience.is_here(who))
 		return 0
 	return world.time - who.last_client_interact
 

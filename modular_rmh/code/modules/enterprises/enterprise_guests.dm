@@ -156,6 +156,8 @@
 		"status" = guest_status,
 		"mood" = guest_mood,
 		"cause" = mood_cause,
+		"drunk" = get_drunk_step(),
+		"trouble" = get_trouble(),
 		"order" = get_order_data(),
 	)
 

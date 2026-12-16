@@ -230,43 +230,62 @@ export const ShiftsPage = (props: PageProps) => {
     return <NoticeBox>{locale.labels.sectionInProgress}</NoticeBox>;
   }
 
+  const annex = data.annex;
+
   return (
-    <div className="RmhTavern__shiftCards">
-      {shifts.map((shift) => {
-        const rules = data.shift_rules?.find((entry) => entry.id === shift.id);
-        return (
-          <article
-            key={shift.id}
-            className={classes([
-              'RmhTavern__shiftCard',
-              !!shift.active && 'RmhTavern__shiftCard--active',
-            ])}
-          >
-            <header className="RmhTavern__shiftHead">
-              <span className="RmhTavern__sigil">
-                <Icon name={SHIFT_ICONS[shift.id] || 'user'} />
-              </span>
-              <div>
-                <h2>{locale.shifts.names[shift.id] || shift.id}</h2>
-                <div className="RmhTavern__hint">
-                  {locale.shifts.about[shift.id]}
+    <div className="RmhTavern__stack">
+      <div className="RmhTavern__shiftCards">
+        {shifts.map((shift) => {
+          const rules = data.shift_rules?.find(
+            (entry) => entry.id === shift.id,
+          );
+          return (
+            <article
+              key={shift.id}
+              className={classes([
+                'RmhTavern__shiftCard',
+                !!shift.active && 'RmhTavern__shiftCard--active',
+              ])}
+            >
+              <header className="RmhTavern__shiftHead">
+                <span className="RmhTavern__sigil">
+                  <Icon name={SHIFT_ICONS[shift.id] || 'user'} />
+                </span>
+                <div>
+                  <h2>{locale.shifts.names[shift.id] || shift.id}</h2>
+                  <div className="RmhTavern__hint">
+                    {locale.shifts.about[shift.id]}
+                  </div>
                 </div>
-              </div>
-            </header>
-            {!!rules &&
-              (shift.active ? (
-                <ShiftLive locale={locale} shift={shift} rules={rules} />
-              ) : (
-                <ShiftOffer
-                  locale={locale}
-                  shift={shift}
-                  rules={rules}
-                  onNavigate={onNavigate}
-                />
-              ))}
-          </article>
-        );
-      })}
+              </header>
+              {!!rules &&
+                (shift.active ? (
+                  <ShiftLive locale={locale} shift={shift} rules={rules} />
+                ) : (
+                  <ShiftOffer
+                    locale={locale}
+                    shift={shift}
+                    rules={rules}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+            </article>
+          );
+        })}
+      </div>
+      {!!annex?.docked && (
+        <div className="RmhTavern__annex">
+          <Icon name="heart" />
+          <div>
+            <div>{locale.shifts.annexTitle}</div>
+            <div className="RmhTavern__hint">
+              {annex.allowed
+                ? locale.shifts.annexAllowed
+                : locale.shifts.annexBarred}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

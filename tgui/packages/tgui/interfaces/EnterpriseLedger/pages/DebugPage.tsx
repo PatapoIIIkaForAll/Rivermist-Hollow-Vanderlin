@@ -198,6 +198,18 @@ export const DebugPage = (props: PageProps) => {
           {locale.debug.clearPatrons}
         </Button>
       </Section>
+      <Section title={locale.debug.trouble}>
+        {Object.entries(locale.debug.troubleKinds).map(([kind, label]) => (
+          <Button
+            key={kind}
+            icon="hand-fist"
+            disabled={!debug.patrons}
+            onClick={() => act('debug_trouble', { kind })}
+          >
+            {label}
+          </Button>
+        ))}
+      </Section>
       <Section title={locale.debug.time}>
         <Button icon="sun" onClick={() => act('debug_new_day')}>
           {locale.debug.newDay}

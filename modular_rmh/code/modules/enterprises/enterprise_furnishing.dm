@@ -244,7 +244,7 @@
 		var/question = russian \
 			? "Улучшить комнату «[title]» до уровня [target] за [cost]? Деньги спишутся из книги, а чего не хватит — с вашего счёта." \
 			: "Upgrade [title] to level [target] for [cost]? The money comes from the ledger, and what it lacks from your account."
-		if(tgui_alert(user, question, russian ? "Улучшение" : "Upgrade", list(yes, no)) != yes)
+		if(!audience.agrees(user, question, russian ? "Улучшение" : "Upgrade", yes, no))
 			return FALSE
 		if(QDELETED(room) || QDELETED(user) || room.enterprise != src || !can_run_rooms(user) || room.level + 1 != target)
 			return FALSE
@@ -299,7 +299,7 @@
 	var/question = russian \
 		? "В книге нет [book_cost]. Починить комнату «[title]» со своего счёта за [account_cost]?" \
 		: "The ledger does not hold [book_cost]. Repair [title] from your own account for [account_cost]?"
-	if(tgui_alert(user, question, russian ? "Починка" : "Repairs", list(yes, no)) != yes)
+	if(!audience.agrees(user, question, russian ? "Починка" : "Repairs", yes, no))
 		return FALSE
 	if(QDELETED(room) || QDELETED(user) || room.enterprise != src || !can_run_rooms(user))
 		return FALSE
