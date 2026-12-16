@@ -185,6 +185,8 @@
 
 /obj/item/chair/stool/cushioned
 	name = "cushioned stool"
+	icon_state = "baritem"
+	item_state = "baritem"
 	origin_type = /obj/structure/chair/stool/cushioned
 
 /obj/item/chair/stool/cushioned/purple

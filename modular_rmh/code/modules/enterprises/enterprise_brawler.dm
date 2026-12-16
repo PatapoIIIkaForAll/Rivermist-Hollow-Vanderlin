@@ -16,6 +16,7 @@
 		return
 	RegisterSignal(owner, COMSIG_ENTER_AREA, PROC_REF(on_enter_area))
 	RegisterSignal(owner, COMSIG_EXIT_AREA, PROC_REF(on_exit_area))
+	on_enter_area(owner, get_area(owner))
 
 /datum/quirk/positive/drunken_brawler/on_remove()
 	if(owner)
@@ -47,7 +48,7 @@
 	name = "Drunken Rage"
 	desc = "Let the drink do the fighting. It takes alcohol in the blood and a tavern around."
 	button_icon = 'icons/mob/actions/roguespells.dmi'
-	button_icon_state = "ravox"
+	button_icon_state = "bloodrage"
 	cooldown_time = 30 SECONDS
 	check_flags = AB_CHECK_CONSCIOUS
 
