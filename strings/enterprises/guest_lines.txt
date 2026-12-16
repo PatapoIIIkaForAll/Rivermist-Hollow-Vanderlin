@@ -252,3 +252,200 @@ A coin says you look even better without that.
 [advance_special_drink]
 They say the best drink here is not on the menu. It is yours.
 Something special, if you understand me. From you.
+
+[work_greet]
+Reporting for work.
+Where do you want me?
+
+[work_greet/cheerful]
+Good day to the whole house! Let us get to it.
+
+[work_greet/gruff]
+I am here. Do not make me regret it.
+
+[work_greet/flirty]
+Miss me? Of course you did.
+
+[work_bye]
+That is me done. Farewell.
+Call me when you need me.
+
+[work_bye/gruff]
+About time.
+
+[work_idle]
+Quiet today.
+If you need anything, just say so.
+They say the roads are bad again.
+
+[work_idle/cheerful]
+Lovely day for a drink, is it not?
+You should have seen this hall last week!
+
+[work_idle/gruff]
+Wipe your boots, would you?
+Either order or stop staring.
+
+[work_idle/flirty]
+You have a nice smile. Use it more.
+Sit closer, I will not bite.
+
+[work_served]
+Here you are.
+Enjoy.
+Careful, it is full to the brim.
+
+[work_served/cheerful]
+There you go, the best in the house!
+
+[work_served/gruff]
+Yours. Do not spill it.
+
+[work_served/flirty]
+Made with love, that one.
+
+[work_empty]
+We are out of %WHAT, I am afraid.
+No %WHAT left today.
+
+[work_empty/gruff]
+No %WHAT. Ask the boss why.
+
+[work_cooked]
+Order up! The %WHAT!
+The %WHAT is ready!
+
+[work_listen]
+You called?
+What will it be?
+
+[work_listen/flirty]
+All yours. What will it be?
+
+[work_listen/gruff]
+I heard you the first time. Well?
+
+[work_tired]
+I need to lie down for a while.
+My legs are gone. I shall be back soon.
+
+[work_mercy]
+Mercy! Please, do not hurt me!
+I only work here! Have pity!
+
+[work_fight]
+Wrong house, friend.
+You asked for it!
+
+[work_thief]
+Stop right there!
+Got you!
+
+[work_out]
+Time to go home.
+That is enough. Out.
+
+[commission_buyers]
+A caravan to Waterdeep = Караван в Уотердип
+A caravan to Baldur's Gate = Караван во Врата Балдура
+The road wardens' post = Пост дорожной стражи
+The ferrymen's guild = Гильдия паромщиков
+The quarry foreman = Бригадир каменоломни
+A wedding in the next village = Свадьба в соседней деревне
+The crew of a river barge = Команда речной баржи
+A hunting lodge up north = Охотничий домик на севере
+The pilgrims' hospice = Странноприимный дом паломников
+The miners' camp = Лагерь рудокопов
+A wizard who forgot to eat = Волшебник, который забыл поесть
+The garrison of the old fort = Гарнизон старого форта
+
+[pickpocket]
+Pickpocket!
+Thief! That one there!
+Watch your purses!
+
+[robbed]
+Where is my purse?!
+I have been robbed! In YOUR house!
+
+[enough_games]
+Enough for tonight. My luck needs a rest.
+No more. I would like to keep my boots.
+
+[invite_dice]
+Care to roll some dice?
+Dice, friend? Just a small stake.
+
+[invite_wrestling]
+Think you can beat this arm?
+Come on, show me what you are made of!
+
+[invite_fortune]
+Come closer, I see something in you.
+Your palm, dear. It is asking to be read.
+
+[game_won]
+Ha! Better luck next time!
+Mine! Do not take it to heart.
+
+[game_lost]
+You have the luck of a devil.
+Well played. Take it, it is yours.
+
+[game_draw]
+Even! Nobody wins, nobody cries.
+A draw. Once more?
+
+[farewell/drunkard]
+Which way is the door? Both of them?
+
+[farewell/gambler]
+Luck was with me. Do not tell anyone.
+
+[farewell/guard]
+Good house. I will look the other way about the noise.
+
+[farewell/priest]
+May the gods keep this roof whole.
+
+[farewell/knight]
+I have dined worse at court. Farewell.
+
+[farewell/seer]
+You will remember my words when the moon is full.
+
+[ask_bar/drunkard]
+%WHAT! No, two. No, %WHAT, and then we shall see.
+
+[ask_bar/adventurer]
+%WHAT. I nearly died today, so make it a full one.
+
+[ask_table/knight]
+The %WHAT, keeper. And have somebody see to my horse.
+
+[order_thanks/guildmaster]
+My guild will hear of this table.
+
+[order_thanks/citizen]
+Quite decent. I may even recommend it.
+
+[ruckus/drunkard]
+I love you all! Especially you, barrel!
+
+[work_refuse]
+We do not serve thieves here.
+Not you. Go away.
+
+[fortune_good]
+A door you thought locked will open by itself. = Дверь, которую ты считаешь запертой, откроется сама.
+You will find what you stopped looking for. = Ты найдёшь то, что уже перестал искать.
+Somebody at this table speaks well of you behind your back. = Кто-то за этим столом хвалит тебя за спиной.
+Follow the left road, and the dogs will not bark. = Иди левой дорогой, и собаки не залают.
+A debt will be paid back, and with a bow. = Долг тебе вернут, да ещё и с поклоном.
+
+[fortune_bad]
+Beware of a man with clean boots. = Берегись человека в чистых сапогах.
+I see rain, and it is not the sky's fault. = Вижу дождь, и небо в нём не виновато.
+Do not lend anything today. Not even advice. = Не давай сегодня в долг. Даже советов.
+Something you love has a crack in it already. = В том, что ты любишь, уже есть трещина.
+The third step will creak. Remember that. = Третья ступенька скрипнет. Запомни это.

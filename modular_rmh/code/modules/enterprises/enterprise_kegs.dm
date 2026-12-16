@@ -195,16 +195,23 @@
 		qdel(recipe)
 	return entries
 
-/proc/enterprise_drink_unit_price(drink_type)
+/proc/enterprise_drink_source(drink_type)
 	var/static/list/sources
-	if(!ispath(drink_type, /datum/reagent/consumable/ethanol))
-		return 0
 	if(!sources)
 		sources = list()
 		for(var/list/entry as anything in enterprise_drink_entries())
 			if(entry[2] > 0 && !sources[entry[1]])
 				sources[entry[1]] = entry
-	var/list/source = sources[drink_type]
+	return sources[drink_type]
+
+/proc/enterprise_drink_pack(drink_type)
+	var/list/source = enterprise_drink_source(drink_type)
+	return length(source) > 3 ? source[4] : null
+
+/proc/enterprise_drink_unit_price(drink_type)
+	if(!ispath(drink_type, /datum/reagent/consumable/ethanol))
+		return 0
+	var/list/source = enterprise_drink_source(drink_type)
 	if(source)
 		return length(source) > 3 ? SSenterprises.market.get_pack_price(source[4]) / source[5] : source[2]
 	var/datum/reagent/drink = GLOB.chemical_reagents_list[drink_type]

@@ -45,7 +45,7 @@
 	if(!witness)
 		note_chronicle("guest_killed", list("guest" = victim.guest_kind))
 		return FALSE
-	brand_murderer(killer)
+	brand(killer, ENTERPRISE_MURDER_REASON)
 	note_chronicle("guest_killed", list("guest" = victim.guest_kind, "killer" = killer.real_name))
 	log_game("[name]: [key_name(killer)] killed [victim.name] in sight of [key_name(witness)] and is now wanted as a murderer.")
 	var/russian = get_preferred_ui_language(killer) == "ru"
@@ -67,24 +67,28 @@
 	for(var/mob/living/watcher in viewers(ENTERPRISE_PATRON_SIGHT_RANGE, scene))
 		if(watcher == killer || watcher == victim || watcher.stat != CONSCIOUS || watcher.is_blind())
 			continue
-		if(!watcher.client && !ishuman(watcher) && !istype(watcher, /mob/living/simple_animal/enterprise_patron))
+		if(!watcher.client && !ishuman(watcher) && !istype(watcher, /mob/living/simple_animal/enterprise_folk))
 			continue
 		if((lit || get_dist(watcher, scene) <= 1) && watcher.can_see_cone(killer))
 			return watcher
 	return null
 
-GLOBAL_LIST_EMPTY(enterprise_murderers)
+GLOBAL_LIST_EMPTY(enterprise_wanted)
 
-/datum/enterprise/proc/brand_murderer(mob/living/carbon/human/killer)
-	GLOB.outlawed_players |= killer.real_name
-	GLOB.enterprise_murderers |= killer.real_name
+/datum/enterprise/proc/brand(mob/living/carbon/human/culprit, reason)
+	GLOB.outlawed_players |= culprit.real_name
+	if(GLOB.enterprise_wanted[culprit.real_name] != ENTERPRISE_MURDER_REASON)
+		GLOB.enterprise_wanted[culprit.real_name] = reason
 
 /obj/structure/fluff/walldeco/wantedposter/collect_outlaws()
 	. = ..()
-	GLOB.enterprise_murderers &= GLOB.outlawed_players
+	for(var/wanted_name in GLOB.enterprise_wanted.Copy())
+		if(!(wanted_name in GLOB.outlawed_players))
+			GLOB.enterprise_wanted -= wanted_name
 	for(var/list/card as anything in .)
-		if(card["name"] in GLOB.enterprise_murderers)
-			card["reason"] = card["reason"] ? "[ENTERPRISE_MURDER_REASON]. [card["reason"]]" : ENTERPRISE_MURDER_REASON
+		var/reason = GLOB.enterprise_wanted[card["name"]]
+		if(reason)
+			card["reason"] = card["reason"] ? "[reason]. [card["reason"]]" : reason
 
 /mob/living/simple_animal/enterprise_patron/proc/can_take_fright()
 	return !leaving && stat == CONSCIOUS && get_goal() != ENTERPRISE_PATRON_GOAL_ROOM
@@ -138,6 +142,7 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 		if(wish)
 			. += span_notice(wish)
 		. += "<a href='byond://?src=[REF(src)];enterprise_aside=1'>[russian ? "Попросить отойти" : "Ask to step aside"]</a>"
+		. += get_game_links(russian)
 		if(enterprise.is_staff(user))
 			. += "<a href='byond://?src=[REF(src)];enterprise_out=1'>[russian ? "Выставить за дверь" : "Show the door"]</a>"
 
@@ -156,6 +161,8 @@ GLOBAL_LIST_EMPTY(enterprise_murderers)
 		enterprise.ask_aside(src, asker)
 	else if(href_list["enterprise_out"])
 		enterprise.show_out(src, asker)
+	else if(href_list["enterprise_game"])
+		enterprise.start_game(src, asker, href_list["enterprise_game"])
 	else if(href_list["enterprise_answer"])
 		proposal?.answer(asker, href_list["enterprise_answer"] == "yes")
 

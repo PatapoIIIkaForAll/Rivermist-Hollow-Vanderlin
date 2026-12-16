@@ -15,6 +15,7 @@
 	brawl = started
 	log_game("[name]: a brawl broke out between [length(fighters)] guests.")
 	note_chronicle("brawl", list("count" = length(fighters)))
+	raise_alarm()
 	guests_changed()
 	return started
 
@@ -113,12 +114,6 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/is_hothead()
 	return !leaving && !brawl && !floored_until && stat == CONSCIOUS && guest_mood == ENTERPRISE_MOOD_AGGRESSIVE && is_unruly()
-
-/mob/living/simple_animal/enterprise_patron/proc/close_in(atom/foe)
-	var/turf/step_to_take = get_step_towards(src, foe)
-	if(!step_to_take || step_to_take.is_blocked_turf(TRUE, src))
-		return FALSE
-	return Move(step_to_take, get_dir(src, step_to_take))
 
 /mob/living/simple_animal/enterprise_patron/proc/punch(mob/living/foe)
 	setDir(get_dir(src, foe))

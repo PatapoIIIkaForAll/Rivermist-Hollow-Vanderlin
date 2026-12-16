@@ -3,6 +3,7 @@ import { Button, Icon, NoticeBox, Section } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
+import { Zones } from '../house';
 import { capitalize, pickName } from '../names';
 import {
   Avatar,
@@ -396,7 +397,7 @@ export const GuestsPage = (props: PageProps) => {
         <CallTile locale={locale} guests={guests} />
       </div>
       <div className="RmhTavern__cols">
-        <Section title={locale.board.ordersTitle}>
+        <Section title={locale.board.ordersTitle} data-guide="orders">
           {orders.length ? (
             <div className="RmhTavern__orders">
               {orders.map((guest) => (
@@ -407,7 +408,7 @@ export const GuestsPage = (props: PageProps) => {
             <Empty icon="utensils">{locale.board.ordersNone}</Empty>
           )}
         </Section>
-        <Section title={locale.board.guestsTitle}>
+        <Section title={locale.board.guestsTitle} data-guide="present">
           {present.length ? (
             present.map((guest) => (
               <GuestRow key={guest.id} locale={locale} guest={guest} />
@@ -417,14 +418,15 @@ export const GuestsPage = (props: PageProps) => {
           )}
         </Section>
       </div>
+      <Zones locale={locale} />
       <div className="RmhTavern__cols">
         {!!guests.lodging && (
-          <Section title={locale.board.lodgingTitle}>
+          <Section title={locale.board.lodgingTitle} data-guide="lodging">
             <Lodging locale={locale} lodging={guests.lodging} />
           </Section>
         )}
         {!!guests.kinds?.length && (
-          <Section title={locale.board.kindsTitle}>
+          <Section title={locale.board.kindsTitle} data-guide="kinds">
             <Kinds locale={locale} guests={guests} />
           </Section>
         )}

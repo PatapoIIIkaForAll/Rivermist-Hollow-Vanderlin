@@ -5041,6 +5041,7 @@
 #include "modular_rmh\code\modules\jobs\job_types\tavern\cook.dm"
 #include "modular_rmh\code\modules\jobs\job_types\tavern\innkeep.dm"
 #include "modular_rmh\code\modules\jobs\job_types\tavern\matron.dm"
+#include "modular_rmh\code\modules\jobs\job_types\tavern\tapster.dm"
 #include "modular_rmh\code\modules\jobs\job_types\tavern\tavern_wench.dm"
 #include "modular_rmh\code\modules\jobs\job_types\town\artisan.dm"
 #include "modular_rmh\code\modules\jobs\job_types\town\artisan_apprentice.dm"

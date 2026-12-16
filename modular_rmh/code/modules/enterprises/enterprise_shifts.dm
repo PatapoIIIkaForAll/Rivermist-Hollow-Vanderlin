@@ -58,6 +58,7 @@
 	var/last_seen = 0
 	var/door_warned = FALSE
 	var/list/datum/weakref/workers = list()
+	var/list/joined_at = list()
 	var/list/mob/living/simple_animal/enterprise_patron/guests = list()
 	var/served = 0
 	var/missed = 0
@@ -91,6 +92,10 @@
 	)
 
 /datum/enterprise_shift/proc/get_block()
+	if(!enterprise.open)
+		return "closed"
+	if(!enterprise.is_goal_open(goal))
+		return "zone"
 	if(world.time < ready_at)
 		return "rest"
 	for(var/department in departments)
@@ -160,22 +165,32 @@
 	tips = 0
 	results = null
 	workers = list()
-	workers[WEAKREF(user)] = user.real_name
+	joined_at = list()
+	add_worker(user)
 	log_game("[key_name(user)] started the [id] shift in the [enterprise.name].")
 	tell("Смена началась. Первый гость скоро подойдёт.", "The shift has begun. The first guest is on the way.")
 	enterprise.guests_changed()
 	return TRUE
 
+/datum/enterprise_shift/proc/add_worker(mob/living/user)
+	var/datum/weakref/worker_ref = WEAKREF(user)
+	workers[worker_ref] = user.real_name
+	joined_at[worker_ref] = world.time
+
+/datum/enterprise_shift/proc/pay_worker(datum/weakref/worker_ref)
+	return enterprise.pay_wage(worker_ref.resolve(), (world.time - joined_at[worker_ref]) / ENTERPRISE_SHIFT_LENGTH)
+
 /datum/enterprise_shift/proc/join(mob/living/user)
 	if(!active || closing || is_worker(user) || !enterprise.is_staff(user))
 		return FALSE
 	tell("На смену вышел помощник: [user.real_name].", "[user.real_name] has joined the shift.")
-	workers[WEAKREF(user)] = user.real_name
+	add_worker(user)
 	return TRUE
 
 /datum/enterprise_shift/proc/quit(mob/living/user)
 	if(!active || !is_worker(user))
 		return FALSE
+	pay_worker(WEAKREF(user))
 	workers -= WEAKREF(user)
 	tell("Со смены ушёл помощник: [user.real_name].", "[user.real_name] has left the shift.")
 	if(!length(workers))
@@ -304,6 +319,11 @@
 	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned], чаевые [tips].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned], tips [tips].")
 	log_game("The [id] shift in the [enterprise.name] is over: [served] served, [missed] missed, [earned] earned, [tips] in tips.")
 	enterprise.note_chronicle("shift_done", list("shift" = id, "count" = served, "missed" = missed, "paid" = earned, "tip" = tips))
+	var/wages = 0
+	for(var/datum/weakref/worker_ref as anything in workers)
+		wages += pay_worker(worker_ref)
+	if(wages)
+		enterprise.note_chronicle("wages", list("paid" = wages, "count" = length(workers)))
 	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
 		guest.shift = null
 		if(!guest.meal_order)

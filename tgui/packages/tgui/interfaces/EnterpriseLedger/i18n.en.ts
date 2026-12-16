@@ -1,7 +1,15 @@
+import guide from './guide.en';
 import type { Locale } from './types';
 
 const locale: Locale = {
   language: 'en',
+  guide: {
+    open: 'What is what',
+    back: 'Back',
+    next: 'Next',
+    done: 'Got it',
+    steps: guide,
+  },
   windowTitle: 'Enterprise Ledger',
   enterpriseNames: {
     enterprise: 'Enterprise',
@@ -43,6 +51,20 @@ const locale: Locale = {
     minstrel: 'Minstrel',
     noble: 'Noble guest',
     vagrant: 'Wanderer',
+    drunkard: 'Drunkard',
+    gambler: 'Gambler',
+    cutpurse: 'Shifty stranger',
+    townsman: 'Townsman',
+    artisan: 'Artisan',
+    adventurer: 'Adventurer',
+    caravaneer: 'Caravaneer',
+    guard: 'Off-duty guard',
+    seer: 'Fortune teller',
+    citizen: 'Wealthy citizen',
+    priest: 'Priest',
+    veteran: 'Seasoned adventurer',
+    knight: 'Knight',
+    guildmaster: 'Guildmaster',
   },
   labels: {
     yourRole: 'Your role',
@@ -66,8 +88,7 @@ const locale: Locale = {
     legendEmpty: 'There are no rooms on this floor.',
     roomFinished: 'As good as it gets',
     bookBalance: 'In the ledger',
-    bookHint:
-      'Put coins on the ledger to pay them in. They cannot be taken back out: they go to upgrades, repairs and stock.',
+    bookHint: 'Coins go into the till when you put them on the ledger.',
     earnedRound: 'Earned this round',
     earnedToday: 'Earned today',
   },
@@ -77,15 +98,14 @@ const locale: Locale = {
     earned: 'Earned in all',
     next: 'Next level at',
     nextNone: 'The highest level is reached',
-    roundNote:
-      'What the ledger takes in this round is added when the round ends.',
-    gradesTitle: 'Prestige Ledger Upgrades',
+    roundNote: 'What you earn this round is counted when the round ends.',
+    gradesTitle: 'Saved upgrades',
     gradesHint:
-      'The first room upgrade of a level you pay for is kept on your account, one per level. In later rounds the Prestige Grade button in a room spends it for free.',
+      'The first upgrade you buy of each level stays with you. Next round you can put it into any room once, for free.',
     gradeLocked: 'Opens with that owner level',
-    gradeEmpty: 'Nothing saved yet',
-    gradeReady: 'Saved, ready to use',
-    gradeSpent: 'Saved, used this round',
+    gradeEmpty: 'Not bought yet',
+    gradeReady: 'Ready to use',
+    gradeSpent: 'Already used this round',
   },
   room: {
     info: 'Info',
@@ -98,7 +118,7 @@ const locale: Locale = {
     beds: 'Beds',
     level: 'Level',
     effect: 'Effect',
-    effectNone: 'Not set yet',
+    effectNone: 'Gives nothing',
     rent: 'A night costs',
     rentNone: 'Nothing',
     seatings: 'Table sets',
@@ -117,21 +137,21 @@ const locale: Locale = {
     contentsNone: 'The room is empty.',
     effectNow: 'Now',
     effectNext: 'After the upgrade',
-    upgradeItems: 'Furnishings that move up a level',
-    upgradeItemsNone: 'Nothing in this room changes with the next level.',
-    upgradeMaxLevel: 'The room is at its highest level.',
+    upgradeItems: 'What will change',
+    upgradeItemsNone: 'The furniture in this room will stay the same.',
+    upgradeMaxLevel: 'This room cannot get any better.',
     upgradeBlocked:
       'Bring the things back or repair the room: it cannot be upgraded while anything in it is gone, out of place or broken.',
     upgradeNotForSale:
-      'The first level is not for sale: it comes with owner level 1.',
+      'The first level cannot be bought: it opens with the first owner level.',
     upgradeFunds: 'Ledger and account together',
-    prestigeGrade: 'Prestige Grade',
+    prestigeGrade: 'Use a saved one',
     prestigeGradeHint:
-      'Spends the upgrade of this level saved on your account.',
+      'Free: it spends an upgrade of this level saved earlier.',
   },
   guests: {
     title: 'Guests',
-    hint: 'Every morning at 8 one guest comes on their own. Those who run the place may send for two more a day: a guest comes to the nearest unlocked way in.',
+    hint: 'One guest comes by themselves every morning at 8. A manager may send for two more a day.',
     morning: 'Morning guest',
     morningDue: 'Comes at 8 in the morning',
     morningNext: 'The next one comes tomorrow at 8',
@@ -159,7 +179,7 @@ const locale: Locale = {
   },
   debug: {
     title: 'Debug',
-    note: 'This page exists only in a TAVERN_TEST build. What is set here is real for the round, and the round takings are saved to the account as usual.',
+    note: 'Money and levels are real here: what you earn this round goes into prestige.',
     money: 'Money',
     bank: 'My bank account',
     ownerLevel: 'Owner level',
@@ -187,7 +207,7 @@ const locale: Locale = {
   },
   stock: {
     title: 'Buying post',
-    hint: 'Offer food to the post to sell it: you are paid at once. Those who run the place buy it out below.',
+    hint: 'Bring food here and you are paid at once. A manager can buy it back for the kitchen.',
     capacity: 'Holds of each kind',
     empty: 'Nothing has been brought in yet.',
     price: 'Paid',
@@ -196,7 +216,7 @@ const locale: Locale = {
   },
   kegs: {
     title: 'Kegs and drink',
-    hint: 'Use a bottle or a cup on the post, or hand in a keg (pull it up and press "Hand in a keg", or drag it onto the post): the town pays for the alcohol, water is free, and what already belongs to the house is not taken. An empty keg is put away if there is room. Only the staff buy drink out, at 90% of the price; anyone may draw water. Drink is poured into the keg you are pulling, or else into a keg from the store.',
+    hint: 'Pour a bottle or a mug in here. Drag a keg up and press "Hand in a keg". The town pays for alcohol, not for water. The staff buy drink back for less, and anyone may draw water. It is poured into the keg next to you or into an empty one from the store.',
     stored: 'Empty kegs kept',
     volume: 'Drink in store',
     custom: 'Other drinks',
@@ -252,6 +272,8 @@ const locale: Locale = {
     hurt: 'was treated roughly',
     company: 'enjoys the company',
     refused: 'was turned down',
+    robbed: 'robbed right here',
+    game: 'a good game',
   },
   statuses: ['rabble', 'commoners', 'respected folk', 'nobility'],
   formatMood: (mood, cause) =>
@@ -350,6 +372,8 @@ const locale: Locale = {
     blocks: {
       locked: 'Every way in is locked: no guest can come in.',
       seats: 'There is no free seat.',
+      closed: 'The tavern is closed. Open it to begin.',
+      zone: 'This part of the tavern is closed to guests.',
     },
     start: 'Start the shift',
     stop: 'End the shift',
@@ -372,6 +396,170 @@ const locale: Locale = {
     annexBarred:
       'It will not concern you until you turn on "Tavern Advances" in the ERP preferences.',
   },
+  house: {
+    open: 'Open',
+    closed: 'Closed',
+    openIt: 'Open the tavern',
+    closeIt:
+      'Close the tavern: no new guests will come, and those inside will leave',
+    closeConfirm: 'Close it?',
+    doors: 'Where guests may go',
+    doorsHint: 'Guests keep away from a closed part of the tavern.',
+    zones: {
+      bar: 'Bar',
+      tables: 'Tables',
+      terrace: 'Terrace',
+      rooms: 'Rooms',
+    },
+    zoneClosed: 'Guests are not let in here now',
+    cash: 'Till',
+    cashHint: 'Put coins on the ledger to pay them in.',
+    take: 'Take',
+    takeAll: 'Take it all',
+  },
+  formatTax: (percent) =>
+    `At dawn the town takes ${percent}% of the day's takings as tax. The richer the rooms, the higher it is.`,
+  staff: {
+    tabPeople: 'People',
+    tabHands: 'Hired hands',
+    tabApplicants: 'Looking for work',
+    ranks: ['', 'staff', 'manager', 'co-owner', 'owner'],
+    away: 'not in the game',
+    dismissed: 'dismissed',
+    wage: 'A shift pays',
+    peopleHint:
+      'Wages reach the account when a shift ends, as long as the till has money.',
+    recruit: 'Offer a job to someone near',
+    recruitNone: 'Nobody is near. Bring the person to the ledger.',
+    promote: 'Make a co-owner',
+    demote: 'No longer a co-owner',
+    dismiss: 'Dismiss',
+    recall: 'Take back',
+    sure: 'Sure?',
+    handsHint:
+      'The first day is paid in advance, then every morning. After two days without pay they leave.',
+    handsNone:
+      'Nobody yet. See who is looking for work or write in one of your own.',
+    applicantsHint:
+      'New people come every morning. Take as many as you like: only those at work are paid.',
+    applicantsNone: 'Nobody is looking for work today.',
+    roles: {
+      barman: 'Barkeep',
+      cook: 'Cook',
+      waitress: 'Waitress',
+      bard: 'Bard',
+      bouncer: 'Bouncer',
+    },
+    rolesAbout: {
+      barman:
+        'pours for the guests at the bar and sells to anyone who walks up',
+      cook: 'cooks what is ordered and buys the products from the till',
+      waitress: 'carries orders, tidies the hall and comes when called',
+      bard: "plays in the hall and lifts everybody's mood",
+      bouncer: 'shows rowdy guests out and catches thieves',
+    },
+    grades: ['Novice', 'Skilled', 'Master'],
+    tempers: {
+      cheerful: 'cheerful',
+      calm: 'calm',
+      gruff: 'gruff',
+      flirty: 'flirty',
+    },
+    looks: {
+      human: 'Human',
+      human_female: 'Human woman',
+      half_elf: 'Half-elf',
+      half_elf_female: 'Half-elf woman',
+      dwarf: 'Dwarf',
+      half_orc: 'Half-orc',
+      half_orc_female: 'Half-orc woman',
+      tiefling_female: 'Tiefling woman',
+      beastkin_female: 'Half-beastkin woman',
+      rakshari: 'Rakshari',
+      elf_female: 'Elf woman',
+    },
+    states: {
+      away: 'off duty',
+      rest: 'resting',
+      post: 'at the post',
+      work: 'busy',
+      serve: 'serving',
+      clean: 'tidying up',
+      cook: 'cooking',
+      answer: 'coming over',
+      perform: 'playing',
+      patrol: 'on the round',
+      show_out: 'showing out',
+      chase: 'chasing',
+    },
+    energy: 'Strength',
+    take: 'Take on',
+    work: 'To work',
+    leave: 'Let go home',
+    edit: 'Edit',
+    create: 'Write in your own',
+    post: 'Works at',
+    bed: 'Sleeps at',
+    route: 'Round',
+    usual: 'their own choice',
+    chosen: 'a set place',
+    here: 'Here',
+    reset: 'Let them choose',
+    song: 'Plays',
+    songAny: 'Anything',
+    queue: 'Cooking queue',
+    queueNone: 'Empty. Orders of the guests get here by themselves.',
+    queueAdd: 'Cook it',
+    queuePick: 'A dish to keep ready',
+    queueClear: 'Drop everything not started yet',
+    queueGuest: 'for a guest',
+    name: 'Name',
+    look: 'Looks',
+    temper: 'Temper',
+    grade: 'Skill',
+    role: 'Works as',
+    about: 'What others see when they look',
+    portrait: 'Portrait',
+    portraitHint: 'A link to a picture, as for a character',
+    save: 'Write down',
+    cancel: 'Cancel',
+    ownerOnly: 'The owner hires and dismisses.',
+  },
+  formatWage: (wage) => `${wage} a day`,
+  formatShifts: (shifts, paid) =>
+    shifts ? `Shifts: ${shifts}, earned ${paid}` : 'No shifts yet',
+  formatDebt: (days) =>
+    days > 1 ? `Unpaid days: ${days}` : 'Not paid yesterday',
+  formatRoute: (points, max) =>
+    points ? `points: ${points} of ${max}` : 'stands still',
+  formatCustomer: (name) => `for ${name}`,
+  commissions: {
+    town: 'The town asks',
+    townHint:
+      'New requests come every morning. Goods from the market will not do: it has to be made here. Part of the reward goes to the till, part to whoever hands it in.',
+    townNone: 'No more requests for today.',
+    people: 'The neighbours ask',
+    peopleHint: 'Anyone can order at the tavern board. They pay in advance.',
+    peopleNone: 'Nobody has ordered anything yet.',
+    sent: 'Sent off',
+    sentHint: 'The town takes a duty on every load.',
+    sentNone: 'Nothing has been sent yet.',
+    give: 'Hand in',
+    giveHint: 'Give what you hold: a dish, a tray or a vessel with the drink',
+    ready: 'Ready, waits to be picked up',
+  },
+  formatReward: (reward) => `+${reward}`,
+  formatAmount: (amount, drink) =>
+    drink ? `${amount} units` : `${amount} pcs`,
+  formatGiven: (given, amount) => `${given} of ${amount}`,
+  sale: {
+    title: 'Menu',
+    order: 'Order',
+    cooked: 'The cook will make it',
+    none: 'none',
+    empty: 'The menu is not written yet.',
+  },
+  formatSeller: (name, role) => `${name}, ${role.toLowerCase()}`,
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} min`, seconds && `${seconds} s`]
       .filter(Boolean)
@@ -398,6 +586,8 @@ const locale: Locale = {
     guests: 'Who is in, what they ordered and how long they will wait.',
     menu: 'What the house serves: guests order only what is on the menu.',
     shifts: 'Pick a role, and the guests will come one after another.',
+    staff: 'Who works here and what they are paid.',
+    commissions: 'What to cook for the town and for the neighbours.',
     premises: 'The floor map, room levels and what is out of place.',
     prestige: 'Your owner level and what the next one brings.',
     debug: 'Test builds only.',
@@ -441,13 +631,17 @@ const locale: Locale = {
   formatToNext: (amount) => `${amount} to the next`,
   tasks: {
     title: 'To do',
-    quiet: 'All quiet: nothing needs you right now.',
+    quiet: 'Nothing urgent.',
     locked: 'Every way in is locked',
     lockedMorning: 'The morning guest will not get in.',
     lockedLater: 'No new guest can come in.',
-    damagedHint: 'Until things are back, no upgrades and no buffs.',
+    damagedHint:
+      'The room is in disorder: it cannot be upgraded and gives nothing.',
     call: 'Send for one',
     open: 'Open',
+    closed: 'The tavern is closed',
+    closedHint: 'No new guests come.',
+    debtHint: 'Another day without pay, and they will leave.',
   },
   formatTaskWait: (guest, dish) => `${guest} is waiting for ${dish}`,
   formatTaskNote: (guest) => `${guest} is taking an order note to the bar`,
@@ -458,10 +652,14 @@ const locale: Locale = {
   formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
   formatTaskUpgradeCost: (cost, funds) =>
     `It costs ${cost}; the ledger and your account hold ${funds}`,
+  formatTaskReady: (name) => `Ready to send: ${name}`,
+  formatTaskDebt: (name) => `${name}: the wage is not paid`,
   formatLeft: (clock) => `${clock} left`,
   chronicle: {
     title: 'Chronicle',
     empty: 'Nothing has happened yet.',
+    more: 'All',
+    less: 'Fold',
   },
   formatChronicle: (entry, guest, room) => {
     switch (entry.kind) {
@@ -505,6 +703,50 @@ const locale: Locale = {
         return `${guest} took what was not theirs and ran for the door`;
       case 'theft_stopped':
         return `${guest} was knocked down, and the loot stayed here`;
+      case 'opened':
+        return `The tavern is open (${entry.who})`;
+      case 'closed':
+        return `The tavern is closed (${entry.who})`;
+      case 'tax':
+        return `Town tax, ${entry.count}%: −${entry.paid}`;
+      case 'withdrawn':
+        return `Taken from the till: −${entry.paid} (${entry.who})`;
+      case 'hired':
+        return `New on the staff: ${entry.who}`;
+      case 'fired':
+        return `No longer works here: ${entry.who}`;
+      case 'promoted':
+        return `A new co-owner: ${entry.who}`;
+      case 'demoted':
+        return `No longer a co-owner: ${entry.who}`;
+      case 'wages':
+        return `Wages for the shift: −${entry.paid}`;
+      case 'hand_on':
+        return `${entry.who} (${locale.staff.roles[entry.role || '']}) starts work: −${entry.paid}`;
+      case 'hand_off':
+        return `${entry.who} (${locale.staff.roles[entry.role || '']}) goes off to rest`;
+      case 'hand_quit':
+        return `${entry.who} (${locale.staff.roles[entry.role || '']}) quits: nobody paid`;
+      case 'hand_wages':
+        return `Wages of the hired hands: −${entry.paid}`;
+      case 'sold':
+        return `Sold: ${entry.dish}, +${entry.paid}`;
+      case 'commission_asked':
+        return `${entry.who} orders: ${entry.dish}, paid ${entry.paid} ahead`;
+      case 'commission_done':
+        return entry.who
+          ? `An order is ready (${entry.who}): ${entry.dish}, +${entry.paid}`
+          : `Sent off for the town: ${entry.dish}, +${entry.paid}`;
+      case 'commission_failed':
+        return `Not made in time: ${entry.dish}`;
+      case 'forged':
+        return 'The pages of the chronicle are mixed up: somebody has been at the book';
+      case 'pickpocket':
+        return entry.who
+          ? `A pickpocket was caught in the hall: ${entry.who}`
+          : 'A pickpocket was seen in the hall, but nobody saw the face';
+      case 'guest_robbed':
+        return `${guest}: robbed, with nothing to pay with`;
       default:
         return entry.kind;
     }
@@ -521,7 +763,7 @@ const locale: Locale = {
     lodgingTitle: 'NPC lodgers',
     kindsTitle: 'Who comes here',
     kindsHint:
-      'The average of the owner level, the best hall and the best room. The higher it is, the more often richer guests come.',
+      'Renown comes from your owner level, the best hall and the best room. The higher it is, the richer the guests.',
     kindsNever: 'will not come',
     wish: 'if there is any',
     eating: 'Eating',
@@ -538,7 +780,7 @@ const locale: Locale = {
   formatLodgingTaken: (taken, cap) => `${taken} of ${cap} taken by NPCs`,
   perks: {
     title: 'What each owner level brings',
-    hint: 'The "now" column is your level. It grows with everything earned over all rounds.',
+    hint: 'The level grows with everything the tavern has earned over all your rounds.',
     now: 'now',
     next: 'next',
     threshold: 'Earned in total',

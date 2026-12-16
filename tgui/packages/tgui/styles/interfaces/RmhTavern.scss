@@ -296,6 +296,7 @@ $tiers: (
 }
 
 .RmhTavern {
+  position: relative;
   display: flex;
   height: 100%;
   min-height: 0;
@@ -1732,4 +1733,417 @@ $ink-red: #7c2417;
 
 .RmhTavern__roomAction--bad {
   color: $bad;
+}
+
+.RmhTavern .RmhTavern__openToggle.Button {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  font-family: $serif;
+  font-size: 1.08em;
+}
+
+.RmhTavern__zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.RmhTavern__cash {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.RmhTavern__cashValue {
+  margin-right: 0.6rem;
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.7em;
+  line-height: 1.1;
+}
+
+.RmhTavern__event--smudged .RmhTavern__eventText {
+  color: $faint;
+  font-style: italic;
+  text-decoration: line-through;
+  text-decoration-color: rgba(214, 107, 85, 0.6);
+}
+
+.RmhTavern__tabs {
+  display: flex;
+  gap: 0.35rem;
+
+  .Button {
+    margin: 0;
+    font-family: $serif;
+    font-size: 1.05em;
+  }
+}
+
+.RmhTavern__person {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.2rem;
+
+  & + & {
+    border-top: 1px solid $line;
+  }
+}
+
+.RmhTavern__person--gone {
+  opacity: 0.55;
+}
+
+.RmhTavern__personActs {
+  display: flex;
+  gap: 0.3rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.RmhTavern__wage {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.RmhTavern__handsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  .Button {
+    flex-shrink: 0;
+    margin: 0;
+  }
+}
+
+.RmhTavern__hands {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.RmhTavern__hand {
+  @include frame($card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.RmhTavern__hand--busy {
+  border-color: $gold-lo;
+}
+
+.RmhTavern__handHead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+
+  h2 {
+    margin: 0;
+    color: $gold;
+    font-family: $serif;
+    font-size: 1.2em;
+    font-weight: normal;
+    line-height: 1.2;
+  }
+}
+
+.RmhTavern__handSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.RmhTavern__handWage {
+  color: $gold;
+  white-space: nowrap;
+}
+
+.RmhTavern__portrait {
+  display: flex;
+  flex: 0 0 3.6rem;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  object-fit: cover;
+  border: 1px solid $edge;
+  border-radius: 2px;
+}
+
+.RmhTavern__portrait--empty {
+  color: $edge-hi;
+  font-size: 1.5em;
+  background: $well;
+}
+
+.RmhTavern__stars {
+  font-size: 0.85em;
+}
+
+.RmhTavern__energy {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  .RmhTavern__meter {
+    flex: 1;
+  }
+}
+
+.RmhTavern__places {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid $line;
+}
+
+.RmhTavern__place {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  align-items: center;
+
+  .Button {
+    margin: 0;
+  }
+
+  .Dropdown {
+    grid-column: 2 / -1;
+  }
+}
+
+.RmhTavern__handActs {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+
+  .Button {
+    margin: 0;
+  }
+
+  .Button:last-child {
+    margin-left: auto;
+  }
+}
+
+.RmhTavern__queue {
+  padding-top: 0.3rem;
+}
+
+.RmhTavern__queueRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .Icon {
+    width: 1rem;
+    color: $warn;
+    text-align: center;
+  }
+}
+
+.RmhTavern__queueAdd {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.RmhTavern__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.RmhTavern__field {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.RmhTavern__formActs {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.RmhTavern__commission {
+  @include frame($card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.RmhTavern__commissionName {
+  color: $text;
+  font-family: $serif;
+  font-size: 1.12em;
+  line-height: 1.2;
+
+  .Icon {
+    margin-right: 0.45rem;
+    color: $edge-hi;
+  }
+}
+
+.RmhTavern__commissionPay {
+  color: $gold;
+  font-family: $serif;
+  font-size: 1.2em;
+}
+
+.RmhTavern__menuCard--alone {
+  flex: 1;
+  margin: 0.6rem;
+}
+
+.RmhTavern__saleSeller {
+  color: $ink-dim;
+  font-size: 0.92em;
+  font-style: italic;
+  text-align: center;
+}
+
+.RmhTavern .RmhTavern__saleOrder.Button {
+  min-width: 6rem;
+  margin: 0.1rem 0 0.1rem 0.4rem;
+  color: #f3e3c0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.RmhTavern__hint + .RmhTavern__orders,
+.RmhTavern__hint + .RmhTavern__event {
+  margin-top: 0.5rem;
+}
+
+.RmhTavern__guestName .RmhTavern__stars {
+  margin-left: 0.5rem;
+}
+
+.RmhTavern .RmhTavern__guideOpen.Button {
+  width: 2.2rem;
+  margin: 0;
+  padding: 0.35rem 0;
+  font-size: 1.08em;
+  text-align: center;
+}
+
+.RmhTavern__guide {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.RmhTavern__guideShade {
+  position: absolute;
+  inset: 0;
+}
+
+.RmhTavern__guideFrame {
+  position: absolute;
+  z-index: 1;
+  border: 1px dashed rgba(217, 180, 107, 0.55);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.RmhTavern__guideFrame--active {
+  z-index: 0;
+  border: 2px solid $gold-hi;
+  box-shadow:
+    0 0 18px rgba(243, 213, 143, 0.45),
+    0 0 0 200rem rgba(8, 5, 4, 0.66);
+}
+
+.RmhTavern__guideMark {
+  position: absolute;
+  top: -0.75rem;
+  left: -0.75rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  color: #1a120c;
+  font-family: $serif;
+  font-size: 1.05em;
+  font-weight: bold;
+  line-height: 1;
+  background: $gold;
+  border: 1px solid $well;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    background: $gold-hi;
+  }
+}
+
+.RmhTavern__guideFrame--active .RmhTavern__guideMark {
+  background: $gold-hi;
+}
+
+.RmhTavern__guideCard {
+  position: absolute;
+  z-index: 2;
+  padding: 0.75rem 0.9rem;
+  color: $ink;
+  background: linear-gradient($paper, $paper-deep);
+  border: 1px solid #7d6538;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px $paper,
+    inset 0 0 0 4px #8d7443,
+    0 0.4rem 1.4rem rgba(0, 0, 0, 0.6);
+
+  h3 {
+    margin: 0 0 0.35rem;
+    color: $ink-red;
+    font-family: $serif;
+    font-size: 1.25em;
+    font-weight: normal;
+  }
+
+  p {
+    margin: 0 0 0.6rem;
+    line-height: 1.45;
+  }
+}
+
+.RmhTavern__guideActs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: $ink-dim;
+
+  .Button {
+    margin: 0;
+  }
 }

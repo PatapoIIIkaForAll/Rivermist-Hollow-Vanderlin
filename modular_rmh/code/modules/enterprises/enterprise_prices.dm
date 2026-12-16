@@ -3,7 +3,6 @@
 	var/alist/pending = alist()
 	var/alist/packs
 	var/alist/recipes
-	var/alist/wholes
 	var/valid_until = 0
 	var/list/plain_prices = list(
 		/obj/item/reagent_containers/food/snacks/meat = 8,
@@ -34,7 +33,6 @@
 /datum/enterprise_market/proc/read_sources()
 	read_packs()
 	read_recipes()
-	read_wholes()
 
 /datum/enterprise_market/proc/read_packs()
 	packs = alist()
@@ -91,20 +89,6 @@
 		recipes[output] = list()
 	recipes[output] += list(list(needs, max(amount, 1)))
 
-/datum/enterprise_market/proc/read_wholes()
-	wholes = alist()
-	for(var/obj/item/reagent_containers/food/snacks/whole as anything in subtypesof(/obj/item/reagent_containers/food/snacks))
-		if(initial(whole.slices_num) > 0)
-			note_whole(initial(whole.slice_path), whole, initial(whole.slices_num))
-		note_whole(initial(whole.mill_result), whole, 1)
-
-/datum/enterprise_market/proc/note_whole(part, whole, count)
-	if(!ispath(part) || part == whole)
-		return
-	if(!wholes[part])
-		wholes[part] = list()
-	wholes[part] += list(list(whole, count))
-
 /datum/enterprise_market/proc/get_pack_price(pack_type)
 	var/datum/world_faction/faction = SSmerchant.active_faction
 	var/datum/supply_pack/pack = faction ? faction.faction_supply_packs[pack_type] : null
@@ -128,8 +112,12 @@
 		var/cost = get_recipe_cost(recipe)
 		if(cost && (!. || cost < .))
 			. = cost
-	for(var/list/whole as anything in wholes[item_type])
-		var/cost = find_cost(whole[1]) / whole[2]
+	for(var/obj/item/reagent_containers/food/snacks/whole as anything in GLOB.snack_slice_reverse[item_type])
+		var/cost = find_cost(whole) / max(initial(whole.slices_num), 1)
+		if(cost && (!. || cost < .))
+			. = cost
+	for(var/grain in GLOB.snack_mill_reverse[item_type])
+		var/cost = find_cost(grain)
 		if(cost && (!. || cost < .))
 			. = cost
 

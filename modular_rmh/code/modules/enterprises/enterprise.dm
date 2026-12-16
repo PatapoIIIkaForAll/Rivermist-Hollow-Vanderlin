@@ -28,6 +28,10 @@
 	QDEL_LIST_ASSOC_VAL(annexes)
 	QDEL_LIST_ASSOC_VAL(shifts)
 	QDEL_LIST(patrons)
+	QDEL_LIST(hands)
+	QDEL_LIST(commissions)
+	employees = null
+	cook_queue = null
 	furnishing_by_type = null
 	rested_today = null
 	night_fees = null
@@ -43,15 +47,6 @@
 	if(SSenterprises.enterprises[type] == src)
 		SSenterprises.enterprises -= type
 	return ..()
-
-/datum/enterprise/proc/is_owner(mob/user)
-	return is_type_in_list(user?.mind?.assigned_role, owner_jobs)
-
-/datum/enterprise/proc/is_manager(mob/user)
-	return is_type_in_list(user?.mind?.assigned_role, manager_jobs)
-
-/datum/enterprise/proc/is_staff(mob/user)
-	return is_manager(user) || is_type_in_list(user?.mind?.assigned_role, staff_jobs)
 
 /datum/enterprise/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -82,6 +77,7 @@
 		"soon_pages" = soon_pages,
 		"menu_items" = get_menu_items(),
 		"shift_rules" = get_shift_rules(),
+		"hand_rules" = get_hand_rules(),
 	)
 
 /datum/enterprise/ui_data(mob/user)
@@ -97,6 +93,12 @@
 		"debug" = debug,
 		"can_manage" = is_manager(user),
 		"is_staff" = is_staff(user),
+		"house" = get_house_data(user),
+		"staff" = get_staff_data(user),
+		"hands" = get_hands_data(user),
+		"cooking" = get_cooking_data(),
+		"commissions" = get_commissions_data(user),
+		"exports" = exports,
 		"shifts" = get_shifts_data(user),
 		"viewed_z" = get_viewer(user)?.z,
 		"picked" = get_picked_data(user),
@@ -122,6 +124,17 @@
 	if(!isnull(debugged))
 		return debugged
 #endif
+	var/answer = house_act(action, params, ui.user)
+	if(isnull(answer))
+		answer = staff_act(action, params, ui.user)
+	if(isnull(answer))
+		answer = hand_act(action, params, ui.user)
+	if(isnull(answer))
+		answer = cook_act(action, params, ui.user)
+	if(isnull(answer))
+		answer = commission_act(action, params, ui.user)
+	if(!isnull(answer))
+		return answer
 	switch(action)
 		if("shift_start", "shift_stop", "shift_join", "shift_quit")
 			var/datum/enterprise_shift/shift = get_shift(params["shift"])
@@ -179,124 +192,6 @@
 	. = ..()
 	hide_floors(user)
 
-#ifdef TAVERN_TEST
-/datum/enterprise/proc/get_debug_data(mob/user)
-	var/list/kinds = list()
-	for(var/mob/living/simple_animal/enterprise_patron/patron_type as anything in typesof(/mob/living/simple_animal/enterprise_patron))
-		kinds += initial(patron_type.name)
-	return list(
-		"bank" = get_bank_balance(user),
-		"owner_level" = owner_level,
-		"max_owner_level" = length(prestige_thresholds),
-		"max_room_level" = ENTERPRISE_MAX_LEVEL,
-		"patrons" = length(patrons),
-		"patron_kinds" = kinds,
-	)
-
-/datum/enterprise/proc/debug_trouble(kind)
-	if(kind == "brawl")
-		return !!start_brawl(patrons)
-	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
-		switch(kind)
-			if("drunk")
-				patron.drunkenness = ENTERPRISE_DRUNK
-			if("rowdy")
-				patron.rowdy = TRUE
-			if("thief")
-				patron.light_fingered = TRUE
-			else
-				return FALSE
-		patron.next_prank = 0
-	return length(patrons) > 0
-
-/datum/enterprise/proc/debug_act(action, list/params, mob/user)
-	switch(action)
-		if("debug_set")
-			var/value = params["value"]
-			if(!isnum(value))
-				return FALSE
-			value = max(round(value), 0)
-			switch(params["field"])
-				if("book")
-					book_balance = value
-				if("bank")
-					SStreasury.bank_accounts[user] = value
-				if("earned_today")
-					earned_today = value
-				if("earned_round")
-					earned_round = value
-					write_journal()
-				if("owner_level")
-					owner_level = min(value, length(prestige_thresholds))
-				else
-					return FALSE
-			return TRUE
-		if("debug_grant")
-			if(grant_owner_rooms(owner_level))
-				redraw()
-			return FALSE
-		if("debug_room_level")
-			var/level = params["level"]
-			var/room_id = params["room"]
-			if(!isnum(level))
-				return FALSE
-			var/list/datum/enterprise_room/changed = rooms
-			if(room_id)
-				var/datum/enterprise_room/room = get_room_by_id(room_id)
-				if(!room)
-					return FALSE
-				changed = room.get_members()
-			for(var/datum/enterprise_room/target as anything in changed)
-				target.set_level(level)
-			redraw()
-			return FALSE
-		if("debug_patron")
-			var/list/patron_types = typesof(/mob/living/simple_animal/enterprise_patron)
-			var/kind = params["kind"]
-			if(!isnum(kind) || kind != round(kind) || kind < 1 || kind > length(patron_types))
-				return FALSE
-			if(!summon_patron(patron_types[kind], get_exit_turf(user) || get_turf(user)))
-				return FALSE
-			return TRUE
-		if("debug_mood")
-			var/amount = params["amount"]
-			if(!isnum(amount) || !length(patrons))
-				return FALSE
-			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
-				patron.change_mood(SIGN(amount))
-			return TRUE
-		if("debug_trouble")
-			return debug_trouble(params["kind"])
-		if("debug_shift_rest")
-			for(var/id in shifts)
-				var/datum/enterprise_shift/shift = shifts[id]
-				shift.ready_at = 0
-			return TRUE
-		if("debug_clear_patrons")
-			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons.Copy())
-				patron.leave()
-			update_static_data_for_all_viewers()
-			return FALSE
-		if("debug_new_day")
-			new_day()
-			if(!morning_guest_kind)
-				admit_morning_guest()
-			return FALSE
-		if("debug_evening")
-			collect_rent()
-			return FALSE
-		if("debug_orders")
-			call_lodgers_to_order(100)
-			return FALSE
-		if("debug_tired")
-			var/mob/living/carbon/human/sleeper = user
-			if(!istype(sleeper))
-				return FALSE
-			sleeper.apply_status_effect(/datum/status_effect/debuff/sleepytime)
-			return FALSE
-	return null
-#endif
-
 /datum/enterprise/tavern
 	name = "tavern"
 	owner_jobs = list(
@@ -310,9 +205,10 @@
 		/datum/job/cook,
 		/datum/job/tavern_wench,
 		/datum/job/advclass/tavern_wench,
+		/datum/job/tapster,
 	)
-	ledger_pages = list("overview", "guests", "menu", "shifts", "premises", "prestige")
-	soon_pages = list("staff", "commissions")
+	ledger_pages = list("overview", "guests", "menu", "shifts", "staff", "commissions", "premises", "prestige")
+	zones = list(ENTERPRISE_ZONE_BAR, ENTERPRISE_ZONE_TABLES, ENTERPRISE_ZONE_TERRACE, ENTERPRISE_ZONE_ROOMS)
 	owner_pages = list("premises", "prestige")
 	annex_types = list(/datum/enterprise_annex/pleasure_house)
 	shift_types = list(
@@ -320,14 +216,35 @@
 		/datum/enterprise_shift/waitress,
 		/datum/enterprise_shift/cook,
 	)
+	hand_types = list(
+		/datum/enterprise_hand/barman,
+		/datum/enterprise_hand/cook,
+		/datum/enterprise_hand/waitress,
+		/datum/enterprise_hand/bard,
+		/datum/enterprise_hand/bouncer,
+	)
 	guest_kinds = list(
-		/mob/living/simple_animal/enterprise_patron = 30,
-		/mob/living/simple_animal/enterprise_patron/labourer = 25,
-		/mob/living/simple_animal/enterprise_patron/sellsword = 15,
-		/mob/living/simple_animal/enterprise_patron/merchant = 12,
-		/mob/living/simple_animal/enterprise_patron/minstrel = 8,
-		/mob/living/simple_animal/enterprise_patron/vagrant = 6,
-		/mob/living/simple_animal/enterprise_patron/noble = 4,
+		/mob/living/simple_animal/enterprise_patron/vagrant = 5,
+		/mob/living/simple_animal/enterprise_patron/drunkard = 6,
+		/mob/living/simple_animal/enterprise_patron/gambler = 5,
+		/mob/living/simple_animal/enterprise_patron/cutpurse = 3,
+		/mob/living/simple_animal/enterprise_patron = 16,
+		/mob/living/simple_animal/enterprise_patron/labourer = 14,
+		/mob/living/simple_animal/enterprise_patron/townsman = 12,
+		/mob/living/simple_animal/enterprise_patron/artisan = 10,
+		/mob/living/simple_animal/enterprise_patron/adventurer = 8,
+		/mob/living/simple_animal/enterprise_patron/sellsword = 8,
+		/mob/living/simple_animal/enterprise_patron/caravaneer = 6,
+		/mob/living/simple_animal/enterprise_patron/guard = 5,
+		/mob/living/simple_animal/enterprise_patron/minstrel = 6,
+		/mob/living/simple_animal/enterprise_patron/seer = 3,
+		/mob/living/simple_animal/enterprise_patron/merchant = 7,
+		/mob/living/simple_animal/enterprise_patron/citizen = 6,
+		/mob/living/simple_animal/enterprise_patron/priest = 4,
+		/mob/living/simple_animal/enterprise_patron/veteran = 4,
+		/mob/living/simple_animal/enterprise_patron/noble = 3,
+		/mob/living/simple_animal/enterprise_patron/knight = 2,
+		/mob/living/simple_animal/enterprise_patron/guildmaster = 2,
 	)
 	premises_hint = "Place the ledger on an area with tavern_area set."
 	staff_lock_ids = list(ACCESS_INN)
@@ -385,15 +302,15 @@
 		return NONE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(!enterprise.is_manager(user))
-		to_chat(user, span_warning(russian ? "Вносить деньги в книгу может только управляющий." : "Only those who run the place may pay into the ledger."))
+		to_chat(user, span_warning(russian ? "Вносить деньги в кассу может только управляющий." : "Only those who run the place may pay into the ledger."))
 		return ITEM_INTERACT_BLOCKING
 	var/value = tool.get_real_price()
 	if(value <= 0)
 		return ITEM_INTERACT_BLOCKING
 	qdel(tool)
-	enterprise.earn(value)
+	enterprise.pay_in(user, value)
 	playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
-	to_chat(user, span_notice(russian ? "В книгу внесено [value]. Забрать их обратно нельзя." : "[value] has gone into the ledger. It cannot be taken back out."))
+	to_chat(user, span_notice(russian ? "В кассу внесено [value]." : "[value] has gone into the ledger."))
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/fake_machine/enterprise_ledger/tavern
@@ -476,6 +393,7 @@ SUBSYSTEM_DEF(enterprises)
 	SIGNAL_HANDLER
 	for(var/enterprise_type in enterprises)
 		var/datum/enterprise/enterprise = enterprises[enterprise_type]
+		enterprise.get_employee(spawned)
 		if(is_type_in_list(job, enterprise.owner_jobs))
 			INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, welcome_owner), spawned, player_client?.ckey || spawned.ckey)
 

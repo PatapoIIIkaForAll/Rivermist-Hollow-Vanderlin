@@ -11,6 +11,7 @@
 	var/grant_rank = 1
 	var/grant_shuffled = FALSE
 	var/seats_patrons = FALSE
+	var/zone
 
 /datum/enterprise_room_template/proc/matches(datum/enterprise_room/room)
 	return FALSE
@@ -290,6 +291,7 @@
 	priority = 100
 	grouped = TRUE
 	seats_patrons = TRUE
+	zone = ENTERPRISE_ZONE_TABLES
 
 /datum/enterprise_room_template/service_hall/matches(datum/enterprise_room/room)
 	return room.kind == ENTERPRISE_ROOM_COMMON
@@ -325,6 +327,7 @@
 	name = "Terrace"
 	name_ru = "Терраса"
 	priority = 5
+	zone = ENTERPRISE_ZONE_TERRACE
 
 /datum/enterprise_room_template/service_hall/terrace/matches(datum/enterprise_room/room)
 	return room.terrace

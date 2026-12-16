@@ -119,7 +119,7 @@
 
 /mob/living/simple_animal/enterprise_patron
 	var/guest_kind = "traveller"
-	var/list/looks = list(
+	looks = list(
 		/obj/effect/mob_spawn/enterprise_guest/passenger,
 		/obj/effect/mob_spawn/enterprise_guest/passenger/female,
 		/obj/effect/mob_spawn/enterprise_guest/burgess,
@@ -127,14 +127,6 @@
 		/obj/effect/mob_spawn/enterprise_guest/commoner,
 		/obj/effect/mob_spawn/enterprise_guest/commoner/female,
 	)
-
-/mob/living/simple_animal/enterprise_patron/proc/dress()
-	if(!length(looks))
-		return null
-	var/obj/effect/mob_spawn/enterprise_guest/look = pick(looks)
-	gender = initial(look.gender)
-	apply_dynamic_human_appearance(src, null, initial(look.mob_species), look)
-	return look
 
 /mob/living/simple_animal/enterprise_patron/proc/get_guest_data()
 	var/datum/enterprise_room/place
@@ -161,97 +153,6 @@
 		"order" = get_order_data(),
 	)
 
-/mob/living/simple_animal/enterprise_patron/labourer
-	name = "labourer"
-	desc = "A local worker come in after a hard day."
-	guest_kind = "labourer"
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_BAR,
-		ENTERPRISE_PATRON_GOAL_TABLE,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/miner,
-		/obj/effect/mob_spawn/enterprise_guest/lumberjack,
-		/obj/effect/mob_spawn/enterprise_guest/farmhand,
-		/obj/effect/mob_spawn/enterprise_guest/farmhand/female,
-		/obj/effect/mob_spawn/enterprise_guest/fisher,
-		/obj/effect/mob_spawn/enterprise_guest/fisher/female,
-	)
-
-/mob/living/simple_animal/enterprise_patron/merchant
-	name = "travelling merchant"
-	desc = "A merchant on the road, after a quiet table and a bed for the night."
-	guest_kind = "merchant"
-	guest_status = ENTERPRISE_STATUS_RESPECTED
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_ORDER,
-		ENTERPRISE_PATRON_GOAL_ROOM,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/merchant,
-		/obj/effect/mob_spawn/enterprise_guest/merchant/female,
-		/obj/effect/mob_spawn/enterprise_guest/tailor,
-		/obj/effect/mob_spawn/enterprise_guest/tailor/female,
-	)
-
-/mob/living/simple_animal/enterprise_patron/sellsword
-	name = "sellsword"
-	desc = "A blade for hire, between contracts."
-	guest_kind = "sellsword"
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_BAR,
-		ENTERPRISE_PATRON_GOAL_TABLE,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/sellsword,
-		/obj/effect/mob_spawn/enterprise_guest/sellsword/female,
-		/obj/effect/mob_spawn/enterprise_guest/sellsword/dwarf,
-		/obj/effect/mob_spawn/enterprise_guest/hunter,
-		/obj/effect/mob_spawn/enterprise_guest/hunter/female,
-	)
-
-/mob/living/simple_animal/enterprise_patron/minstrel
-	name = "minstrel"
-	desc = "A wandering player, after an audience and a drink."
-	guest_kind = "minstrel"
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_BAR,
-		ENTERPRISE_PATRON_GOAL_TABLE,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/bard,
-		/obj/effect/mob_spawn/enterprise_guest/bard/female,
-		/obj/effect/mob_spawn/enterprise_guest/jester,
-	)
-
-/mob/living/simple_animal/enterprise_patron/noble
-	name = "noble guest"
-	desc = "Someone of good family, who expects the best table and the best room."
-	guest_kind = "noble"
-	guest_status = ENTERPRISE_STATUS_NOBLE
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_ORDER,
-		ENTERPRISE_PATRON_GOAL_ROOM,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/patrician,
-		/obj/effect/mob_spawn/enterprise_guest/patrician/female,
-	)
-
-/mob/living/simple_animal/enterprise_patron/vagrant
-	name = "wanderer"
-	desc = "Someone with nowhere else to be."
-	guest_kind = "vagrant"
-	guest_status = ENTERPRISE_STATUS_RABBLE
-	goals = list(
-		ENTERPRISE_PATRON_GOAL_BAR,
-	)
-	looks = list(
-		/obj/effect/mob_spawn/enterprise_guest/vagrant,
-		/obj/effect/mob_spawn/enterprise_guest/vagrant/female,
-		/obj/effect/mob_spawn/enterprise_guest/commoner/half_orc,
-	)
-
 /datum/enterprise
 	var/list/guest_kinds = list()
 	var/guest_calls_left = ENTERPRISE_GUEST_CALLS
@@ -272,7 +173,7 @@
 	return length(weights) ? pickweight(weights) : null
 
 /datum/enterprise/proc/can_receive_guests()
-	return length(rooms) && length(guest_kinds)
+	return open && length(rooms) && length(guest_kinds) && length(get_open_goals())
 
 /datum/enterprise/proc/is_exit_door(obj/structure/door/door)
 	for(var/datum/weakref/door_ref as anything in exit_doors)
@@ -339,9 +240,12 @@
 	return guest
 
 /datum/enterprise/proc/call_guest(mob/user)
-	if(!is_manager(user) || !can_receive_guests())
+	if(!is_manager(user))
 		return FALSE
 	var/russian = get_preferred_ui_language(user) == "ru"
+	if(!can_receive_guests())
+		to_chat(user, span_warning(russian ? "Таверна закрыта: звать гостей некуда." : "The tavern is closed: there is nowhere to invite guests to."))
+		return FALSE
 	if(guest_calls_left <= 0)
 		to_chat(user, span_warning(russian \
 			? "Сегодня я уже звал гостей: больше никто не придёт до утра." \

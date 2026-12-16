@@ -1,11 +1,6 @@
-/datum/ai_controller/enterprise_patron
-	movement_delay = ENTERPRISE_PATRON_DELAY
-	max_target_distance = 300
-	can_idle = FALSE
-	ai_movement = /datum/ai_movement/hybrid_pathing/enterprise_patron
-	idle_behavior = /datum/idle_behavior/nothing
+/datum/ai_controller/enterprise_folk/patron
 	planning_subtrees = list(
-		/datum/ai_planning_subtree/enterprise_patron_speak,
+		/datum/ai_planning_subtree/enterprise_folk_speak,
 		/datum/ai_planning_subtree/enterprise_patron_trouble,
 		/datum/ai_planning_subtree/enterprise_patron_watch,
 		/datum/ai_planning_subtree/enterprise_patron/find_table/order,
@@ -14,57 +9,6 @@
 		/datum/ai_planning_subtree/enterprise_patron/find_table,
 		/datum/ai_planning_subtree/enterprise_patron/find_room,
 	)
-
-/datum/ai_controller/enterprise_patron/get_expected_ai_status()
-	. = ..()
-	if(. != AI_STATUS_OFF || !able_to_run || QDELETED(pawn))
-		return
-	var/mob/living/patron = pawn
-	if(!patron.client && patron.stat < UNCONSCIOUS)
-		return AI_STATUS_ON
-
-/datum/ai_movement/hybrid_pathing/enterprise_patron
-	max_path_distance = ENTERPRISE_PATRON_PATH_REACH
-	max_pathing_attempts = 3
-	always_advanced = TRUE
-
-/datum/ai_movement/hybrid_pathing/enterprise_patron/process(delta_time)
-	var/list/datum/ai_controller/ready = list()
-	for(var/datum/ai_controller/controller as anything in moving_controllers)
-		if(COOLDOWN_FINISHED(controller, movement_cooldown))
-			ready[controller] = get_turf(controller.pawn)
-	. = ..()
-	for(var/datum/ai_controller/controller as anything in ready)
-		var/mob/living/simple_animal/enterprise_patron/patron = controller.pawn
-		if(istype(patron) && (controller in moving_controllers) && get_turf(patron) == ready[controller] && controller.can_move())
-			patron.step_through(controller)
-
-/mob/living/simple_animal/enterprise_patron/proc/step_through(datum/ai_controller/controller)
-	var/turf/here = loc
-	var/list/turf/path = controller.movement_path
-	var/turf/next_step = length(path) ? path[1] : null
-	if(!isturf(here) || !next_step || next_step.z != here.z || get_dist(here, next_step) != 1)
-		return FALSE
-	var/minimum_distance = controller.max_target_distance
-	for(var/datum/ai_behavior/behavior as anything in controller.current_behaviors)
-		minimum_distance = min(minimum_distance, behavior.required_distance)
-	if(get_dist(src, controller.current_movement_target) <= minimum_distance)
-		return FALSE
-	open_door(locate(/obj/structure/door) in next_step)
-	if(!Move(next_step, get_dir(here, next_step)) || loc != next_step)
-		return FALSE
-	path.Cut(1, 2)
-	return TRUE
-
-/datum/ai_planning_subtree/enterprise_patron_speak/SelectBehaviors(datum/ai_controller/controller, seconds_per_tick)
-	var/mob/living/simple_animal/enterprise_patron/patron = controller.pawn
-	if(!istype(patron) || !length(patron.remarks))
-		return
-	var/line = patron.remarks[1]
-	patron.remarks.Cut(1, 2)
-	if(patron.drunkenness >= ENTERPRISE_DRUNK)
-		line = slur(line)
-	controller.queue_behavior(/datum/ai_behavior/perform_speech, line)
 
 /datum/ai_planning_subtree/enterprise_patron
 	var/goal

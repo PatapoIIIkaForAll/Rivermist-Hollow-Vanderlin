@@ -72,6 +72,7 @@ GLOBAL_LIST_INIT(tavern_positions, list(
 	/datum/job/adventurers_assistant::title,
 	/datum/job/innkeep::title,
 	/datum/job/cook::title,
+	/datum/job/tapster::title,
 	/datum/job/matron::title,
 	/datum/job/tavern_wench::title,
 ))

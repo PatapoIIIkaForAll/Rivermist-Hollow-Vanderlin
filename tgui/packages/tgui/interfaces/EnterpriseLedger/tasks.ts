@@ -157,7 +157,15 @@ export const getTasks = (locale: Locale, data: Data) => {
     });
   }
 
-  if (guests && !guests.open) {
+  if (data.house && !data.house.open) {
+    tasks.push({
+      id: 'closed',
+      tone: 'info',
+      icon: 'door-closed',
+      title: locale.tasks.closed,
+      detail: locale.tasks.closedHint,
+    });
+  } else if (guests && !guests.open) {
     tasks.push({
       id: 'locked',
       tone: guests.morning_due ? 'bad' : 'warn',
@@ -167,6 +175,19 @@ export const getTasks = (locale: Locale, data: Data) => {
         ? locale.tasks.lockedMorning
         : locale.tasks.lockedLater,
     });
+  }
+
+  for (const hand of data.hands || []) {
+    if (hand.debt) {
+      tasks.push({
+        id: `debt-${hand.id}`,
+        tone: 'bad',
+        icon: 'coins',
+        title: locale.formatTaskDebt(hand.name),
+        detail: locale.tasks.debtHint,
+        page: 'staff',
+      });
+    }
   }
 
   const unset = getUnsetDepartments(data.menu_items || [], data.menu);
@@ -183,7 +204,12 @@ export const getTasks = (locale: Locale, data: Data) => {
     });
   }
 
-  if (guests?.can_call && guests.open && guests.calls_left > 0) {
+  if (
+    guests?.can_call &&
+    guests.open &&
+    data.house?.open &&
+    guests.calls_left > 0
+  ) {
     tasks.push({
       id: 'calls',
       tone: 'good',
@@ -241,6 +267,10 @@ export const getBadges = (locale: Locale, data: Data) => {
     shifts: {
       count: (data.shifts || []).filter((shift) => shift.active).length,
       tone: 'good' as Tone,
+    },
+    commissions: {
+      count: (data.commissions || []).filter((entry) => !entry.ready).length,
+      tone: 'info' as Tone,
     },
   };
 };

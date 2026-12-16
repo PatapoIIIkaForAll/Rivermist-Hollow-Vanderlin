@@ -256,7 +256,7 @@ const Legend = (props: { locale: Locale }) => {
 
   return (
     <Stack vertical fill>
-      <Stack.Item>
+      <Stack.Item data-guide="card">
         {picked && pickedEntry ? (
           <RoomCard
             locale={locale}
@@ -272,7 +272,12 @@ const Legend = (props: { locale: Locale }) => {
         )}
       </Stack.Item>
       <Stack.Item grow>
-        <Section fill scrollable title={locale.labels.legend}>
+        <Section
+          fill
+          scrollable
+          title={locale.labels.legend}
+          data-guide="legend"
+        >
           {!entries.length && (
             <Box color="label">{locale.labels.legendEmpty}</Box>
           )}
@@ -353,7 +358,7 @@ const MapView = (props: MapViewProps) => {
 };
 
 export const PremisesPage = (props: PageProps) => {
-  const { locale } = props;
+  const { locale, guided } = props;
   const { act, data, config } = useBackend<Data>();
   const floors = data.floors || [];
   const labels = getFloorLabels(locale, floors);
@@ -386,6 +391,7 @@ export const PremisesPage = (props: PageProps) => {
         <Section
           fill
           title={locale.labels.premises}
+          data-guide="map"
           buttons={
             <>
               <Button icon="expand" onClick={() => act('reset_view')}>
@@ -412,7 +418,7 @@ export const PremisesPage = (props: PageProps) => {
               </Tabs>
             </Stack.Item>
             <Stack.Item grow>
-              {!!data.map && interactive && (
+              {!!data.map && interactive && !guided && (
                 <MapView
                   key={data.map}
                   mapId={data.map}

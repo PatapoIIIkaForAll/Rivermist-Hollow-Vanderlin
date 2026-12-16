@@ -326,7 +326,9 @@
 	var/tip = eater.spend(house.roll_tip(eater, paid))
 	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
 	house.log_order(src, TRUE, paid, tip)
-	if(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL)
+	if(eater.robbed && paid < bill)
+		eater.miss_purse()
+	else if(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL)
 		eater.remark(ENTERPRISE_PATRON_LINE_SHORT_PAY)
 	else
 		eater.remark(thanks_line)

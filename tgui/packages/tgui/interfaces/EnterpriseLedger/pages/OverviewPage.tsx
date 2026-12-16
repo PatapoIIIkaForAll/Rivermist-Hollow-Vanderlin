@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { Button, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../../backend';
 import { Chronicle } from '../chronicle';
+import { Cash } from '../house';
 import { Countdown, Empty, Kpi, Meter, Task } from '../parts';
 import { getRoomGroups, getTasks, isWaiting, type TaskItem } from '../tasks';
 import type { Data, Locale, PageProps } from '../types';
 import { GuestRow } from './GuestsPage';
 
 const HALL_ROWS = 6;
+const CHRONICLE_ROWS = 12;
 
 type TaskRowProps = {
   locale: Locale;
@@ -72,7 +75,9 @@ const TaskRow = (props: TaskRowProps) => {
 export const OverviewPage = (props: PageProps) => {
   const { locale, onNavigate } = props;
   const { data } = useBackend<Data>();
+  const [wholeChronicle, setWholeChronicle] = useState(false);
   const tasks = getTasks(locale, data);
+  const chronicle = data.chronicle || [];
   const present = data.guests?.present || [];
   const waiting = present.filter(isWaiting).length;
   const damaged = getRoomGroups(locale, data).filter(
@@ -124,7 +129,7 @@ export const OverviewPage = (props: PageProps) => {
         )}
       </div>
       <div className="RmhTavern__cols">
-        <Section title={locale.tasks.title}>
+        <Section title={locale.tasks.title} data-guide="tasks">
           {tasks.length ? (
             tasks.map((task) => (
               <TaskRow
@@ -138,17 +143,35 @@ export const OverviewPage = (props: PageProps) => {
             <Empty icon="mug-hot">{locale.tasks.quiet}</Empty>
           )}
         </Section>
-        <Section title={locale.chronicle.title}>
+        <Section
+          title={locale.chronicle.title}
+          data-guide="chronicle"
+          buttons={
+            chronicle.length > CHRONICLE_ROWS && (
+              <Button
+                color="transparent"
+                icon={wholeChronicle ? 'chevron-up' : 'chevron-down'}
+                onClick={() => setWholeChronicle(!wholeChronicle)}
+              >
+                {wholeChronicle ? locale.chronicle.less : locale.chronicle.more}
+              </Button>
+            )
+          }
+        >
           <Chronicle
             locale={locale}
             enterprise={data.name}
-            entries={data.chronicle || []}
+            entries={
+              wholeChronicle ? chronicle : chronicle.slice(0, CHRONICLE_ROWS)
+            }
             rooms={data.rooms || []}
           />
         </Section>
       </div>
+      <Cash locale={locale} />
       <Section
         title={locale.hall.title}
+        data-guide="hall"
         buttons={
           <Button
             color="transparent"

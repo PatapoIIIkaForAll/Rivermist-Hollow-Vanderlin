@@ -118,12 +118,14 @@
 	return bar_turf ? get_table_group(bar_turf) : list()
 
 /datum/enterprise/proc/find_seating(bar, list/claimed, mob/living/asking, nearest = FALSE)
+	if(bar && !is_zone_open(ENTERPRISE_ZONE_BAR))
+		return null
 	var/list/datum/enterprise_seating/found = list()
 	var/list/turf/bar_turfs = get_bar_turfs()
 	var/mob/living/simple_animal/enterprise_patron/walker = asking
 	var/datum/enterprise_seating/avoided = istype(walker) ? walker.avoided_seating?.resolve() : null
 	for(var/datum/enterprise_room/room as anything in rooms)
-		if(!room.template?.seats_patrons)
+		if(!room.template?.seats_patrons || (!bar && !is_zone_open(room.template.zone)))
 			continue
 		for(var/datum/enterprise_seating/seating as anything in room.seatings)
 			if(seating == avoided || seating.has_table_in(bar_turfs) != bar || !seating.welcomes(bar) || !seating.get_free_chair(claimed, asking))
@@ -186,7 +188,7 @@
 		if(!spot || isclosedturf(spot) || !contains(spot) || spot.is_blocked_turf(FALSE) || (locate(/obj/structure/table) in spot))
 			continue
 		spots[spot] = get_dist(spot, near) + ((locate(/obj/structure/chair) in spot) ? ENTERPRISE_ORDER_CHAIR_PENALTY : 0)
-	var/mob/living/simple_animal/enterprise_patron/walker = near
+	var/mob/living/simple_animal/enterprise_folk/walker = near
 	while(length(spots))
 		var/turf/best
 		for(var/turf/spot as anything in spots)
@@ -196,12 +198,3 @@
 			return best
 		spots -= best
 	return null
-
-/mob/living/simple_animal/enterprise_patron/proc/can_walk_to(atom/target)
-	var/turf/start = get_turf(src)
-	var/turf/end = get_turf(target)
-	if(!start || !end)
-		return FALSE
-	if(start == end)
-		return TRUE
-	return length(AStar(src, end, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), ENTERPRISE_PATRON_PATH_REACH, ENTERPRISE_PATRON_PATH_REACH, 0)) > 0

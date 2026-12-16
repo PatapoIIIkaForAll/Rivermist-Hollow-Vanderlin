@@ -22,6 +22,8 @@
 	var/datum/enterprise/enterprise = get_enterprise()
 	.["orders"] = enterprise ? enterprise.get_board_orders(get_preferred_ui_language(user) == "ru") : list()
 	.["order_log"] = enterprise ? enterprise.order_log : list()
+	.["commissions"] = enterprise ? enterprise.get_commissions_data(user) : list()
+	.["can_give"] = enterprise ? enterprise.is_staff(user) : FALSE
 
 /obj/structure/questboard/tavern/proc/check_orders()
 	if(!length(open_uis))

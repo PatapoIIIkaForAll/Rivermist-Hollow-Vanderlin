@@ -1,11 +1,14 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useRef, useState } from 'react';
 import { Button, Icon, Tooltip } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
+import { Guide } from './Guide';
+import { OpenToggle } from './house';
+import { CommissionsPage } from './pages/CommissionsPage';
 import { DebugPage } from './pages/DebugPage';
 import { GuestsPage } from './pages/GuestsPage';
 import { MenuPage } from './pages/MenuPage';
@@ -13,6 +16,7 @@ import { OverviewPage } from './pages/OverviewPage';
 import { PremisesPage } from './pages/PremisesPage';
 import { PrestigePage } from './pages/PrestigePage';
 import { ShiftsPage } from './pages/ShiftsPage';
+import { StaffPage } from './pages/StaffPage';
 import { Countdown, type Tone } from './parts';
 import { getBadges } from './tasks';
 import type { Data, DayData, DayPart, Locale, PageProps } from './types';
@@ -27,14 +31,11 @@ const PAGES: Record<string, PageDef> = {
   guests: { icon: 'users', component: GuestsPage },
   menu: { icon: 'utensils', component: MenuPage },
   shifts: { icon: 'bell-concierge', component: ShiftsPage },
+  staff: { icon: 'user-group', component: StaffPage },
+  commissions: { icon: 'envelope-open-text', component: CommissionsPage },
   premises: { icon: 'map', component: PremisesPage },
   prestige: { icon: 'crown', component: PrestigePage },
   debug: { icon: 'bug', component: DebugPage },
-};
-
-const SOON_ICONS: Record<string, string> = {
-  staff: 'user-group',
-  commissions: 'envelope-open-text',
 };
 
 const DAY_ICONS: Record<DayPart, string> = {
@@ -143,7 +144,7 @@ const Sidebar = (props: SidebarProps) => {
           {soon.map((id) => (
             <NavItem
               key={id}
-              icon={SOON_ICONS[id] || 'hourglass-half'}
+              icon="hourglass-half"
               label={locale.pages[id] || id}
               soon={locale.nav.soonTag}
               tooltip={locale.nav.soonHint}
@@ -216,10 +217,13 @@ const DayChip = (props: { locale: Locale; day: DayData }) => {
   );
 };
 
-const Header = (props: { locale: Locale; pageId: string }) => {
-  const { locale, pageId } = props;
+const Header = (props: {
+  locale: Locale;
+  pageId: string;
+  onGuide: () => void;
+}) => {
+  const { locale, pageId, onGuide } = props;
   const { data } = useBackend<Data>();
-  const guests = data.guests;
   const enterpriseName = locale.enterpriseNames[data.name] || data.name;
 
   return (
@@ -232,17 +236,17 @@ const Header = (props: { locale: Locale; pageId: string }) => {
         )}
       </div>
       <div className="RmhTavern__headerSide">
-        {!!guests && (
-          <span
-            className={`RmhTavern__chip RmhTavern__chip--${guests.open ? 'good' : 'bad'}`}
-          >
-            <Icon name={guests.open ? 'door-open' : 'door-closed'} mr={0.4} />
-            {guests.open
-              ? locale.guests.entranceOpen
-              : locale.guests.entranceClosed}
-          </span>
-        )}
+        <OpenToggle locale={locale} />
         {!!data.day && <DayChip locale={locale} day={data.day} />}
+        {!!locale.guide.steps[pageId] && (
+          <Button
+            className="RmhTavern__guideOpen"
+            icon="question"
+            tooltip={locale.guide.open}
+            tooltipPosition="bottom-end"
+            onClick={onGuide}
+          />
+        )}
       </div>
     </header>
   );
@@ -253,9 +257,16 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
   const { data } = useBackend<Data>();
   const pages = data.pages || [];
   const [selectedId, setSelectedId] = useState(pages[0]);
+  const [guided, setGuided] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const pageId = pages.includes(selectedId) ? selectedId : pages[0];
   const Page = (PAGES[pageId] || PAGES.overview).component;
   const enterpriseName = locale.enterpriseNames[data.name] || data.name;
+  const steps = locale.guide.steps[pageId];
+  const openPage = (id: string) => {
+    setGuided(false);
+    setSelectedId(id);
+  };
 
   return (
     <Window
@@ -265,15 +276,19 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
       theme="rmh-tavern"
     >
       <Window.Content>
-        <div className="RmhTavern">
+        <div className="RmhTavern" ref={rootRef}>
           <Sidebar
             locale={locale}
             pages={pages}
             pageId={pageId}
-            onSelect={setSelectedId}
+            onSelect={openPage}
           />
           <div className="RmhTavern__main">
-            <Header locale={locale} pageId={pageId} />
+            <Header
+              locale={locale}
+              pageId={pageId}
+              onGuide={() => setGuided(true)}
+            />
             <div
               className={classes([
                 'RmhTavern__page',
@@ -283,10 +298,20 @@ export const EnterpriseLedgerView = (props: { locale: Locale }) => {
               <Page
                 locale={locale}
                 pageId={pageId}
-                onNavigate={setSelectedId}
+                guided={guided}
+                onNavigate={openPage}
               />
             </div>
           </div>
+          {guided && !!steps && (
+            <Guide
+              key={pageId}
+              locale={locale}
+              steps={steps}
+              rootRef={rootRef}
+              onClose={() => setGuided(false)}
+            />
+          )}
         </div>
       </Window.Content>
     </Window>

@@ -38,6 +38,9 @@
 	return TRUE
 
 /mob/living/simple_animal/enterprise_patron
+	var/rowdy_share = 1
+	var/thief_share = 1
+	var/tipsy_share = 1
 	var/drunkenness = 0
 	var/rowdy = FALSE
 	var/light_fingered = FALSE
@@ -53,14 +56,17 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/roll_temper()
 	var/rank = guest_status + 1
-	rowdy = prob(enterprise.rowdy_chances[rank])
-	light_fingered = prob(enterprise.thief_chances[rank])
-	if(prob(enterprise.tipsy_chances[rank]))
+	rowdy = prob(enterprise.rowdy_chances[rank] * rowdy_share)
+	light_fingered = prob(enterprise.thief_chances[rank] * thief_share)
+	if(prob(enterprise.tipsy_chances[rank] * tipsy_share))
 		drunkenness = rand(ENTERPRISE_TIPSY, ENTERPRISE_DRUNK)
 	plan_prank()
 
 /mob/living/simple_animal/enterprise_patron/proc/plan_prank()
 	next_prank = world.time + rand(ENTERPRISE_PRANK_MIN, ENTERPRISE_PRANK_MAX)
+
+/mob/living/simple_animal/enterprise_patron/pronounce(line)
+	return drunkenness >= ENTERPRISE_DRUNK ? slur(line) : line
 
 /mob/living/simple_animal/enterprise_patron/proc/get_drunk(datum/reagent/consumable/ethanol/drink_type)
 	if(!ispath(drink_type, /datum/reagent/consumable/ethanol))
@@ -100,7 +106,11 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/think_of_prank()
 	plan_prank()
-	if(!shift?.active || leaving || goal_stage != ENTERPRISE_PATRON_STAGE_STAY)
+	if(leaving || goal_stage != ENTERPRISE_PATRON_STAGE_STAY)
+		return FALSE
+	if(invite_player())
+		return TRUE
+	if(!shift?.active)
 		return FALSE
 	var/list/options = list()
 	for(var/datum/enterprise_prank/prank as anything in enterprise.get_pranks())
@@ -117,10 +127,6 @@
 		if(istype(worker) && worker.stat == CONSCIOUS && worker.z == z && get_dist(src, worker) <= reach && can_see(src, worker, reach))
 			return worker
 	return null
-
-/mob/living/simple_animal/enterprise_patron/proc/set_pace(delay)
-	if(istype(ai_controller))
-		ai_controller.movement_delay = delay
 
 /mob/living/simple_animal/enterprise_patron/proc/take_loot(obj/item/thing)
 	if(QDELETED(thing))
@@ -153,6 +159,7 @@
 	enterprise?.note_chronicle("theft", list("guest" = guest_kind, "count" = length(swag)))
 	visible_message(span_danger("[src] bolts for the door with something under the coat!"))
 	start_leaving()
+	enterprise?.raise_alarm()
 
 /mob/living/simple_animal/enterprise_patron/proc/get_away()
 	visible_message(span_warning("[src] slips away and is lost from sight."))
@@ -251,6 +258,7 @@
 	if(annoying && !QDELETED(patron))
 		patron.exposed = TRUE
 		patron.enterprise?.annoy_neighbours(patron)
+		patron.enterprise?.raise_alarm()
 		patron.enterprise?.guests_changed()
 	return TRUE
 

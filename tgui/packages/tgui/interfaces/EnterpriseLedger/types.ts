@@ -94,7 +94,27 @@ export type ChronicleKind =
   | 'night'
   | 'upgrade'
   | 'repair'
-  | 'damage';
+  | 'damage'
+  | 'opened'
+  | 'closed'
+  | 'tax'
+  | 'withdrawn'
+  | 'hired'
+  | 'fired'
+  | 'promoted'
+  | 'demoted'
+  | 'wages'
+  | 'hand_on'
+  | 'hand_off'
+  | 'hand_quit'
+  | 'hand_wages'
+  | 'sold'
+  | 'commission_asked'
+  | 'commission_done'
+  | 'commission_failed'
+  | 'forged'
+  | 'pickpocket'
+  | 'guest_robbed';
 
 export type ChronicleEntry = {
   id: number;
@@ -115,6 +135,9 @@ export type ChronicleEntry = {
   grouped?: BooleanLike;
   level?: number;
   count?: number;
+  who?: string | null;
+  role?: string;
+  smudged?: BooleanLike;
 };
 
 export type DayPart = 'dawn' | 'day' | 'dusk' | 'night';
@@ -193,7 +216,13 @@ export type ShiftResults = {
   stars: number;
 };
 
-export type ShiftBlock = 'rest' | 'menu' | 'locked' | 'seats';
+export type ShiftBlock =
+  | 'rest'
+  | 'menu'
+  | 'locked'
+  | 'seats'
+  | 'closed'
+  | 'zone';
 
 export type ShiftData = {
   id: string;
@@ -220,6 +249,128 @@ export type PickedRoom = {
   repair_cost: number;
 };
 
+export type HouseData = {
+  open: BooleanLike;
+  zones: { id: string; open: BooleanLike }[];
+  tax: number;
+  can_withdraw: BooleanLike;
+};
+
+export type PersonInfo = {
+  id: number;
+  name: string;
+  title: string | null;
+  rank: number;
+  wage: number | null;
+  dismissed: BooleanLike;
+  here: BooleanLike;
+  shifts: number;
+  paid: number;
+  commanded: BooleanLike;
+};
+
+export type StaffData = {
+  rank: number;
+  people: PersonInfo[];
+  recruits: { id: string; name: string }[];
+  wage_max: number;
+};
+
+export type HandInfo = {
+  id: number;
+  role: string;
+  name: string;
+  gender: string;
+  temper: string;
+  grade: number;
+  look: string;
+  about: string;
+  portrait: string;
+  applicant: BooleanLike;
+  on_duty: BooleanLike;
+  state: string;
+  energy: number;
+  mood: number;
+  wage: number;
+  debt: number;
+  posted: BooleanLike;
+  bedded: BooleanLike;
+  song?: string | null;
+  songs?: string[];
+  route?: number;
+  route_max?: number;
+};
+
+export type HandRules = {
+  role: string;
+  looks: string[];
+  wages: number[];
+  limit: number;
+};
+
+export type HandForm = {
+  role: string;
+  name: string;
+  look: string;
+  temper: string;
+  grade: number;
+  about: string;
+  portrait: string;
+};
+
+export type CookingInfo = {
+  name: string;
+  name_ru: string | null;
+  guest: BooleanLike;
+  customer: string | null;
+  started: BooleanLike;
+};
+
+export type CommissionInfo = {
+  id: number;
+  town: BooleanLike;
+  name: string;
+  name_ru: string | null;
+  drink: BooleanLike;
+  tier: number;
+  amount: number;
+  given: number;
+  reward: number;
+  customer: string;
+  customer_ru: string;
+  left: number;
+  ready: BooleanLike;
+  mine: BooleanLike;
+};
+
+export type ExportInfo = {
+  id: number;
+  name: string;
+  name_ru: string | null;
+  drink: BooleanLike;
+  amount: number;
+  customer: string;
+  customer_ru: string;
+  time: string;
+};
+
+export type SaleItem = {
+  id: number;
+  department: MenuDepartment;
+  name: string;
+  name_ru: string | null;
+  price: number;
+  supply: 'ready' | 'cooked' | null;
+};
+
+export type SaleData = {
+  enterprise: string;
+  seller: string;
+  role: string;
+  portion: number;
+  items: SaleItem[];
+};
+
 export type AnnexData = {
   docked: BooleanLike;
   allowed: BooleanLike;
@@ -235,6 +386,7 @@ export type Data = {
   soon_pages: string[];
   menu_items: MenuItem[];
   shift_rules: ShiftRules[];
+  hand_rules: HandRules[];
 
   pages: string[];
   can_manage: BooleanLike;
@@ -250,6 +402,12 @@ export type Data = {
   guests: GuestsData | null;
   menu: MenuData | null;
   annex: AnnexData | null;
+  house: HouseData | null;
+  staff: StaffData | null;
+  hands: HandInfo[] | null;
+  cooking: CookingInfo[];
+  commissions: CommissionInfo[];
+  exports: ExportInfo[];
   occupants: Record<string, string> | null;
   damaged: Record<string, number> | null;
   debug: DebugData | null;
@@ -382,8 +540,17 @@ export type StockData = {
   kegs: KegData | null;
 };
 
+export type GuideStep = { target: string; title: string; text: string };
+
 export type Locale = {
   language: 'ru' | 'en';
+  guide: {
+    open: string;
+    back: string;
+    next: string;
+    done: string;
+    steps: Record<string, GuideStep[]>;
+  };
   windowTitle: string;
   enterpriseNames: Record<string, string>;
   pages: Record<string, string>;
@@ -637,6 +804,111 @@ export type Locale = {
     annexBarred: string;
   };
   formatSpan: (minutes: number, seconds: number) => string;
+  house: {
+    open: string;
+    closed: string;
+    openIt: string;
+    closeIt: string;
+    closeConfirm: string;
+    doors: string;
+    doorsHint: string;
+    zones: Record<string, string>;
+    zoneClosed: string;
+    cash: string;
+    cashHint: string;
+    take: string;
+    takeAll: string;
+  };
+  formatTax: (percent: number) => string;
+  staff: {
+    tabPeople: string;
+    tabHands: string;
+    tabApplicants: string;
+    ranks: string[];
+    away: string;
+    dismissed: string;
+    wage: string;
+    peopleHint: string;
+    recruit: string;
+    recruitNone: string;
+    promote: string;
+    demote: string;
+    dismiss: string;
+    recall: string;
+    sure: string;
+    handsHint: string;
+    handsNone: string;
+    applicantsHint: string;
+    applicantsNone: string;
+    roles: Record<string, string>;
+    rolesAbout: Record<string, string>;
+    grades: string[];
+    tempers: Record<string, string>;
+    looks: Record<string, string>;
+    states: Record<string, string>;
+    energy: string;
+    take: string;
+    work: string;
+    leave: string;
+    edit: string;
+    create: string;
+    post: string;
+    bed: string;
+    route: string;
+    usual: string;
+    chosen: string;
+    here: string;
+    reset: string;
+    song: string;
+    songAny: string;
+    queue: string;
+    queueNone: string;
+    queueAdd: string;
+    queuePick: string;
+    queueClear: string;
+    queueGuest: string;
+    name: string;
+    look: string;
+    temper: string;
+    grade: string;
+    role: string;
+    about: string;
+    portrait: string;
+    portraitHint: string;
+    save: string;
+    cancel: string;
+    ownerOnly: string;
+  };
+  formatWage: (wage: number) => string;
+  formatShifts: (shifts: number, paid: number) => string;
+  formatDebt: (days: number) => string;
+  formatRoute: (points: number, max: number) => string;
+  formatCustomer: (name: string) => string;
+  commissions: {
+    town: string;
+    townHint: string;
+    townNone: string;
+    people: string;
+    peopleHint: string;
+    peopleNone: string;
+    sent: string;
+    sentHint: string;
+    sentNone: string;
+    give: string;
+    giveHint: string;
+    ready: string;
+  };
+  formatReward: (reward: number) => string;
+  formatAmount: (amount: number, drink: boolean) => string;
+  formatGiven: (given: number, amount: number) => string;
+  sale: {
+    title: string;
+    order: string;
+    cooked: string;
+    none: string;
+    empty: string;
+  };
+  formatSeller: (name: string, role: string) => string;
   formatShiftPace: (length: string, interval: string, crowd: number) => string;
   formatShiftWait: (wait: string, urgentWait: string, chance: number) => string;
   formatShiftRest: (clock: string) => string;
@@ -679,6 +951,9 @@ export type Locale = {
     damagedHint: string;
     call: string;
     open: string;
+    closed: string;
+    closedHint: string;
+    debtHint: string;
   };
   formatTaskWait: (guest: string, dish: string) => string;
   formatTaskNote: (guest: string) => string;
@@ -688,10 +963,14 @@ export type Locale = {
   formatTaskCalls: (left: number) => string;
   formatTaskUpgrade: (room: string, level: number) => string;
   formatTaskUpgradeCost: (cost: number, funds: number) => string;
+  formatTaskReady: (name: string) => string;
+  formatTaskDebt: (name: string) => string;
   formatLeft: (clock: string) => string;
   chronicle: {
     title: string;
     empty: string;
+    more: string;
+    less: string;
   };
   formatChronicle: (
     entry: ChronicleEntry,
@@ -750,5 +1029,6 @@ export type Locale = {
 export type PageProps = {
   locale: Locale;
   pageId: string;
+  guided: boolean;
   onNavigate: (pageId: string) => void;
 };

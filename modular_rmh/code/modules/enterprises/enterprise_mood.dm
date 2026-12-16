@@ -86,10 +86,10 @@
 	var/list/obj/item/coin/coins = list()
 	for(var/coin_type in worth)
 		var/count = round(amount / worth[coin_type])
-		if(count <= 0)
-			continue
 		amount -= count * worth[coin_type]
-		coins += new coin_type(spot, count)
+		while(count > 0)
+			coins += new coin_type(spot, min(count, ENTERPRISE_COIN_STACK))
+			count -= ENTERPRISE_COIN_STACK
 	return coins
 
 /mob/living/simple_animal/enterprise_patron
@@ -171,6 +171,9 @@
 	rounds_had = 0
 	drunkenness = 0
 	heard_music = FALSE
+	robbed = FALSE
+	cheered = FALSE
+	games_left = ENTERPRISE_GAMES_MAX
 	guest_mood -= SIGN(guest_mood)
 	mood_cause = null
 
@@ -232,6 +235,12 @@
 
 /datum/enterprise_order/proc/give_tip(amount)
 	var/mob/living/receiver = server?.resolve()
+	var/mob/living/simple_animal/enterprise_folk/worker/servant = receiver
+	if(istype(servant))
+		servant.hand?.take_tip(amount)
+		patron.remark(ENTERPRISE_PATRON_LINE_TIP)
+		patron.visible_message(span_notice("[patron] tips [servant]."))
+		return
 	if(receiver && (receiver.stat != CONSCIOUS || receiver.z != patron.z || get_dist(receiver, patron) > ENTERPRISE_TIP_REACH))
 		receiver = null
 	var/list/coins = enterprise_make_coins(amount, served_at || get_turf(patron))

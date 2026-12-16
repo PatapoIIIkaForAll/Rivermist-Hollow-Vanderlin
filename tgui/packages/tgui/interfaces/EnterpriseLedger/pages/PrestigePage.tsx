@@ -153,7 +153,7 @@ export const PrestigePage = (props: PageProps) => {
 
   return (
     <div className="RmhTavern__stack">
-      <div className="RmhTavern__hero">
+      <div className="RmhTavern__hero" data-guide="level">
         <div className="RmhTavern__numeral">{numeral}</div>
         <div className="RmhTavern__heroText">
           <div className="RmhTavern__overline">{locale.prestige.level}</div>
@@ -183,14 +183,14 @@ export const PrestigePage = (props: PageProps) => {
         </div>
       </div>
       {!!perks.length && (
-        <Section title={locale.perks.title}>
+        <Section title={locale.perks.title} data-guide="perks">
           <div className="RmhTavern__hint" style={{ marginBottom: '0.4rem' }}>
             {locale.perks.hint}
           </div>
           <PerksTable locale={locale} perks={perks} level={prestige.level} />
         </Section>
       )}
-      <Section title={locale.prestige.gradesTitle}>
+      <Section title={locale.prestige.gradesTitle} data-guide="grades">
         <div className="RmhTavern__hint" style={{ marginBottom: '0.4rem' }}>
           {locale.prestige.gradesHint}
         </div>

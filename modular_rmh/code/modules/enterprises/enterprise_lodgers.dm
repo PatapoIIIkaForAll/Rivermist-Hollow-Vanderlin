@@ -85,6 +85,8 @@
 /datum/enterprise/proc/upkeep()
 	check_tenants()
 	check_patrons()
+	hands_upkeep()
+	check_commissions()
 	welcome_morning_guest()
 	if(journal_pending)
 		write_journal()

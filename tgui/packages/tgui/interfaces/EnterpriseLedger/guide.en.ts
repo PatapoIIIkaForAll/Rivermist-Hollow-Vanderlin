@@ -1,0 +1,217 @@
+import type { GuideStep } from './types';
+
+const guide: Record<string, GuideStep[]> = {
+  overview: [
+    {
+      target: '.RmhTavern__openToggle',
+      title: 'Is the tavern open',
+      text: 'An open tavern takes guests. Close it, and no new ones come, the shifts end, and those sitting idle leave. A padlock means the tavern is open but every front door is locked.',
+    },
+    {
+      target: '.RmhTavern__day',
+      title: 'Time',
+      text: 'A new day starts at dawn: the town takes its tax, the hired hands get paid, the morning guest comes. Lodgers pay at dusk.',
+    },
+    {
+      target: '.RmhTavern__kpis',
+      title: 'In short',
+      text: 'Money in the till, guests, the state of the rooms and your owner level.',
+    },
+    {
+      target: "[data-guide='tasks']",
+      title: 'To do',
+      text: 'What needs attention right now, the most urgent on top. The arrow takes you where it can be dealt with.',
+    },
+    {
+      target: "[data-guide='chronicle']",
+      title: 'Chronicle',
+      text: 'Everything that happened in the tavern. If the lines are struck through, a thief has been at the book and they cannot be trusted.',
+    },
+    {
+      target: "[data-guide='cash']",
+      title: 'Till',
+      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out. To pay in, put coins on the ledger.',
+    },
+    {
+      target: "[data-guide='hall']",
+      title: 'Who is in',
+      text: 'The guests, what they are doing and how they feel.',
+    },
+  ],
+  guests: [
+    {
+      target: '.RmhTavern__kpi--action',
+      title: 'Send for a guest',
+      text: 'Twice a day a manager may send for a guest. They come to the nearest open door.',
+    },
+    {
+      target: "[data-guide='orders']",
+      title: 'Orders',
+      text: 'Who asked for what and how long they will wait. A red frame means time is almost up. Put the order on the table in front of the guest or hand it over.',
+    },
+    {
+      target: "[data-guide='present']",
+      title: 'Guests',
+      text: 'Mood decides how much a guest pays and whether they tip. Hover over the face to see why they feel that way.',
+    },
+    {
+      target: "[data-guide='zones']",
+      title: 'Where they may go',
+      text: 'Close the bar, the tables, the terrace or the rooms, and guests will keep out. A shift cannot start in a closed part.',
+    },
+    {
+      target: "[data-guide='lodging']",
+      title: 'Lodgers',
+      text: 'NPC guests rent no more than half of the rooms and pay at dusk. The rest are for players.',
+    },
+    {
+      target: "[data-guide='kinds']",
+      title: 'Who comes',
+      text: 'The better the hall and the rooms, the more often people with money drop in.',
+    },
+  ],
+  menu: [
+    {
+      target: '.RmhTavern__menuCard',
+      title: 'Menu',
+      text: 'Guests order only from here. With fewer than three lines in a section they ask for anything.',
+    },
+    {
+      target: '.RmhTavern__dishPrice',
+      title: 'Price',
+      text: 'Click the price to change the markup. Above 120% guests grumble, below the usual they are glad. Product prices move with the market.',
+    },
+    {
+      target: '.RmhTavern__courseHead .Button',
+      title: 'Markup for everything',
+      text: 'Changes the markup of the whole section at once.',
+    },
+    {
+      target: '.RmhTavern__catalogueTools',
+      title: 'What can be served',
+      text: 'Switch between the kitchen and the bar, or search by name. A click on a line adds it to the menu or takes it off.',
+    },
+    {
+      target: '.RmhTavern__tierHead',
+      title: 'Tiers',
+      text: 'The higher the tier, the wealthier the guest who will like it. Higher tiers open with your owner level.',
+    },
+  ],
+  shifts: [
+    {
+      target: '.RmhTavern__shiftCard',
+      title: 'Shift',
+      text: 'Fifteen minutes of work: guests come one after another. Anyone on the staff may take any role.',
+    },
+    {
+      target: '.RmhTavern__shiftRules',
+      title: 'Rules',
+      text: 'How long it lasts, how often guests come and how long they will wait.',
+    },
+    {
+      target: '.RmhTavern__shiftFoot',
+      title: 'Start',
+      text: 'If the button is grey, the reason is next to it: no menu, a locked door or a break. At the end everyone who worked is paid.',
+    },
+  ],
+  staff: [
+    {
+      target: '.RmhTavern__tabs',
+      title: 'Who works here',
+      text: 'People are other players. Hired hands are workers you took from the list or wrote in yourself. Looking for work shows who came today.',
+    },
+    {
+      target: '.RmhTavern__wage',
+      title: 'Wage',
+      text: 'What the person gets from the till for a full shift. Leave early, and it is less.',
+    },
+    {
+      target: '.RmhTavern__personActs',
+      title: 'Rights',
+      text: 'The crown makes a person a co-owner who can hire, take money and upgrade rooms. The red button dismisses.',
+    },
+    {
+      target: "[data-guide='recruits']",
+      title: 'Take someone on',
+      text: 'Those who stand near you show up here. They get an offer and decide for themselves.',
+    },
+    {
+      target: '.RmhTavern__hand',
+      title: 'A hired hand',
+      text: 'Stars are skill, the bar is strength. When it runs out, the worker goes to sleep and comes back alone.',
+    },
+    {
+      target: '.RmhTavern__handActs',
+      title: 'To work',
+      text: 'The day is paid from the till in advance. Those you let go stay on the list and can be called again.',
+    },
+    {
+      target: '.RmhTavern__places',
+      title: 'Places',
+      text: 'Stand where the worker should stand or sleep and press Here. The cross gives the choice back to them.',
+    },
+    {
+      target: "[data-guide='create']",
+      title: 'Write in your own',
+      text: 'Make up a name, looks, a temper and a skill. The better they are, the more they cost.',
+    },
+  ],
+  commissions: [
+    {
+      target: "[data-guide='town']",
+      title: 'The town asks',
+      text: 'Three requests a day. Make it yourself and hand it in: part of the reward goes to the till, part to you, with a sack of products on top.',
+    },
+    {
+      target: "[data-guide='people']",
+      title: 'The neighbours ask',
+      text: 'Anyone can order food at the tavern board. They have already paid.',
+    },
+    {
+      target: '.RmhTavern__commission .Button',
+      title: 'Hand in',
+      text: 'Take the finished thing in hand and press. A tray of dishes or a vessel with the drink will do too.',
+    },
+    {
+      target: "[data-guide='sent']",
+      title: 'Sent off',
+      text: 'What has already left. The town took its duty.',
+    },
+  ],
+  premises: [
+    {
+      target: "[data-guide='map']",
+      title: 'Plan',
+      text: 'Drag the plan with the mouse, zoom with the wheel, click the rooms.',
+    },
+    {
+      target: "[data-guide='card']",
+      title: 'Room',
+      text: 'The chosen room shows up here: upgrade it, repair it or see what is inside.',
+    },
+    {
+      target: "[data-guide='legend']",
+      title: 'Rooms on this floor',
+      text: 'Hover to find a room on the plan. Click to choose it.',
+    },
+  ],
+  prestige: [
+    {
+      target: "[data-guide='level']",
+      title: 'Owner level',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops.',
+    },
+    {
+      target: "[data-guide='grades']",
+      title: 'Saved upgrades',
+      text: 'The first upgrade you buy of each level stays with you for the next round.',
+    },
+    {
+      target: "[data-guide='perks']",
+      title: 'What a level gives',
+      text: 'Your column is lit. To the right is what opens next.',
+    },
+  ],
+};
+
+export default guide;

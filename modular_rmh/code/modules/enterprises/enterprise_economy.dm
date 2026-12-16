@@ -56,6 +56,7 @@
 	return TRUE
 
 /datum/enterprise/proc/new_day()
+	settle_day()
 	earned_today = 0
 	rested_today = list()
 	night_fees = list()

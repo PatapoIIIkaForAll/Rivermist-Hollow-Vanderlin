@@ -1,14 +1,8 @@
 /mob/living/simple_animal/enterprise_patron
+	parent_type = /mob/living/simple_animal/enterprise_folk
 	name = "traveller"
 	desc = "A traveller after a meal and a bed."
-	maxHealth = 100
-	health = 100
-	mob_biotypes = MOB_ORGANIC|MOB_HUMANOID
-	faction = list(FACTION_TOWN)
-	wander = FALSE
-	cmode = FALSE
-	ai_controller = /datum/ai_controller/enterprise_patron
-	var/datum/enterprise/enterprise
+	ai_controller = /datum/ai_controller/enterprise_folk/patron
 	var/datum/enterprise_room/lodging
 	var/datum/enterprise_seating/table_set
 	var/datum/weakref/seat
@@ -31,9 +25,8 @@
 	var/table_time = 2 MINUTES
 	var/walk_time = 3 MINUTES
 
-/mob/living/simple_animal/enterprise_patron/Initialize(mapload)
-	. = ..()
-	dress()
+/mob/living/simple_animal/enterprise_patron/get_line_key()
+	return guest_kind
 
 /mob/living/simple_animal/enterprise_patron/Destroy()
 	release_worker()
@@ -60,38 +53,7 @@
 	if(!QDELETED(src))
 		transform = transform.Turn(90)
 
-/mob/living/simple_animal/enterprise_patron/Moved(atom/old_loc, movement_dir, forced)
-	. = ..()
-	var/turf/here = loc
-	if(!isturf(here))
-		return
-	open_door(locate(/obj/structure/door) in here)
-	var/turf/ahead = movement_dir ? get_step(here, movement_dir) : null
-	if(ahead)
-		open_door(locate(/obj/structure/door) in ahead)
-
-/mob/living/simple_animal/enterprise_patron/proc/open_door(obj/structure/door/door)
-	if(QDELETED(door) || door.door_opened || door.switching_states || !door.anchored || (door.locked() && !has_key_for(door)))
-		return FALSE
-	INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/structure/door, SwitchState), FALSE, src)
-	door.bump_close_later(src)
-	return TRUE
-
-/obj/structure/door/CanAStarPass(ID, to_dir, datum/requester)
-	. = ..()
-	if(!. && istype(requester, /mob/living/simple_animal/enterprise_patron) && anchored)
-		var/mob/living/simple_animal/enterprise_patron/patron = requester
-		if(!locked() || patron.has_key_for(src))
-			return TRUE
-
-/obj/structure/door/CanAllowThrough(atom/movable/mover, turf/target)
-	. = ..()
-	if(!. && istype(mover, /mob/living/simple_animal/enterprise_patron) && anchored)
-		var/mob/living/simple_animal/enterprise_patron/patron = mover
-		if(!locked() || patron.has_key_for(src))
-			return TRUE
-
-/mob/living/simple_animal/enterprise_patron/proc/has_key_for(obj/structure/door/door)
+/mob/living/simple_animal/enterprise_patron/has_key_for(obj/structure/door/door)
 	var/datum/lock/key/key_lock = door?.lock
 	return istype(key_lock) && !QDELETED(room_key) && room_key.loc == src && key_lock.check_access(room_key)
 
@@ -128,7 +90,10 @@
 	visited.patrons |= src
 	origin = get_turf(src)
 	leaves_at = world.time + ENTERPRISE_PATRON_STAY_TIME
+	goals = visited.get_open_goals(goals)
 	fill_purse()
+	if(tipsy_share > 1)
+		drunkenness = ENTERPRISE_TIPSY
 
 /mob/living/simple_animal/enterprise_patron/proc/take_room(datum/enterprise_room/wanted)
 	if(wanted.tenant_name || wanted.get_patron() || wanted.kind != ENTERPRISE_ROOM_GUEST)
@@ -178,15 +143,6 @@
 	if(leaving)
 		return ENTERPRISE_PATRON_GOAL_LEAVE
 	return length(goals) ? goals[1] : null
-
-/mob/living/simple_animal/enterprise_patron/proc/stop_walking()
-	var/datum/ai_controller/controller = ai_controller
-	if(!istype(controller))
-		return
-	for(var/datum/ai_behavior/enterprise_patron_walk/walk in controller.current_behaviors)
-		walk.finish_action(controller, FALSE, BB_ENTERPRISE_PATRON_TARGET)
-	controller.movement_path = null
-	controller.clear_blackboard_key(BB_FUTURE_MOVEMENT_PATH)
 
 /mob/living/simple_animal/enterprise_patron/proc/leave_seat()
 	seat = null
@@ -335,7 +291,7 @@
 	return claimed
 
 /datum/enterprise/proc/find_free_room()
-	if(!has_patron_room_left())
+	if(!is_zone_open(ENTERPRISE_ZONE_ROOMS) || !has_patron_room_left())
 		return null
 	var/list/datum/enterprise_room/found = list()
 	for(var/lock_id in guest_rooms)

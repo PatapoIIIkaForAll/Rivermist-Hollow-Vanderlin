@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { Box, Button, Input, Section, Stack, TextArea } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { sanitizeHTML } from '../sanitize';
 import {
+  BoardCommissions,
+  type CatalogueItem,
+  type RequestLimits,
+} from './EnterpriseLedger/BoardCommissions';
+import {
   type BoardOrder,
   type BoardOrderEntry,
   BoardOrders,
 } from './EnterpriseLedger/BoardOrders';
+import type { CommissionInfo } from './EnterpriseLedger/types';
 
 type BoardTask = {
   ref: string;
@@ -53,6 +60,10 @@ type Data = {
   staff_names: string[];
   tasks: BoardTask[];
   history: HistoryEntry[];
+  commissions?: CommissionInfo[];
+  catalogue?: CatalogueItem[];
+  request_limits?: RequestLimits;
+  can_give?: BooleanLike;
   orders?: BoardOrder[];
   order_log?: BoardOrderEntry[];
 };
@@ -82,6 +93,7 @@ const STRINGS = {
     tabNotices: 'Notices',
     tabHistory: 'History',
     tabOrders: 'Orders',
+    tabCommissions: 'Commissions',
     historyEmpty: 'Nothing signed off yet.',
     signedBy: 'Signed by',
     ownCap: 'own notices up',
@@ -107,6 +119,7 @@ const STRINGS = {
     tabNotices: 'Задания',
     tabHistory: 'История',
     tabOrders: 'Заказы',
+    tabCommissions: 'Поручения',
     historyEmpty: 'Пока ничего не подписано.',
     signedBy: 'Подписал',
     ownCap: 'своих объявлений висит',
@@ -320,7 +333,9 @@ export const QuestBoard = () => {
   const history = data.history || [];
   const hasOrders = !!data.orders;
 
-  const [tab, setTab] = useState<'notices' | 'history' | 'orders'>('notices');
+  const [tab, setTab] = useState<
+    'notices' | 'history' | 'orders' | 'commissions'
+  >('notices');
   const [page, setPage] = useState(0);
   const [fading, setFading] = useState(false);
   const [editingRef, setEditingRef] = useState<string | null>(null);
@@ -380,6 +395,16 @@ export const QuestBoard = () => {
                   </Button>
                 </Stack.Item>
               )}
+              {!!data.commissions && (
+                <Stack.Item>
+                  <Button
+                    selected={tab === 'commissions'}
+                    onClick={() => setTab('commissions')}
+                  >
+                    {t.tabCommissions}
+                  </Button>
+                </Stack.Item>
+              )}
               {!!data.is_role && (
                 <Stack.Item>
                   <Button
@@ -393,7 +418,17 @@ export const QuestBoard = () => {
             </Stack>
           )}
 
-          {tab === 'orders' && hasOrders ? (
+          {tab === 'commissions' && !!data.commissions ? (
+            <BoardCommissions
+              lang={data.lang}
+              commissions={data.commissions}
+              catalogue={data.catalogue || []}
+              limits={
+                data.request_limits || { count: 1, reward: 0, portion: 0 }
+              }
+              canGive={data.can_give}
+            />
+          ) : tab === 'orders' && hasOrders ? (
             <BoardOrders
               lang={data.lang}
               orders={data.orders || []}
