@@ -186,7 +186,7 @@
 	var/list/grades = list()
 	for(var/level in 2 to ENTERPRISE_MAX_LEVEL)
 		grades += list(list(
-			"level" = level,
+			"id" = level,
 			"unlocked" = owner_level >= level,
 			"saved" = (level in owner_grades),
 			"spent" = (level in spent_grades),
@@ -358,7 +358,7 @@
 /obj/structure/fake_machine/enterprise_stock/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, get_preferred_ui_language(user) == "ru" ? "EnterpriseStockRu" : "EnterpriseStock")
+		ui = new(user, src, "EnterpriseStock")
 		ui.set_autoupdate(FALSE)
 		ui.open()
 

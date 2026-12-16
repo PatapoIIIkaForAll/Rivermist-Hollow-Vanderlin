@@ -16,7 +16,7 @@
 /datum/enterprise_hand/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, get_preferred_ui_language(user) == "ru" ? "EnterpriseMenuRu" : "EnterpriseMenu")
+		ui = new(user, src, "EnterpriseMenu")
 		ui.set_autoupdate(FALSE)
 		ui.open()
 

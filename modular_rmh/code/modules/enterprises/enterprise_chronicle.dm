@@ -68,7 +68,7 @@
 	var/list/perks = list()
 	for(var/level in 0 to length(prestige_thresholds))
 		perks += list(list(
-			"level" = level,
+			"id" = level,
 			"threshold" = level ? prestige_thresholds[level] : 0,
 			"rent_share" = get_patron_rent_percent(level),
 			"eviction" = get_eviction_time(level),
@@ -86,7 +86,7 @@
 	var/list/kinds = list()
 	for(var/mob/living/simple_animal/enterprise_patron/patron_type as anything in guest_kinds)
 		kinds += list(list(
-			"kind" = initial(patron_type.guest_kind),
+			"id" = initial(patron_type.guest_kind),
 			"status" = initial(patron_type.guest_status),
 			"weight" = get_guest_weight(patron_type, renown),
 		))

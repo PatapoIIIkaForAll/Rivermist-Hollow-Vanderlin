@@ -12,8 +12,7 @@
 
 /datum/enterprise/Destroy()
 	SStgui.close_uis(src)
-	for(var/viewer_key in viewers.Copy())
-		drop_viewer(viewer_key)
+	viewers = null
 	for(var/obj/structure/fake_machine/enterprise_ledger/ledger as anything in ledgers)
 		ledger.enterprise = null
 	ledgers = null
@@ -38,9 +37,6 @@
 	staff_shares = null
 	order_log = null
 	owner_ref = null
-	QDEL_NULL(map_catcher)
-	QDEL_LIST(map_plane_masters)
-	shown_plane_masters = null
 	anchors = null
 	claimed_by_z = null
 	QDEL_NULL(audience)
@@ -51,7 +47,7 @@
 /datum/enterprise/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, get_preferred_ui_language(user) == "ru" ? "EnterpriseLedgerRu" : "EnterpriseLedger")
+		ui = new(user, src, "EnterpriseLedger")
 		ui.set_autoupdate(FALSE)
 		ui.open()
 
@@ -67,11 +63,10 @@
 
 /datum/enterprise/ui_static_data(mob/user)
 	return list(
+		"language" = get_preferred_ui_language(user),
 		"name" = name,
-		"map" = map_key,
 		"floors" = get_floors_data(),
 		"rooms" = get_rooms_data(),
-		"frame" = list(frame_width, frame_height),
 		"perks" = get_level_perks(),
 		"upgrade_costs" = upgrade_costs,
 		"soon_pages" = soon_pages,
@@ -100,7 +95,6 @@
 		"commissions" = get_commissions_data(user),
 		"exports" = exports,
 		"shifts" = get_shifts_data(user),
-		"viewed_z" = get_viewer(user)?.z,
 		"picked" = get_picked_data(user),
 		"book_balance" = book_balance,
 		"earned_round" = earned_round,
@@ -139,31 +133,15 @@
 		if("shift_start", "shift_stop", "shift_join", "shift_quit")
 			var/datum/enterprise_shift/shift = get_shift(params["shift"])
 			return shift && press(ui.user, "[action] [shift.id]") && shift.act(action, ui.user)
-		if("open_premises")
-			if(open_premises(ui.user))
-				ui.send_update()
+		if("open_floor")
+			open_floor(ui.user, params["floor"], params["seen"])
 			return FALSE
-		if("view_floor")
-			var/z = params["z"]
-			if(!isnum(z) || z != round(z))
-				return FALSE
-			if(show_floor(ui.user, z))
-				ui.send_update()
-			return FALSE
-		if("reset_view")
-			reset_view(ui.user)
-			return FALSE
-		if("map_fit")
-			set_map_fit(ui.user, params["fit"])
-			return FALSE
-		if("hide_floors")
-			hide_floors(ui.user)
-			return FALSE
-		if("hover_room")
-			hover_room(ui.user, get_room_by_id(params["room"]))
+		if("close_floor")
+			close_floor(ui.user)
 			return FALSE
 		if("pick_room")
-			pick_room(ui.user, get_room_by_id(params["room"]))
+			if(pick_room(ui.user, get_room_by_id(params["room"])))
+				ui.send_update(list("picked" = get_picked_data(ui.user)))
 			return FALSE
 		if("open_room", "repair_room")
 			var/datum/enterprise_room/room = get_room_by_id(params["room"])
@@ -192,7 +170,7 @@
 
 /datum/enterprise/ui_close(mob/user)
 	. = ..()
-	hide_floors(user)
+	close_floor(user)
 
 /datum/enterprise/tavern
 	name = "tavern"

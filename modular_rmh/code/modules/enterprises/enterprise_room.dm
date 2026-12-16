@@ -1,9 +1,3 @@
-/atom/movable/screen/enterprise_picture
-	plane = GAME_PLANE
-	layer = GAME_PLANE
-	appearance_flags = PIXEL_SCALE
-	del_on_map_removal = FALSE
-
 /datum/enterprise_floor
 	var/datum/enterprise/enterprise
 	var/z
@@ -16,22 +10,14 @@
 	var/list/mask
 	var/list/datum/enterprise_room/rooms = list()
 	var/list/datum/enterprise_room/room_cells
-	var/list/atom/movable/screen/enterprise_picture/picture
-	var/list/atom/movable/screen/enterprise_zone/zones
-	var/list/atom/movable/screen/enterprise_label/labels
-	var/list/used_planes
-	var/picture_stale = TRUE
 
 /datum/enterprise_floor/New(z, datum/enterprise/enterprise)
 	src.z = z
 	src.enterprise = enterprise
 
 /datum/enterprise_floor/Destroy()
-	QDEL_LIST(picture)
-	QDEL_LIST(zones)
-	QDEL_LIST(labels)
 	enterprise = null
-	used_planes = null
+	plan = null
 	turfs = null
 	mask = null
 	rooms = null
@@ -81,130 +67,6 @@
 		return null
 	return room_cells[cell_index(checked)]
 
-/datum/enterprise_floor/proc/mark_stale(rooms_changed = FALSE)
-	picture_stale = TRUE
-	if(rooms_changed)
-		QDEL_LIST(zones)
-
-/datum/enterprise_floor/proc/ensure_picture()
-	if(picture_stale || !picture || !zones)
-		take_picture(!zones)
-
-/datum/enterprise_floor/proc/get_screen_x()
-	return enterprise.frame_pad_x + 1 + (min_x - enterprise.frame_min_x)
-
-/datum/enterprise_floor/proc/get_screen_y()
-	return enterprise.frame_pad_y + 1 + (min_y - enterprise.frame_min_y)
-
-/datum/enterprise_floor/proc/get_pixel_x()
-	return (get_screen_x() - 1) * ICON_SIZE_X
-
-/datum/enterprise_floor/proc/get_pixel_y()
-	return (get_screen_y() - 1) * ICON_SIZE_Y
-
-/datum/enterprise_floor/proc/copy_appearance(atom/source, offset)
-	var/mutable_appearance/copy = new
-	copy.appearance = source.appearance
-	copy.pixel_x += offset
-	return copy
-
-/datum/enterprise_floor/proc/take_picture(with_zones = TRUE)
-	QDEL_LIST(picture)
-	picture = list()
-	used_planes = list(GAME_PLANE, ABOVE_HUD_PLANE, RUNECHAT_PLANE)
-	var/origin_x = get_pixel_x()
-	var/origin_y = get_pixel_y()
-
-	for(var/row in 0 to height - 1)
-		var/list/by_dir = list()
-		for(var/column in 0 to width - 1)
-			if(!mask[row * width + column + 1])
-				continue
-			var/turf/member = locate(min_x + column, min_y + row, z)
-			var/offset = column * ICON_SIZE_X
-			add_to_strip(by_dir, member, offset)
-			for(var/obj/thing in member)
-				if(thing.invisibility || istype(thing, /obj/effect))
-					continue
-				add_to_strip(by_dir, thing, offset)
-		add_strips(by_dir, row, origin_x, origin_y)
-
-	QDEL_LIST(labels)
-	labels = list()
-	for(var/datum/enterprise_room/room as anything in rooms)
-		var/label_text = room.get_map_label()
-		if(!label_text)
-			continue
-		var/turf/first = room.turfs[1]
-		var/room_min_x = first.x
-		var/room_max_x = first.x
-		var/room_min_y = first.y
-		var/room_max_y = first.y
-		for(var/turf/member as anything in room.turfs)
-			room_min_x = min(room_min_x, member.x)
-			room_max_x = max(room_max_x, member.x)
-			room_min_y = min(room_min_y, member.y)
-			room_max_y = max(room_max_y, member.y)
-		var/label_width = (room_max_x - room_min_x + 1) * ICON_SIZE_X
-		var/label_x = origin_x + (room_min_x - min_x) * ICON_SIZE_X + label_width / 2
-		var/label_y = origin_y + (round((room_min_y + room_max_y) / 2) - min_y) * ICON_SIZE_Y + ICON_SIZE_Y / 2
-		var/atom/movable/screen/enterprise_label/label = new
-		label.place(label_text, label_x, label_y, label_width)
-		labels += label
-	if(with_zones || !zones)
-		mark_zones()
-	picture_stale = FALSE
-	enterprise.update_plane_masters()
-
-/datum/enterprise_floor/proc/add_strips(list/by_dir, row, origin_x, origin_y)
-	for(var/facing in by_dir)
-		var/atom/movable/screen/enterprise_picture/strip = new
-		strip.dir = text2num(facing)
-		strip.pixel_x = origin_x
-		strip.pixel_y = origin_y + row * ICON_SIZE_Y
-		strip.overlays = by_dir[facing]
-		picture += strip
-
-/datum/enterprise_floor/proc/add_to_strip(list/by_dir, atom/source, offset)
-	var/facing = "[source.dir]"
-	var/list/strip_overlays = by_dir[facing]
-	if(!strip_overlays)
-		strip_overlays = list()
-		by_dir[facing] = strip_overlays
-	strip_overlays += copy_appearance(source, offset)
-	note_planes(source)
-
-/datum/enterprise_floor/proc/note_planes(atom/source)
-	used_planes |= source.plane
-	for(var/image/overlay as anything in source.overlays)
-		if(overlay.plane != FLOAT_PLANE)
-			used_planes |= overlay.plane
-	for(var/image/underlay as anything in source.underlays)
-		if(underlay.plane != FLOAT_PLANE)
-			used_planes |= underlay.plane
-
-/datum/enterprise_floor/proc/mark_zones()
-	QDEL_LIST(zones)
-	zones = list()
-	var/origin_x = get_pixel_x()
-	var/origin_y = get_pixel_y()
-	for(var/datum/enterprise_room/room as anything in rooms)
-		var/list/mutable_appearance/shape = list()
-		for(var/turf/member as anything in room.turfs)
-			var/mutable_appearance/square = mutable_appearance('modular_rmh/icons/enterprises/zone.dmi', "white")
-			square.pixel_x = (member.x - min_x) * ICON_SIZE_X
-			square.pixel_y = (member.y - min_y) * ICON_SIZE_Y
-			shape += square
-		var/mutable_appearance/outline = new
-		outline.overlays = shape
-		room.outline = outline
-		var/atom/movable/screen/enterprise_zone/zone = new
-		zone.room = room
-		zone.pixel_x = origin_x
-		zone.pixel_y = origin_y
-		zone.overlays = shape
-		zones += zone
-
 /datum/enterprise_room
 	var/datum/enterprise/enterprise
 	var/kind = ENTERPRISE_ROOM_COMMON
@@ -218,7 +80,6 @@
 	var/list/turf/turfs = list()
 	var/list/datum/weakref/doors = list()
 	var/list/datum/enterprise_seating/seatings = list()
-	var/mutable_appearance/outline
 
 	var/datum/weakref/tenant
 	var/tenant_name
@@ -258,7 +119,6 @@
 	turfs = null
 	doors = null
 	inventory = null
-	outline = null
 	lock_doors = null
 	links = null
 	merged_into = null
@@ -288,17 +148,6 @@
 	if(template?.grouped && (leader || members))
 		return russian ? template.name_ru : template.name
 	return name
-
-/datum/enterprise_room/proc/get_map_label()
-	if(!leader && !members)
-		if(!name || (kind != ENTERPRISE_ROOM_GUEST && length(turfs) < ENTERPRISE_ROOM_LABEL_MIN_TILES))
-			return null
-		return name
-	var/list/datum/enterprise_room/team = get_members()
-	for(var/datum/enterprise_room/member as anything in team)
-		if(member != src && member.z == z && (length(member.turfs) > length(turfs) || (length(member.turfs) == length(turfs) && team.Find(member) < team.Find(src))))
-			return null
-	return template?.name
 
 /datum/enterprise/proc/group_rooms()
 	var/list/teams = list()

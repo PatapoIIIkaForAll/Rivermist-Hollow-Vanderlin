@@ -77,9 +77,8 @@
 	for(var/datum/enterprise_room/room as anything in rooms)
 		room.template?.on_survey(room)
 	refresh_decor()
-	update_map_frame()
 	for(var/datum/enterprise_floor/floor as anything in floors)
-		floor?.mark_stale(TRUE)
+		floor?.mark_stale()
 	refresh_viewers()
 	update_static_data_for_all_viewers()
 
@@ -94,7 +93,7 @@
 	for(var/datum/enterprise_floor/floor as anything in floors)
 		if(floor)
 			floors_data += list(list(
-				"z" = floor.z,
+				"id" = floor.z,
 				"basement" = floor.basement,
 				"tiles" = length(floor.turfs),
 			))
