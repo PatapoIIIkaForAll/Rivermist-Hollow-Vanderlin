@@ -3,6 +3,7 @@
 #include "enterprise_audience.dm"
 #include "enterprise_bar.dm"
 #include "enterprise_board.dm"
+#include "enterprise_book.dm"
 #include "enterprise_brawl.dm"
 #include "enterprise_brawler.dm"
 #include "enterprise_chronicle.dm"

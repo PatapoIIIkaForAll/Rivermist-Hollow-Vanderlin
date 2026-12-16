@@ -75,12 +75,12 @@
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
 	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Ночлег без удобств: [ENTERPRISE_BARE_REST_PRICE] за ночь и без прибавок." : "A bare room: [ENTERPRISE_BARE_REST_PRICE] a night, and no better than any bed."
+		return russian ? "Голая комната: [ENTERPRISE_BARE_REST_PRICE] за ночь, и сил она не прибавит." : "A bare room: [ENTERPRISE_BARE_REST_PRICE] a night, and no better than any bed."
 	var/price = enterprise.get_level_value(enterprise.rest_prices, level)
 	var/stats = enterprise.get_level_value(russian ? enterprise.rest_stats_ru : enterprise.rest_stats, level)
 	return russian \
-		? "[price] за ночь. Уставший гость, выспавшись, на 30 минут получает: [stats]." \
-		: "[price] a night. A tired guest who sleeps here gets for 30 minutes: [stats]."
+		? "[price] за ночь. Кто лёг уставшим и выспался, на 30 минут получает: [stats]." \
+		: "[price] a night. Whoever goes to bed tired and sleeps it off gets, for 30 minutes: [stats]."
 
 /datum/enterprise_room_template/guest_room/on_rest(datum/enterprise_room/room, mob/living/carbon/human/sleeper)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -89,7 +89,7 @@
 	var/paid = enterprise.night_fees[who] || 0
 	var/due = max(enterprise.get_rest_price(room) - paid, 0)
 	if(!enterprise.take_from_account(sleeper, due))
-		to_chat(sleeper, span_warning(russian ? "На счёте нет [due] за ночлег: отдых будет обычным." : "My account cannot cover the [due] for the night: this will be an ordinary rest."))
+		to_chat(sleeper, span_warning(russian ? "На счёте нет [due] за ночлег: сон не прибавил сил." : "My account cannot cover the [due] for the night: the sleep gave me no strength."))
 		return FALSE
 	if(due)
 		enterprise.earn(due)
@@ -97,7 +97,7 @@
 		enterprise.note_room_chronicle("night", room, list("paid" = due))
 		to_chat(sleeper, span_notice(russian ? "За ночлег со счёта списано [due]." : "The night has cost me [due] from my account."))
 	if(!room.is_in_order())
-		to_chat(sleeper, span_warning(russian ? "В комнате чего-то нет на месте или что-то сломано: отдых обычный. За эту ночь уже заплачено." : "Something in the room is gone or broken: this was an ordinary rest. The night is already paid for."))
+		to_chat(sleeper, span_warning(russian ? "Комната не в порядке, и сон не прибавил сил. За эту ночь уже заплачено." : "The room is not in order, and the sleep gave me no strength. The night is already paid for."))
 		return FALSE
 	return enterprise.give_rest_buff(sleeper, room.level)
 
@@ -128,8 +128,8 @@
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
 	return russian \
-		? "Пока эта комната при заведении, гости на сменах могут заигрывать с теми, кто разрешил это в своих настройках." \
-		: "While the house has this room, the guests of a shift may make advances to those whose preferences allow it."
+		? "С такой комнатой гости на сменах могут заигрывать с персоналом, но только с теми, кто разрешил это в настройках." \
+		: "With a room like this, the guests of a shift may make advances to the staff, but only to those who allow it in their preferences."
 
 /datum/enterprise_room_template/staff_quarters
 	id = ENTERPRISE_PURPOSE_STAFF_QUARTERS
@@ -147,11 +147,11 @@
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
 	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Персоналу есть где спать, но без прибавок." : "The staff have somewhere to sleep, and nothing more."
+		return russian ? "Персоналу есть где спать, но сил это не прибавит." : "The staff have somewhere to sleep, and nothing more."
 	var/stats = enterprise.get_level_value(russian ? enterprise.rest_stats_ru : enterprise.rest_stats, level)
 	return russian \
-		? "Персонал спит бесплатно, на 30 минут получает: [stats], и долю дневной выручки на счёт." \
-		: "The staff sleep for free, get for 30 minutes: [stats], and a share of the day's takings to their account."
+		? "Персонал спит бесплатно и на 30 минут получает: [stats]. Раз в день на счёт приходит и доля выручки." \
+		: "The staff sleep for free and get, for 30 minutes: [stats]. Once a day a share of the takings comes to their account too."
 
 /datum/enterprise_room_template/staff_quarters/on_rest(datum/enterprise_room/room, mob/living/carbon/human/sleeper)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -160,7 +160,7 @@
 	var/russian = get_preferred_ui_language(sleeper) == "ru"
 	enterprise.pay_staff_share(sleeper, russian)
 	if(!room.is_in_order())
-		to_chat(sleeper, span_warning(russian ? "В комнате чего-то нет на месте или что-то сломано: отдых обычный, без прибавок." : "Something in the room is gone or broken: this was an ordinary rest, with nothing more."))
+		to_chat(sleeper, span_warning(russian ? "Комната не в порядке, и сон не прибавил сил." : "The room is not in order, and the sleep gave me no strength."))
 		return FALSE
 	return enterprise.give_rest_buff(sleeper, room.level)
 
@@ -244,8 +244,8 @@
 		return null
 	var/cap = enterprise.get_level_value(enterprise.stock_caps, max(level, ENTERPRISE_LEVEL_WOOD))
 	var/effect = russian \
-		? "Место закупки у двери хранит по [cap] каждого вида товара." \
-		: "The buying post at the door holds [cap] of each kind of goods."
+		? "Пост у двери принимает каждого товара до [cap] штук." \
+		: "The post by the door takes up to [cap] of each kind of goods."
 	return keeps_kegs ? enterprise.describe_keg_store(level, russian) : effect
 
 /datum/enterprise_room_template/storage/on_survey(datum/enterprise_room/room)
@@ -302,11 +302,11 @@
 		return null
 	var/datum/stress_event/mood = enterprise.get_level_value(enterprise.meal_moods, level)
 	if(!mood)
-		return russian ? "Столы и стулья без отделки: еда за ними настроения не прибавляет." : "Bare tables and chairs: a meal at them does not lift the mood."
+		return russian ? "Голые столы и стулья: еда за ними не поднимает настроения." : "Bare tables and chairs: a meal at them does not lift the mood."
 	var/minutes = round(initial(mood.timer) / (1 MINUTES))
 	return russian \
-		? "Еда за столом, сидя на стуле, поднимает настроение на [minutes] минут." \
-		: "A meal eaten seated at a table lifts the mood for [minutes] minutes."
+		? "Еда за столом поднимает настроение на [minutes] минут." \
+		: "A meal at a table lifts the mood for [minutes] minutes."
 
 /datum/enterprise_room_template/service_hall/on_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
 	var/datum/enterprise/enterprise = room.enterprise

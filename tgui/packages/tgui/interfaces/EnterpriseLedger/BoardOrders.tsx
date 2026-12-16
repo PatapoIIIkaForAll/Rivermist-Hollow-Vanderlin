@@ -42,7 +42,7 @@ const STRINGS = {
     drink: 'Drink',
     state: 'State',
     result: 'Result',
-    units: 'units',
+    units: 'ligulae',
     wish: 'only if the house has any',
     going: 'Going to the table',
     waiting: 'Waiting',

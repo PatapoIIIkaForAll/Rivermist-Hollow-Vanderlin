@@ -154,7 +154,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		to_chat(user, span_warning(russian ? "Работнику не войти: у таверны нет входа." : "The hand cannot come in: the tavern has no way in."))
 		return FALSE
 	if(!settle_wage())
-		to_chat(user, span_warning(russian ? "Платят вперёд, за день: нужно [get_wage()], а в кассе [enterprise.book_balance]." : "The day is paid for in advance: it takes [get_wage()], and the ledger holds [enterprise.book_balance]."))
+		to_chat(user, span_warning(russian ? "Платят вперёд, за день: нужно [get_wage()], а в кассе [enterprise.book_balance]." : "The day is paid for in advance: it takes [get_wage()], and the till holds [enterprise.book_balance]."))
 		return FALSE
 	on_duty = TRUE
 	body = new(entrance)
@@ -288,9 +288,13 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		note_chronicle("hand_wages", list("paid" = total, "count" = paid))
 
 /datum/enterprise/proc/hands_upkeep()
+	var/working = FALSE
 	for(var/datum/enterprise_hand/hand as anything in hands)
 		if(hand.on_duty)
 			hand.pass_minute()
+			working = TRUE
+	if(working)
+		SStgui.update_uis(src)
 
 /proc/enterprise_clean_text(text, limit)
 	var/static/regex/marks = regex("\[<>&\"\n\]", "g")
@@ -338,7 +342,8 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	return TRUE
 
 /datum/enterprise/proc/hand_act(action, list/params, mob/user)
-	if(copytext(action, 1, 6) != "hand_")
+	var/static/list/actions = list("hand_create", "hand_take", "hand_edit", "hand_work", "hand_leave", "hand_fire", "hand_place", "hand_song")
+	if(!(action in actions))
 		return null
 	if(!is_owner(user))
 		return FALSE
@@ -347,7 +352,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	var/static/list/places = list("post", "bed", "route")
 	var/place = (params["place"] in places) ? params["place"] : null
 	var/datum/enterprise_hand/hand = get_hand(params["id"])
-	if(!hand || !press(user, "[copytext(action, 1, 16)] [hand.uid] [place]"))
+	if(!hand || !press(user, "[action] [hand.uid] [place]"))
 		return FALSE
 	switch(action)
 		if("hand_take")

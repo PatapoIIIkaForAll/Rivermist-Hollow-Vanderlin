@@ -39,7 +39,7 @@
 				if("book")
 					book_balance = value
 				if("bank")
-					SStreasury.bank_accounts[user] = value
+					SStreasury.bank_accounts[SStreasury.resolve_bank_account_key(user)] = value
 				if("earned_today")
 					earned_today = value
 				if("earned_round")
@@ -90,6 +90,13 @@
 			for(var/id in shifts)
 				var/datum/enterprise_shift/shift = shifts[id]
 				shift.ready_at = 0
+			return TRUE
+		if("debug_hands")
+			var/energy = params["energy"]
+			if(!isnum(energy) || !length(hands))
+				return FALSE
+			for(var/datum/enterprise_hand/hand as anything in hands)
+				hand.energy = clamp(round(energy), 0, ENTERPRISE_HAND_ENERGY)
 			return TRUE
 		if("debug_clear_patrons")
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons.Copy())

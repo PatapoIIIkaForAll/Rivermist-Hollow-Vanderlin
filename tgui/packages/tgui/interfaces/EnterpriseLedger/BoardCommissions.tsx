@@ -39,7 +39,7 @@ const STRINGS = {
     ownHint: 'One order at a time.',
     list: 'Orders and requests',
     none: 'Nobody has asked for anything yet.',
-    units: 'units',
+    units: 'ligulae',
     pieces: 'pcs',
     reward: 'Reward',
     done: 'Done',

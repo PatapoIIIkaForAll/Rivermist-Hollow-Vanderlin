@@ -687,6 +687,8 @@ export type Locale = {
     shiftRest: string;
     trouble: string;
     troubleKinds: Record<string, string>;
+    handsTired: string;
+    handsRested: string;
   };
   stock: {
     title: string;
@@ -830,6 +832,7 @@ export type Locale = {
     wage: string;
     peopleHint: string;
     recruit: string;
+    lookAround: string;
     recruitNone: string;
     promote: string;
     demote: string;
@@ -844,6 +847,7 @@ export type Locale = {
     rolesAbout: Record<string, string>;
     grades: string[];
     tempers: Record<string, string>;
+    formatTemper: (temper: string) => string;
     looks: Record<string, string>;
     states: Record<string, string>;
     energy: string;

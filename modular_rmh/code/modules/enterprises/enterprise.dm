@@ -178,6 +178,8 @@
 			if(press(ui.user, action))
 				survey_again(ui.user)
 			return FALSE
+		if("refresh")
+			return press(ui.user, action)
 		if("call_guest")
 			return press(ui.user, action) && call_guest(ui.user)
 		if("menu_set")
@@ -302,7 +304,7 @@
 		return NONE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(!enterprise.is_manager(user))
-		to_chat(user, span_warning(russian ? "Вносить деньги в кассу может только управляющий." : "Only those who run the place may pay into the ledger."))
+		to_chat(user, span_warning(russian ? "Вносить деньги в кассу может только управляющий." : "Only a manager may pay into the till."))
 		return ITEM_INTERACT_BLOCKING
 	var/value = tool.get_real_price()
 	if(value <= 0)
@@ -310,7 +312,7 @@
 	qdel(tool)
 	enterprise.pay_in(user, value)
 	playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
-	to_chat(user, span_notice(russian ? "В кассу внесено [value]." : "[value] has gone into the ledger."))
+	to_chat(user, span_notice(russian ? "В кассу внесено [value]." : "[value] has gone into the till."))
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/fake_machine/enterprise_ledger/tavern

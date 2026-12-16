@@ -172,7 +172,7 @@
 	var/russian = get_preferred_ui_language(worker) == "ru"
 	var/paid = min(due, book_balance)
 	if(paid <= 0)
-		to_chat(worker, span_warning(russian ? "В кассе пусто: платить за смену нечем." : "The ledger is empty: there is nothing to pay for the shift with."))
+		to_chat(worker, span_warning(russian ? "В кассе пусто: платить за смену нечем." : "The till is empty: there is nothing to pay for the shift with."))
 		return 0
 	book_balance -= paid
 	record.paid += paid

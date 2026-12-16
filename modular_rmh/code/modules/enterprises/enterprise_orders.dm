@@ -85,7 +85,7 @@
 	var/where = patron.table_set?.room?.get_title(russian)
 	if(russian)
 		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].<br>Блюдо: [get_dish_name(TRUE)].<br>Напиток: [get_drink_name(TRUE)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
-	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].<br>Dish: [dish_name].<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] units.[wish ? " Only if the house has any." : ""]<br>Bring them to my table. I shall wait [minutes] minutes."
+	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].<br>Dish: [dish_name].<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring them to my table. I shall wait [minutes] minutes."
 
 /datum/enterprise_order/proc/post_note()
 	state = ENTERPRISE_ORDER_STATE_WAIT

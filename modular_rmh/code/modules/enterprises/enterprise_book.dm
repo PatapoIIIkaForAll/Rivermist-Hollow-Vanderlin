@@ -1,0 +1,53 @@
+/proc/enterprise_handbook_html(language)
+	var/static/list/books = list()
+	if(books[language])
+		return books[language]
+	var/static/list/numbers = list(
+		"menu" = ENTERPRISE_MENU_MIN,
+		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"low" = ENTERPRISE_MARKUP_MIN,
+		"fair" = ENTERPRISE_MARKUP_FAIR,
+		"dear" = ENTERPRISE_MARKUP_DEAR,
+		"high" = ENTERPRISE_MARKUP_MAX,
+		"shift" = ENTERPRISE_SHIFT_LENGTH / (1 MINUTES),
+		"rest" = ENTERPRISE_SHIFT_REST / (1 MINUTES),
+		"patience" = ENTERPRISE_HAND_PATIENCE,
+	)
+	var/list/html = list()
+	var/list/items = list()
+	for(var/line in enterprise_read_lines("strings/enterprises/handbook_[language].txt") + "")
+		if(copytext(line, 1, 3) == "- ")
+			items += "<li>[copytext(line, 3)]</li>"
+			continue
+		if(length(items))
+			html += "<ul>[items.Join()]</ul>"
+			items = list()
+		if(copytext(line, 1, 3) == "# ")
+			html += "<h2>[copytext(line, 3)]</h2>"
+		else if(length(line))
+			html += "<p>[line]</p>"
+		else if(length(html) && !findtext(html[length(html)], "</h2>"))
+			html += "<br>"
+	var/text = html.Join()
+	for(var/word in numbers)
+		text = replacetext(text, "{[word]}", "[numbers[word]]")
+	books[language] = text
+	return text
+
+/obj/item/book/enterprise_handbook
+	name = "innkeeper's handbook"
+	desc = "Plain words on running a tavern, by someone who ran one for forty years."
+	icon_state = "book4_0"
+	base_icon_state = "book4"
+	w_class = WEIGHT_CLASS_SMALL
+	title = "The Innkeeper's Handbook"
+	author = "Barnaby Crock"
+	override_find_book = TRUE
+	pages = list("handbook")
+
+/obj/item/book/enterprise_handbook/ui_data(mob/user)
+	. = ..()
+	var/russian = .["language"] == "ru"
+	.["title"] = russian ? "Книга трактирщика" : title
+	.["author"] = russian ? "Барнаби Крок" : author
+	.["legacy_html"] = enterprise_handbook_html(russian ? "ru" : "en")

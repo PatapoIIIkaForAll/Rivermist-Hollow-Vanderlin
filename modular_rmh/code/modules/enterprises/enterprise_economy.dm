@@ -4,7 +4,7 @@
 	var/earned_today = 0
 
 /datum/enterprise/proc/get_bank_balance(mob/user)
-	return (user && (user in SStreasury.bank_accounts)) ? SStreasury.bank_accounts[user] : 0
+	return enterprise_bank_balance(user)
 
 /datum/enterprise/proc/earn(amount)
 	amount = round(amount)
@@ -40,20 +40,14 @@
 	var/from_bank = cost - from_book
 	book_balance -= from_book
 	if(from_bank)
-		SStreasury.bank_accounts[user] -= from_bank
-		SStreasury.log_to_steward("-[from_bank] from [user.real_name] ([reason])")
+		enterprise_charge_account(user, from_bank, reason)
 	if(update)
 		funds_changed()
 	return TRUE
 
 /datum/enterprise/proc/take_from_account(mob/payer, cost)
 	cost = round(cost)
-	if(cost <= 0)
-		return TRUE
-	if(get_bank_balance(payer) < cost)
-		return FALSE
-	SStreasury.bank_accounts[payer] -= cost
-	return TRUE
+	return cost <= 0 || enterprise_charge_account(payer, cost, "[name] lodging")
 
 /datum/enterprise/proc/new_day()
 	settle_day()
@@ -154,7 +148,7 @@
 		if(grant_owner_rooms(owner_level))
 			redraw()
 			var/russian = get_preferred_ui_language(owner) == "ru"
-			to_chat(owner, span_notice(russian ? "Заведение обставлено под мой уровень владельца: [owner_level]." : "The house is furnished as my owner level has earned it: [owner_level]."))
+			to_chat(owner, span_notice(russian ? "Комнаты обставлены по моему уровню владельца: [owner_level]." : "The rooms are furnished to my owner level: [owner_level]."))
 		stock_house_water(owner_level)
 	write_journal()
 	SStgui.update_uis(src)
@@ -247,7 +241,7 @@
 	return istype(food) && (food.bitecount > 0 || food.slices_num < initial(food.slices_num))
 
 /datum/enterprise_stock/proc/get_price(obj/item/offered)
-	if(HAS_TRAIT(offered, TRAIT_ENTERPRISE_START_STOCK) || !is_type_in_list(offered, goods) || is_leftover(offered))
+	if(HAS_TRAIT(offered, TRAIT_ENTERPRISE_START_STOCK) || !is_type_in_list(offered, goods) || is_leftover(offered) || rmh_trade_has_city_cargo(offered))
 		return 0
 	var/own_price = round(offered.get_real_price())
 	if(own_price > 0)
@@ -327,7 +321,10 @@
 		return stock.kegs.pour_item(tool, user) ? ITEM_INTERACT_SUCCESS : ITEM_INTERACT_BLOCKING
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(HAS_TRAIT(tool, TRAIT_ENTERPRISE_START_STOCK))
-		to_chat(user, span_warning(russian ? "Это уже из запасов самого заведения: такое здесь не принимают." : "This already belongs to the house's own stock: it is not taken here."))
+		to_chat(user, span_warning(russian ? "Это и так запасы таверны: за них не платят." : "This is the tavern's own stock: nobody pays for it here."))
+		return ITEM_INTERACT_BLOCKING
+	if(rmh_trade_has_city_cargo(tool))
+		to_chat(user, span_warning(russian ? "Это куплено у города, обратно такое не берут." : "This was bought from the city: nobody buys it back."))
 		return ITEM_INTERACT_BLOCKING
 	if(stock.is_leftover(tool))
 		to_chat(user, span_warning(russian ? "Надкусанное и начатое здесь не покупают." : "Food that has been bitten or cut into is not bought here."))
@@ -398,7 +395,7 @@
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/cost = stock.get_buyout_price(entry)
 	if(!enterprise.pay(user, cost, "[enterprise.name] stock", FALSE))
-		to_chat(user, span_warning(russian ? "Денег не хватает: нужно [cost]." : "There is not enough money: it takes [cost]."))
+		to_chat(user, span_warning(russian ? "Денег не хватает: нужно [cost]." : "Not enough money: it takes [cost]."))
 		return FALSE
 	stock.give(item_type)
 	SStreasury.log_to_steward("-[entry.price - cost] from treasury ([enterprise.name] purchase)")

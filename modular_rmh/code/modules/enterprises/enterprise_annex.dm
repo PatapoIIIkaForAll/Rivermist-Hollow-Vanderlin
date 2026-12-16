@@ -245,7 +245,7 @@
 	offer_en = "The guest asks for a special drink that only I can give."
 
 /datum/enterprise_prank/advance/special_drink/get_offer(russian)
-	return ..() + (russian ? " Нужно не меньше [ENTERPRISE_SPECIAL_PORTION] ед. в любой посуде." : " It takes at least [ENTERPRISE_SPECIAL_PORTION] units in any vessel.")
+	return ..() + (russian ? " Нужно не меньше [ENTERPRISE_SPECIAL_PORTION] ед. в любой посуде." : " It takes at least [ENTERPRISE_SPECIAL_PORTION] ligulae in any vessel.")
 
 /datum/enterprise_prank/advance/special_drink/suits(mob/living/simple_animal/enterprise_patron/patron)
 	return patron.meal_order?.state == ENTERPRISE_ORDER_STATE_MEAL && patron.meal_order.can_repeat() && ..()

@@ -125,7 +125,15 @@ const People = (props: { locale: Locale; staff: StaffData }) => {
         ))}
       </Section>
       {staff.rank >= RANK_PARTNER && (
-        <Section title={text.recruit} data-guide="recruits">
+        <Section
+          title={text.recruit}
+          data-guide="recruits"
+          buttons={
+            <Button icon="rotate" onClick={() => act('refresh')}>
+              {text.lookAround}
+            </Button>
+          }
+        >
           {staff.recruits.length ? (
             staff.recruits.map((recruit) => (
               <Button

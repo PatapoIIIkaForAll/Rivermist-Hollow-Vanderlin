@@ -404,6 +404,6 @@
 	var/title = room.get_title(russian)
 	var/lacking = room.describe_damage()
 	to_chat(user, span_warning(russian \
-		? "Комнату «[title]» нельзя улучшить, пока в ней чего-то нет на месте или что-то сломано: [lacking]. Сначала верните вещи или почините её." \
-		: "[title] cannot be upgraded while anything in it is gone, out of place or broken: [lacking]. Bring the things back or repair it first."))
+		? "Комнату «[title]» нельзя улучшить, пока она не в порядке: [lacking]. Верните вещи на место или почините её." \
+		: "[title] cannot be upgraded until it is in order: [lacking]. Bring the things back or repair it."))
 	return FALSE

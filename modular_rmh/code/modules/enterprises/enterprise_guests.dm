@@ -248,8 +248,8 @@
 		return FALSE
 	if(guest_calls_left <= 0)
 		to_chat(user, span_warning(russian \
-			? "Сегодня я уже звал гостей: больше никто не придёт до утра." \
-			: "I have sent for guests enough today: nobody else will come before the morning."))
+			? "Сегодня гостей уже звали: до утра больше никто не придёт." \
+			: "Guests have been sent for already: nobody else will come before the morning."))
 		return FALSE
 	var/turf/entrance = get_entrance_turf(TRUE)
 	if(!entrance)
@@ -263,8 +263,8 @@
 	guest_calls_left--
 	log_game("[key_name(user)] sent for a guest to the [name]: [guest.name].")
 	to_chat(user, span_notice(russian \
-		? "Я послал весть: гость уже на пороге." \
-		: "I have sent word out: a guest is at the door."))
+		? "Весть послана, гость уже на пороге." \
+		: "Word is out, and a guest is at the door."))
 	return TRUE
 
 /datum/enterprise/proc/get_guests_data(mob/user)

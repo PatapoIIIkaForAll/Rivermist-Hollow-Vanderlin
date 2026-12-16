@@ -87,7 +87,7 @@ const locale: Locale = {
       'Щёлкните комнату на плане или в списке. План можно тянуть мышью и приближать колесом.',
     legendEmpty: 'На этом этаже комнат нет.',
     roomFinished: 'Лучше уже некуда',
-    bookBalance: 'В книге',
+    bookBalance: 'В кассе',
     bookHint: 'Монеты вносят в кассу, положив их на книгу.',
     earnedRound: 'Заработано за раунд',
     earnedToday: 'Заработано за день',
@@ -143,7 +143,7 @@ const locale: Locale = {
     upgradeBlocked: 'Сначала верните вещи на место или почините комнату.',
     upgradeNotForSale:
       'Первый уровень не купить: он откроется с первым уровнем владельца.',
-    upgradeFunds: 'В книге и на счёте вместе',
+    upgradeFunds: 'В кассе и на счёте вместе',
     prestigeGrade: 'Поставить сохранённое',
     prestigeGradeHint:
       'Бесплатно: уйдёт улучшение этого уровня, сохранённое раньше.',
@@ -185,7 +185,7 @@ const locale: Locale = {
     grant: 'Выдать комнаты этого уровня владельца',
     rooms: 'Уровни комнат',
     allRooms: 'Все комнаты',
-    patrons: 'Гости (НПС)',
+    patrons: 'Гости (NPC)',
     patronsCount: 'В заведении',
     summon: 'Призвать',
     clearPatrons: 'Убрать всех',
@@ -203,6 +203,8 @@ const locale: Locale = {
       thief: 'Сделать ворами',
       brawl: 'Начать потасовку',
     },
+    handsTired: 'Работники без сил',
+    handsRested: 'Работники полны сил',
   },
   stock: {
     title: 'Место закупки',
@@ -211,7 +213,7 @@ const locale: Locale = {
     empty: 'Пока ничего не принесли.',
     price: 'Заплачено',
     buy: 'Выкупить',
-    funds: 'В книге и на счёте вместе',
+    funds: 'В кассе и на счёте вместе',
   },
   kegs: {
     title: 'Бочки и напитки',
@@ -226,7 +228,7 @@ const locale: Locale = {
     fill: 'Налить',
     other: 'другой',
     water: 'Вода',
-    funds: 'В книге и на счёте вместе',
+    funds: 'В кассе и на счёте вместе',
     share: 'Вы платите',
   },
   formatPremises: (floors, basements, tiles) =>
@@ -236,7 +238,7 @@ const locale: Locale = {
   formatBeds: (beds) => `кроватей: ${beds}`,
   formatRepair: (cost) => `Починить: ${cost}`,
   formatRepairHint: (book, account) =>
-    `${book} из книги; если в ней меньше — ${account} со счёта`,
+    `${book} из кассы, а если там не хватит, ${account} со счёта`,
   formatDamaged: (count) => `не в порядке: ${count}`,
   formatGone: (count) => `пропало: ${count}`,
   formatMisplaced: (count) => `не на месте: ${count}`,
@@ -429,6 +431,7 @@ const locale: Locale = {
     peopleHint:
       'Жалованье приходит на счёт в конце смены, если в кассе есть деньги.',
     recruit: 'Предложить работу тому, кто рядом',
+    lookAround: 'Осмотреться',
     recruitNone: 'Рядом никого. Позовите человека к книге.',
     promote: 'Сделать совладельцем',
     demote: 'Больше не совладелец',
@@ -457,11 +460,12 @@ const locale: Locale = {
     },
     grades: ['Новичок', 'Опытный', 'Мастер'],
     tempers: {
-      cheerful: 'весёлый нрав',
-      calm: 'спокойный нрав',
-      gruff: 'ворчливый нрав',
-      flirty: 'игривый нрав',
+      cheerful: 'весёлый',
+      calm: 'спокойный',
+      gruff: 'ворчливый',
+      flirty: 'игривый',
     },
+    formatTemper: (temper) => `${temper} нрав`,
     looks: {
       human: 'Человек',
       human_female: 'Человек, женщина',
@@ -610,7 +614,7 @@ const locale: Locale = {
   },
   formatDayLeft: (next, clock) => `${next} через ${clock}`,
   kpi: {
-    book: 'В книге',
+    book: 'В кассе',
     guests: 'Гости',
     premises: 'Помещения',
     intact: 'В порядке',
@@ -648,7 +652,7 @@ const locale: Locale = {
   formatTaskUpgrade: (room, level) =>
     `«${room}» можно поднять до уровня ${level}`,
   formatTaskUpgradeCost: (cost, funds) =>
-    `Стоит ${cost}, в книге и на счёте ${funds}`,
+    `Стоит ${cost}, в кассе и на счёте ${funds}`,
   formatTaskReady: (name) => `Готово к отправке: ${name}`,
   formatTaskDebt: (name) => `${name}: жалованье не заплачено`,
   formatLeft: (clock) => `осталось ${clock}`,

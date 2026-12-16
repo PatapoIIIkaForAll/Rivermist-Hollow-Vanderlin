@@ -244,7 +244,8 @@ const HandCard = (props: {
         <div className="RmhTavern__guestText">
           <h2>{hand.name}</h2>
           <div className="RmhTavern__hint">
-            {text.roles[hand.role]} · {text.tempers[hand.temper]}
+            {text.roles[hand.role]} ·{' '}
+            {text.formatTemper(text.tempers[hand.temper])}
           </div>
           <Stars grade={hand.grade} />
         </div>
@@ -326,7 +327,8 @@ const ApplicantRow = (props: { locale: Locale; hand: HandInfo }) => {
           <Stars grade={hand.grade} />
         </div>
         <div className="RmhTavern__guestDoing">
-          {text.looks[hand.look]} · {text.tempers[hand.temper]} ·{' '}
+          {text.looks[hand.look]} ·{' '}
+          {text.formatTemper(text.tempers[hand.temper])} ·{' '}
           {text.rolesAbout[hand.role]}
         </div>
       </div>

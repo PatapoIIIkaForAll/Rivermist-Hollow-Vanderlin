@@ -23,12 +23,12 @@
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
 	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Кухня без отделки: еда за столом ничего сверх сытости не даёт." : "A bare kitchen: a meal at a table gives nothing beyond a full belly."
+		return russian ? "Голая кухня: еда утоляет голод, и только." : "A bare kitchen: food fills the belly, and that is all."
 	var/minutes = round(ENTERPRISE_KITCHEN_BUFF_TIME / (1 MINUTES))
 	var/stats = enterprise.get_level_value(russian ? enterprise.kitchen_stats_ru : enterprise.kitchen_stats, level)
 	return russian \
-		? "Кто ест сидя за столом в заведении, на [minutes] минут получает: [stats]." \
-		: "Whoever eats seated at a table here gets for [minutes] minutes: [stats]."
+		? "Кто ест в таверне, сидя за столом, на [minutes] минут получает: [stats]." \
+		: "Whoever eats here sitting at a table gets, for [minutes] minutes: [stats]."
 
 /datum/enterprise_room_template/kitchen/on_house_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
 	if(room.level < ENTERPRISE_LEVEL_WOOD || !eater.mind?.key)

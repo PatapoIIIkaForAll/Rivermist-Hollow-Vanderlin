@@ -87,7 +87,7 @@ const locale: Locale = {
       'Click a room on the plan or in the list. Drag the plan with the mouse and zoom with the wheel.',
     legendEmpty: 'There are no rooms on this floor.',
     roomFinished: 'As good as it gets',
-    bookBalance: 'In the ledger',
+    bookBalance: 'In the till',
     bookHint: 'Coins go into the till when you put them on the ledger.',
     earnedRound: 'Earned this round',
     earnedToday: 'Earned today',
@@ -144,7 +144,7 @@ const locale: Locale = {
       'Bring the things back or repair the room: it cannot be upgraded while anything in it is gone, out of place or broken.',
     upgradeNotForSale:
       'The first level cannot be bought: it opens with the first owner level.',
-    upgradeFunds: 'Ledger and account together',
+    upgradeFunds: 'Till and account together',
     prestigeGrade: 'Use a saved one',
     prestigeGradeHint:
       'Free: it spends an upgrade of this level saved earlier.',
@@ -158,7 +158,7 @@ const locale: Locale = {
     morningLocked: 'every way in was locked at 8, so the guest left',
     calls: 'Can send for today',
     call: 'Send for a guest',
-    callStaff: 'Only those who run the place may send for guests.',
+    callStaff: 'Only a manager may send for guests.',
     callNone: 'No more guests can be sent for today.',
     callLocked: 'Every way in is locked: no guest could come in.',
     entrance: 'Way in',
@@ -204,6 +204,8 @@ const locale: Locale = {
       thief: 'Make them thieves',
       brawl: 'Start a brawl',
     },
+    handsTired: 'Hands worn out',
+    handsRested: 'Hands rested',
   },
   stock: {
     title: 'Buying post',
@@ -212,7 +214,7 @@ const locale: Locale = {
     empty: 'Nothing has been brought in yet.',
     price: 'Paid',
     buy: 'Buy out',
-    funds: 'Ledger and account together',
+    funds: 'Till and account together',
   },
   kegs: {
     title: 'Kegs and drink',
@@ -227,7 +229,7 @@ const locale: Locale = {
     fill: 'Pour',
     other: 'other',
     water: 'Water',
-    funds: 'Ledger and account together',
+    funds: 'Till and account together',
     share: 'You pay',
   },
   formatPremises: (floors, basements, tiles) =>
@@ -237,7 +239,7 @@ const locale: Locale = {
   formatBeds: (beds) => `beds: ${beds}`,
   formatRepair: (cost) => `Repair: ${cost}`,
   formatRepairHint: (book, account) =>
-    `${book} from the ledger; if it holds less, ${account} from your account`,
+    `${book} from the till, or ${account} from your account if the till is short`,
   formatDamaged: (count) => `out of order: ${count}`,
   formatGone: (count) => `gone: ${count}`,
   formatMisplaced: (count) => `out of place: ${count}`,
@@ -291,8 +293,8 @@ const locale: Locale = {
     flight: 'Knock them down and it will all fall out.',
   },
   orders: {
-    walk: 'Going back to its table',
-    note: 'Taking an order note to the counter',
+    walk: 'Going back to the table',
+    note: 'Taking an order note to the bar',
     wait: 'Waiting for an order',
     meal: 'Eating',
     morning: 'a morning order',
@@ -343,7 +345,7 @@ const locale: Locale = {
     `${count} listed, from owner level ${numeral}`,
   formatMenuTier: (tier) => `tier ${tier}`,
   formatMenuBarHint: (portion) =>
-    `The price of a ${portion} unit portion: the drink at today's market price, half as much again, and your markup.`,
+    `The price of a portion, ${portion} ligulae: the drink at today's market price, half as much again, and your markup.`,
   formatTaskMenu: (departments) =>
     `${departments.join(' and ')}: guests ask for anything until then.`,
   shifts: {
@@ -430,6 +432,7 @@ const locale: Locale = {
     peopleHint:
       'Wages reach the account when a shift ends, as long as the till has money.',
     recruit: 'Offer a job to someone near',
+    lookAround: 'Look around',
     recruitNone: 'Nobody is near. Bring the person to the ledger.',
     promote: 'Make a co-owner',
     demote: 'No longer a co-owner',
@@ -465,6 +468,7 @@ const locale: Locale = {
       gruff: 'gruff',
       flirty: 'flirty',
     },
+    formatTemper: (temper) => temper,
     looks: {
       human: 'Human',
       human_female: 'Human woman',
@@ -550,7 +554,7 @@ const locale: Locale = {
   },
   formatReward: (reward) => `+${reward}`,
   formatAmount: (amount, drink) =>
-    drink ? `${amount} units` : `${amount} pcs`,
+    drink ? `${amount} ligulae` : `${amount} pcs`,
   formatGiven: (given, amount) => `${given} of ${amount}`,
   sale: {
     title: 'Menu',
@@ -613,7 +617,7 @@ const locale: Locale = {
   },
   formatDayLeft: (next, clock) => `${next} in ${clock}`,
   kpi: {
-    book: 'In the ledger',
+    book: 'In the till',
     guests: 'Guests',
     premises: 'Premises',
     intact: 'In order',
@@ -651,7 +655,7 @@ const locale: Locale = {
   formatTaskCalls: (left) => `You can send for ${left} more guests`,
   formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
   formatTaskUpgradeCost: (cost, funds) =>
-    `It costs ${cost}; the ledger and your account hold ${funds}`,
+    `It costs ${cost}; the till and your account hold ${funds}`,
   formatTaskReady: (name) => `Ready to send: ${name}`,
   formatTaskDebt: (name) => `${name}: the wage is not paid`,
   formatLeft: (clock) => `${clock} left`,
@@ -773,7 +777,7 @@ const locale: Locale = {
     urgent: 'Urgent',
     cutlery: 'a fork or a spoon',
   },
-  formatPortion: (portion) => `${portion} units or more`,
+  formatPortion: (portion) => `${portion} ligulae or more`,
   formatRenown: (numeral, max) => `Renown of the house: ${numeral} of ${max}`,
   formatLodging: (cap, rooms) =>
     `NPCs take at most half of the guest rooms: ${cap} of ${rooms}. The rest stay for players.`,

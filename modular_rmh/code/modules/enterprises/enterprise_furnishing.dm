@@ -237,13 +237,13 @@
 	else
 		var/cost = get_upgrade_cost(room)
 		if(!cost)
-			to_chat(user, span_warning(russian ? "Первый уровень не продаётся: он приходит с уровнем владельца." : "The first level is not for sale: it comes with the owner's standing."))
+			to_chat(user, span_warning(russian ? "Первый уровень не продаётся: он приходит с уровнем владельца." : "The first level is not for sale: it comes with the owner level."))
 			return FALSE
 		var/yes = russian ? "Улучшить" : "Upgrade"
 		var/no = russian ? "Отмена" : "Cancel"
 		var/question = russian \
-			? "Улучшить комнату «[title]» до уровня [target] за [cost]? Деньги спишутся из книги, а чего не хватит — с вашего счёта." \
-			: "Upgrade [title] to level [target] for [cost]? The money comes from the ledger, and what it lacks from your account."
+			? "Улучшить комнату «[title]» до уровня [target] за [cost]? Деньги возьмут из кассы, а если их не хватит, с вашего счёта." \
+			: "Upgrade [title] to level [target] for [cost]? The money comes from the till, and if that is short, from your account."
 		if(!audience.agrees(user, question, russian ? "Улучшение" : "Upgrade", yes, no))
 			return FALSE
 		if(QDELETED(room) || QDELETED(user) || room.enterprise != src || !can_run_rooms(user) || room.level + 1 != target)
@@ -251,7 +251,7 @@
 		if(!check_intact(user, room))
 			return FALSE
 		if(!pay(user, cost, "[name] room upgrade", FALSE))
-			to_chat(user, span_warning(russian ? "Денег не хватает: нужно [cost]." : "There is not enough money: it takes [cost]."))
+			to_chat(user, span_warning(russian ? "Денег не хватает: нужно [cost]." : "Not enough money: it takes [cost]."))
 			return FALSE
 		save_grade(target)
 	for(var/datum/enterprise_room/member as anything in room.get_members())
@@ -291,14 +291,14 @@
 	var/account_cost = room.get_account_repair_cost()
 	if(get_bank_balance(user) < account_cost)
 		to_chat(user, span_warning(russian \
-			? "Не хватает средств: починка стоит [book_cost] из книги или [account_cost] со счёта." \
-			: "There is not enough money: the repairs cost [book_cost] from the ledger or [account_cost] from the account."))
+			? "Не хватает денег: починка стоит [book_cost] из кассы или [account_cost] со счёта." \
+			: "Not enough money: the repair costs [book_cost] from the till or [account_cost] from the account."))
 		return FALSE
 	var/yes = russian ? "Починить" : "Repair"
 	var/no = russian ? "Отмена" : "Cancel"
 	var/question = russian \
-		? "В книге нет [book_cost]. Починить комнату «[title]» со своего счёта за [account_cost]?" \
-		: "The ledger does not hold [book_cost]. Repair [title] from your own account for [account_cost]?"
+		? "В кассе нет [book_cost]. Починить комнату «[title]» со своего счёта за [account_cost]?" \
+		: "The till does not hold [book_cost]. Repair [title] from your own account for [account_cost]?"
 	if(!audience.agrees(user, question, russian ? "Починка" : "Repairs", yes, no))
 		return FALSE
 	if(QDELETED(room) || QDELETED(user) || room.enterprise != src || !can_run_rooms(user))
@@ -309,11 +309,9 @@
 			? "Пока вы решали, в комнате «[title]» что-то изменилось. Попробуйте ещё раз." \
 			: "While you were deciding, something changed in [title]. Try again."))
 		return FALSE
-	if(get_bank_balance(user) < account_cost)
-		to_chat(user, span_warning(russian ? "Не хватает средств: нужно [account_cost] на счёте." : "There is not enough money: it takes [account_cost] from the account."))
+	if(!enterprise_charge_account(user, account_cost, "[name] repairs"))
+		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [account_cost] на счёте." : "Not enough money: it takes [account_cost] from the account."))
 		return FALSE
-	SStreasury.bank_accounts[user] -= account_cost
-	SStreasury.log_to_steward("-[account_cost] from [user.real_name] ([name] repairs)")
 	return finish_repair(user, room, account_cost)
 
 /datum/enterprise/proc/finish_repair(mob/user, datum/enterprise_room/room, cost)

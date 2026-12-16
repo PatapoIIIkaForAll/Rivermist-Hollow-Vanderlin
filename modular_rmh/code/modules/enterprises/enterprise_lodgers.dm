@@ -120,8 +120,8 @@
 		var/russian = get_preferred_ui_language(guest) == "ru"
 		if(unpaid)
 			to_chat(guest, span_warning(russian \
-				? "Пока меня не было, платить за комнату «[room.name]» было нечем: её освободили, а меня и мои вещи вынесли в коридор." \
-				: "While I was away there was nothing to pay for [room.name] with: it has been cleared, and I and my things were put out in the hallway."))
+				? "Меня долго не было, и платить за комнату «[room.name]» стало нечем. Её освободили, а меня и мои вещи вынесли в коридор." \
+				: "I was away for long, and there was nothing left to pay for [room.name] with. It has been cleared, and I was put out in the hallway with my things."))
 		else
 			to_chat(guest, span_warning(russian \
 				? "Меня слишком долго не было: комнату «[room.name]» освободили, а вещи вынесли в коридор." \

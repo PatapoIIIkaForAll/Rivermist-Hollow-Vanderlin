@@ -212,7 +212,7 @@
 		if(item["tier"] > top_tier)
 			continue
 		var/item_type = menu_types[item["id"]]
-		var/sold = item["department"] == ENTERPRISE_MENU_KITCHEN ? SSenterprises.market.packs[item_type] : enterprise_drink_pack(item_type)
+		var/sold = item["department"] == ENTERPRISE_MENU_KITCHEN ? SSenterprises.market.get_offer(item_type) : enterprise_drink_pack(item_type)
 		if(!sold)
 			goods += list(item)
 	return goods

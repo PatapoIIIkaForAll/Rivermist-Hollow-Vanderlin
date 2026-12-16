@@ -226,6 +226,18 @@ export const DebugPage = (props: PageProps) => {
         <Button icon="forward" onClick={() => act('debug_shift_rest')}>
           {locale.debug.shiftRest}
         </Button>
+        <Button
+          icon="battery-empty"
+          onClick={() => act('debug_hands', { energy: 0 })}
+        >
+          {locale.debug.handsTired}
+        </Button>
+        <Button
+          icon="battery-full"
+          onClick={() => act('debug_hands', { energy: 100 })}
+        >
+          {locale.debug.handsRested}
+        </Button>
       </Section>
       <Section title={locale.debug.rooms}>
         <Stack align="center" mb={1}>

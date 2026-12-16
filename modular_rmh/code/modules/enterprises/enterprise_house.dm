@@ -134,7 +134,7 @@
 	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, get_turf(user)))
 		user.put_in_hands(coin)
 	playsound(user, 'sound/misc/coindispense.ogg', 60, TRUE, -1)
-	to_chat(user, span_notice(get_preferred_ui_language(user) == "ru" ? "Из кассы взято [amount]." : "[amount] has been taken out of the ledger."))
+	to_chat(user, span_notice(get_preferred_ui_language(user) == "ru" ? "Из кассы взято [amount]." : "[amount] has been taken out of the till."))
 	log_game("[key_name(user)] took [amount] out of the [name] ledger.")
 	note_chronicle("withdrawn", list("who" = user.real_name, "paid" = amount))
 	funds_changed()
@@ -147,7 +147,19 @@
 	book_balance -= amount
 	return TRUE
 
-/proc/enterprise_take_money(mob/living/carbon/human/payer, amount)
+/proc/enterprise_bank_balance(mob/user)
+	var/account = SStreasury.resolve_bank_account_key(user)
+	return (account in SStreasury.bank_accounts) ? SStreasury.bank_accounts[account] : 0
+
+/proc/enterprise_charge_account(mob/user, amount, reason)
+	var/account = SStreasury.resolve_bank_account_key(user)
+	if(!(account in SStreasury.bank_accounts) || SStreasury.bank_accounts[account] < amount)
+		return FALSE
+	SStreasury.bank_accounts[account] -= amount
+	SStreasury.log_to_steward("-[amount] from [user.real_name] ([reason])")
+	return TRUE
+
+/proc/enterprise_take_money(mob/living/carbon/human/payer, amount, reason)
 	amount = CEILING(amount, 1)
 	if(amount <= 0)
 		return TRUE
@@ -167,10 +179,7 @@
 		for(var/obj/item/coin/change as anything in enterprise_make_coins(total - amount, get_turf(payer)))
 			payer.put_in_hands(change)
 		return TRUE
-	if(!(payer in SStreasury.bank_accounts) || SStreasury.bank_accounts[payer] < amount)
-		return FALSE
-	SStreasury.bank_accounts[payer] -= amount
-	return TRUE
+	return enterprise_charge_account(payer, amount, reason)
 
 /proc/enterprise_give_money(mob/living/carbon/human/receiver, amount)
 	amount = round(amount)

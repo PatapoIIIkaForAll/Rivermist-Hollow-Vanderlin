@@ -79,8 +79,8 @@
 	var/volume = get_level_entry(drink_caps, level)
 	var/slots = get_level_entry(drink_slot_caps, level)
 	if(russian)
-		return "Алкоголь, слитый сюда, оплачивает город, а выкупает его только персонал, за [ENTERPRISE_BUYOUT_PERCENT]% цены из книги таверны. Хранилище держит до [volume] ед.: пиво и вино[slots ? ", а ещё до [slots] других напитков" : ""]; воды — до [ENTERPRISE_WATER_CAP] ед., она бесплатна. [keg_cap ? "Пустых бочек на складе: до [keg_cap]." : "Пустые бочки здесь пока не хранят."]"
-	return "Alcohol poured in here is paid for by the town, and only the staff buy it out, at [ENTERPRISE_BUYOUT_PERCENT]% of the price, from the house's book. The store holds up to [volume] units: beer and wine[slots ? ", and up to [slots] other drinks" : ""]; water up to [ENTERPRISE_WATER_CAP] units, free. [keg_cap ? "It keeps up to [keg_cap] empty kegs." : "It keeps no empty kegs yet."]"
+		return "Сюда сливают напитки. За алкоголь платит город, а персонал выкупает его за [ENTERPRISE_BUYOUT_PERCENT]% цены. Помещается [volume] ед. пива и вина[slots ? " и до [slots] других напитков" : ""], и отдельно [ENTERPRISE_WATER_CAP] ед. воды, бесплатной для всех. [keg_cap ? "Пустых бочек на складе: до [keg_cap]." : "Пустые бочки пока хранить негде."]"
+	return "Drinks are poured in here. The town pays for alcohol, and the staff buy it back at [ENTERPRISE_BUYOUT_PERCENT]% of the price. It holds [volume] ligulae of beer and wine[slots ? " and up to [slots] other drinks" : ""], and apart from them [ENTERPRISE_WATER_CAP] ligulae of water, free for everyone. [keg_cap ? "It keeps up to [keg_cap] empty kegs." : "There is no room for empty kegs yet."]"
 
 /datum/enterprise_stock
 	var/datum/enterprise_keg_store/kegs
@@ -362,7 +362,7 @@
 	if(value > 0)
 		lines += russian ? "Город заплатил за напиток [value]." : "The town has paid [value] for the drink."
 	if(length(refused))
-		lines += russian ? "Это и так запасы таверны, второй раз их не купят: [name_drinks(refused, TRUE)]." : "This is the house's own stock and is not bought twice: [name_drinks(refused)]."
+		lines += russian ? "Это и так запасы таверны, второй раз их не купят: [name_drinks(refused, TRUE)]." : "This is the tavern's own stock and is not bought twice: [name_drinks(refused)]."
 	if(length(stayed))
 		lines += russian ? "Не поместилось: [name_drinks(stayed, TRUE)]." : "No room in the store for: [name_drinks(stayed)]."
 	if(keg && !keg.loc)
@@ -382,7 +382,7 @@
 		to_chat(user, span_warning(russian ? "Подтащите бочку к посту: она должна стоять рядом с ним." : "Bring a keg up to the post: it has to stand right by it."))
 		return FALSE
 	if(is_busy(keg))
-		to_chat(user, span_warning(russian ? "В этой бочке что-то бродит, ждёт заготовка или лежит готовый продукт: такую не сдать." : "Something is brewing, waiting to brew or ready to be taken out of this keg: it cannot be handed in."))
+		to_chat(user, span_warning(russian ? "Эта бочка занята: в ней что-то бродит или уже готово. Такую не сдать." : "This keg is busy: something in it is brewing or ready. It cannot be handed in."))
 		return FALSE
 	if(!do_after(user, ENTERPRISE_KEG_POUR_TIME, keg))
 		return FALSE
@@ -459,7 +459,7 @@
 		return FALSE
 	var/cost = get_draw_cost(drink_type, min(amount, drink.volume))
 	if(!can_afford(user, cost))
-		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [cost]." : "There is not enough money: it takes [cost]."))
+		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [cost]." : "Not enough money: it takes [cost]."))
 		return FALSE
 	if(!do_after(user, ENTERPRISE_KEG_POUR_TIME, target || stock.post))
 		return FALSE
@@ -483,7 +483,7 @@
 	var/price = get_unit_price(drink_type)
 	cost = get_draw_cost(drink_type, poured)
 	if(!charge(user, cost))
-		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [cost]." : "There is not enough money: it takes [cost]."))
+		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [cost]." : "Not enough money: it takes [cost]."))
 		return FALSE
 	var/list/data = copy_drink_data(drink.data)
 	if(price > 0)

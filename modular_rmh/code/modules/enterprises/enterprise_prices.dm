@@ -1,5 +1,6 @@
 /datum/enterprise_market
 	var/alist/costs = alist()
+	var/alist/dish_costs = alist()
 	var/alist/pending = alist()
 	var/alist/packs
 	var/alist/recipes
@@ -11,13 +12,16 @@
 		/obj/item/reagent_containers/food = 5,
 	)
 
-/datum/enterprise_market/proc/get_cost(item_type)
+/datum/enterprise_market/proc/get_dish_cost(dish_type)
 	if(!packs)
 		read_sources()
 	if(world.time >= valid_until)
 		valid_until = world.time + ENTERPRISE_PRICE_REFRESH
 		costs = alist()
-	return find_cost(item_type)
+		dish_costs = alist()
+	if(!dish_costs[dish_type])
+		dish_costs[dish_type] = get_made_cost(dish_type) || find_cost(dish_type)
+	return dish_costs[dish_type]
 
 /datum/enterprise_market/proc/find_cost(item_type)
 	if(costs[item_type])
@@ -25,7 +29,7 @@
 	if(pending[item_type])
 		return 0
 	pending[item_type] = TRUE
-	var/cost = get_market_price(item_type) || get_town_price(item_type) || get_made_cost(item_type) || get_plain_price(item_type)
+	var/cost = get_offer(item_type) || get_made_cost(item_type) || get_plain_price(item_type)
 	pending -= item_type
 	costs[item_type] = cost
 	return cost
@@ -96,14 +100,19 @@
 		pack = SSmerchant.supply_packs[pack_type]
 	return pack ? pack.cost : 0
 
+/datum/enterprise_market/proc/get_offer(item_type)
+	var/merchants_ask = get_market_price(item_type)
+	var/town_asks = get_town_price(item_type)
+	return (merchants_ask && town_asks) ? min(merchants_ask, town_asks) : (merchants_ask || town_asks)
+
 /datum/enterprise_market/proc/get_market_price(item_type)
 	var/list/source = packs[item_type]
 	return source ? get_pack_price(source[1]) / source[2] : 0
 
 /datum/enterprise_market/proc/get_town_price(item_type)
 	for(var/datum/stock/stockpile/goods in SStreasury.stockpile_datums)
-		if(goods.item_type == item_type)
-			return goods.withdraw_price
+		if(!goods.withdraw_disabled && goods.matches_city_type(item_type))
+			return goods.city_buy_price()
 	return 0
 
 /datum/enterprise_market/proc/get_made_cost(item_type)
@@ -152,7 +161,7 @@
 	var/repriced_until = 0
 
 /datum/enterprise/proc/get_order_dish_price(dish_type)
-	return SSenterprises.market.get_cost(dish_type)
+	return SSenterprises.market.get_dish_cost(dish_type)
 
 /datum/enterprise/proc/get_order_drink_price(drink_type)
 	return enterprise_drink_unit_price(drink_type)
