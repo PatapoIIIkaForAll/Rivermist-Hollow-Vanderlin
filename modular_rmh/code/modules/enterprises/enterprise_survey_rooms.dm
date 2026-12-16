@@ -57,6 +57,13 @@
 			damaged_data["[room.uid]"] = room.damaged
 	return damaged_data
 
+/datum/enterprise/proc/get_soiled_data()
+	var/list/soiled_data = list()
+	for(var/datum/enterprise_room/room as anything in rooms)
+		if(room.stains || room.bodies)
+			soiled_data["[room.uid]"] = list(room.stains, room.bodies)
+	return soiled_data
+
 /datum/enterprise/proc/get_own_lock_ids()
 	if(own_lock_ids)
 		return own_lock_ids

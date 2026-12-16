@@ -156,9 +156,10 @@
 
 /datum/enterprise/proc/pick_from_offer(list/offer, mob/living/simple_animal/enterprise_patron/patron, budget)
 	var/list/weights = list()
+	var/list/ready = get_ready_types()
 	for(var/list/item as anything in offer)
 		if(item["price"] <= budget)
-			weights["[item["id"]]"] = patron.get_appetite(item)
+			weights["[item["id"]]"] = patron.get_appetite(item) * (is_item_ready(item, ready) ? ENTERPRISE_SHIFT_READY_WEIGHT : 1)
 	return length(weights) ? menu_types[text2num(pickweight(weights))] : null
 
 /datum/enterprise/proc/set_menu_item(mob/user, id, listed)

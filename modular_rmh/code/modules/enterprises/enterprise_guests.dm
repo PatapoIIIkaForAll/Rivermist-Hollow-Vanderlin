@@ -14,8 +14,26 @@
 
 /obj/effect/mob_spawn/enterprise_guest/equip(mob/living/spawned_mob)
 	var/mob/living/carbon/human/guest = spawned_mob
-	if(istype(guest) && outfit)
+	if(!istype(guest))
+		return
+	if(outfit)
 		guest.equipOutfit(outfit, TRUE)
+	if(!is_covered(guest, CHEST))
+		cover(guest, /obj/item/clothing/shirt/undershirt/colored/random, ITEM_SLOT_SHIRT)
+	if(!is_covered(guest, GROIN))
+		cover(guest, /obj/item/clothing/pants/tights/colored/random, ITEM_SLOT_PANTS)
+	guest.update_body()
+
+/obj/effect/mob_spawn/enterprise_guest/proc/is_covered(mob/living/carbon/human/guest, part)
+	for(var/obj/item/clothing/worn in list(guest.wear_shirt, guest.wear_armor, guest.wear_pants))
+		if((worn.body_parts_covered & part) || istype(worn, /obj/item/clothing/shirt/dress) || istype(worn, /obj/item/clothing/shirt/robe))
+			return TRUE
+	return FALSE
+
+/obj/effect/mob_spawn/enterprise_guest/proc/cover(mob/living/carbon/human/guest, clothing_type, slot)
+	var/obj/item/clothing/worn = new clothing_type(guest)
+	if(!guest.equip_to_slot_if_possible(worn, slot, FALSE, TRUE, FALSE, TRUE, TRUE))
+		guest.equip_to_slot(worn, slot, TRUE)
 
 /obj/effect/mob_spawn/enterprise_guest/commoner
 	outfit = /datum/outfit/towner/commoner

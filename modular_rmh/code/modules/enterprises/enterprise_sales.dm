@@ -34,6 +34,9 @@
 		return "ready"
 	return (enterprise.count_on_duty("cook") && length(enterprise.cook_queue) < ENTERPRISE_COOK_QUEUE_MAX) ? "cooked" : null
 
+/datum/enterprise_hand/ui_static_data(mob/user)
+	return enterprise_window_data(user)
+
 /datum/enterprise_hand/ui_data(mob/user)
 	var/list/rows = list()
 	for(var/list/item as anything in get_goods())

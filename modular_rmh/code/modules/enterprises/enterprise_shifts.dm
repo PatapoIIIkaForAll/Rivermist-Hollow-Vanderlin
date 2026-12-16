@@ -18,6 +18,34 @@
 		if(shift.active)
 			shift.tick()
 
+/datum/enterprise/proc/count_shift_hands()
+	. = 0
+	var/list/datum/weakref/people = list()
+	for(var/id in shifts)
+		var/datum/enterprise_shift/shift = shifts[id]
+		if(!shift.active || shift.closing)
+			continue
+		for(var/datum/weakref/worker_ref as anything in shift.workers)
+			if(shift.is_present(worker_ref.resolve()))
+				people |= worker_ref
+		. += count_on_duty(shift.helper_role)
+	. = max(. + length(people), 1)
+
+/datum/enterprise/proc/get_shift_load()
+	var/running = 0
+	for(var/id in shifts)
+		var/datum/enterprise_shift/shift = shifts[id]
+		if(shift.active && !shift.closing)
+			running++
+	return clamp(running / count_shift_hands(), ENTERPRISE_SHIFT_LOAD_MIN, ENTERPRISE_SHIFT_LOAD_MAX)
+
+/datum/enterprise/proc/is_swamped()
+	var/waiting = 0
+	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
+		if(patron.shift && !patron.leaving && patron.meal_order?.state == ENTERPRISE_ORDER_STATE_WAIT)
+			waiting++
+	return waiting >= count_shift_hands() * ENTERPRISE_SHIFT_HANDFUL
+
 /datum/enterprise/proc/has_free_place(bar)
 	return !isnull(find_seating(bar, get_claimed_seats()))
 
@@ -46,7 +74,8 @@
 	var/feature
 	var/goal = ENTERPRISE_PATRON_GOAL_BAR
 	var/list/departments = list()
-	var/interval = 40 SECONDS
+	var/helper_role
+	var/interval = 80 SECONDS
 	var/crowd = 4
 	var/wait = 4 MINUTES
 	var/urgent_wait = 75 SECONDS
@@ -67,6 +96,7 @@
 	var/missed = 0
 	var/earned = 0
 	var/tips = 0
+	var/strain = 0
 	var/list/results
 
 /datum/enterprise_shift/New(datum/enterprise/enterprise)
@@ -166,6 +196,7 @@
 	missed = 0
 	earned = 0
 	tips = 0
+	strain = 0
 	results = null
 	workers = list()
 	joined_at = list()
@@ -219,10 +250,12 @@
 			return quit(user)
 	return FALSE
 
+/datum/enterprise_shift/proc/is_present(mob/living/worker)
+	return enterprise.audience.is_here(worker) && worker.stat == CONSCIOUS && enterprise.contains(worker)
+
 /datum/enterprise_shift/proc/is_attended()
 	for(var/datum/weakref/worker_ref as anything in workers)
-		var/mob/living/worker = worker_ref.resolve()
-		if(enterprise.audience.is_here(worker) && worker.stat == CONSCIOUS && enterprise.contains(worker))
+		if(is_present(worker_ref.resolve()))
 			return TRUE
 	return FALSE
 
@@ -236,7 +269,7 @@
 	if(world.time >= ends_at || world.time > last_seen + ENTERPRISE_SHIFT_ABSENCE)
 		close()
 		return
-	if(world.time < next_guest || count_guests() >= crowd)
+	if(world.time < next_guest || count_guests() >= crowd || enterprise.is_swamped())
 		return
 	if(!enterprise.has_free_place(goal == ENTERPRISE_PATRON_GOAL_BAR) || !let_guest_in())
 		next_guest = world.time + ENTERPRISE_SHIFT_RETRY
@@ -245,7 +278,7 @@
 
 /datum/enterprise_shift/proc/get_interval()
 	var/progress = clamp((world.time - started_at) / ENTERPRISE_SHIFT_LENGTH, 0, 1)
-	return interval * (ENTERPRISE_SHIFT_SLOW_START - ENTERPRISE_SHIFT_RUSH * progress) * (1 - ENTERPRISE_SHIFT_RENOWN_RUSH * enterprise.get_renown())
+	return interval * (ENTERPRISE_SHIFT_SLOW_START - ENTERPRISE_SHIFT_RUSH * progress) * (1 - ENTERPRISE_SHIFT_RENOWN_RUSH * enterprise.get_renown()) * enterprise.get_shift_load() * (1 + strain)
 
 /datum/enterprise_shift/proc/let_guest_in()
 	var/turf/entrance = enterprise.get_entrance_turf(TRUE)
@@ -282,8 +315,10 @@
 		served++
 		earned += paid
 		tips += tip
+		strain = max(strain - ENTERPRISE_SHIFT_STRAIN_STEP / 2, 0)
 	else
 		missed++
+		strain = min(strain + ENTERPRISE_SHIFT_STRAIN_STEP, ENTERPRISE_SHIFT_STRAIN_MAX)
 
 /datum/enterprise_shift/proc/close()
 	if(closing)
@@ -337,6 +372,7 @@
 
 /datum/enterprise_shift/bar
 	id = "bar"
+	helper_role = "barman"
 	departments = list(ENTERPRISE_MENU_BAR)
 
 /datum/enterprise_shift/bar/make_order(mob/living/simple_animal/enterprise_patron/patron)
@@ -349,9 +385,10 @@
 
 /datum/enterprise_shift/waitress
 	id = "waitress"
+	helper_role = "waitress"
 	goal = ENTERPRISE_PATRON_GOAL_ORDER
 	departments = list(ENTERPRISE_MENU_KITCHEN, ENTERPRISE_MENU_BAR)
-	interval = 50 SECONDS
+	interval = 100 SECONDS
 	crowd = 5
 	wait = 6 MINUTES
 	urgent_wait = 150 SECONDS
@@ -376,8 +413,9 @@
 /datum/enterprise_shift/cook
 	id = "cook"
 	feature = ENTERPRISE_FEATURE_KITCHEN
+	helper_role = "cook"
 	departments = list(ENTERPRISE_MENU_KITCHEN)
-	interval = 60 SECONDS
+	interval = 120 SECONDS
 	crowd = 3
 	urgent_wait = 4 MINUTES
 	urgent_chance = 100

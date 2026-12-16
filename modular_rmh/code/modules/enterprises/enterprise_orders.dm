@@ -84,8 +84,11 @@
 	var/minutes = round(enterprise.get_order_wait() / (1 MINUTES))
 	var/where = patron.table_set?.room?.get_title(russian)
 	if(russian)
-		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].[dish_name ? "<br>Блюдо: [get_dish_name(TRUE)]." : ""]<br>Напиток: [get_drink_name(TRUE)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
+		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].[dish_name ? "<br>Блюдо: [get_noted_name(dish_type)]." : ""]<br>Напиток: [get_noted_name(drink_type)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
 	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].[dish_name ? "<br>Dish: [dish_name]." : ""]<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] ligulae.[wish ? " Only if the house has any." : ""]<br>Bring it to my table. I shall wait [minutes] minutes."
+
+/datum/enterprise_order/proc/get_noted_name(named_type)
+	return "<span title=\"[enterprise_name_of(named_type, TRUE)]\">[enterprise_name_of(named_type)]</span>"
 
 /datum/enterprise_order/proc/post_note()
 	state = ENTERPRISE_ORDER_STATE_WAIT
@@ -187,6 +190,8 @@
 
 /datum/enterprise_order/proc/on_table_entered(turf/source, atom/movable/arrived)
 	SIGNAL_HANDLER
+	if(isitem(arrived))
+		handed = WEAKREF(arrived)
 	if(istype(arrived, /obj/item/plate))
 		watch_plate(arrived)
 	queue_check(arrived.throwing ? 5 : 1)
@@ -206,28 +211,6 @@
 
 /datum/enterprise_order/proc/is_dish(obj/item/thing)
 	return istype(thing, /obj/item/reagent_containers/food/snacks) && initial(thing.name) == dish_name
-
-/datum/enterprise_order/proc/holds_drink(obj/item/thing)
-	if(!istype(thing, /obj/item/reagent_containers) || istype(thing, /obj/item/reagent_containers/food) || !thing.reagents)
-		return FALSE
-	var/amount = 0
-	for(var/drink in drink_types)
-		amount += thing.reagents.get_reagent_amount(drink)
-	return amount >= ENTERPRISE_ORDER_DRINK_PORTION
-
-/datum/enterprise_order/proc/find_served(drink)
-	for(var/turf/spot as anything in watched)
-		for(var/obj/item/thing in spot)
-			if(thing.throwing)
-				continue
-			if(drink ? holds_drink(thing) : is_dish(thing))
-				return thing
-			if(!istype(thing, /obj/item/plate))
-				continue
-			for(var/obj/item/held in thing)
-				if(drink ? holds_drink(held) : is_dish(held))
-					return held
-	return null
 
 /datum/enterprise_order/proc/check_served()
 	if(!is_tended())
@@ -251,21 +234,6 @@
 	start_meal(dish, cup)
 	return TRUE
 
-/datum/enterprise_order/proc/drink_from(obj/item/reagent_containers/cup)
-	var/left = ENTERPRISE_ORDER_DRINK_PORTION
-	var/ordered_price = enterprise.get_order_drink_price(drink_type)
-	for(var/drink in drink_types)
-		var/amount = min(left, cup.reagents.get_reagent_amount(drink))
-		if(amount <= 0)
-			continue
-		cup.reagents.remove_reagent(drink, amount)
-		bill += drink_price * amount / ENTERPRISE_ORDER_DRINK_PORTION * max(ordered_price ? enterprise.get_order_drink_price(drink) / ordered_price : 1, 1)
-		patron.get_drunk(drink)
-		left -= amount
-		if(left <= 0)
-			break
-	drunk = TRUE
-
 /datum/enterprise_order/proc/start_meal(obj/item/reagent_containers/food/snacks/dish, obj/item/reagent_containers/cup)
 	judge_service(dish, cup)
 	if(!is_tended())
@@ -287,7 +255,8 @@
 		set_bar(0)
 	else
 		hide_bar()
-	patron.manual_emote(meal_emote)
+	if(dish || !cup)
+		patron.manual_emote(meal_emote)
 	playsound(patron, pick(meal_sounds), 50, TRUE)
 	enterprise.guests_changed()
 

@@ -366,6 +366,9 @@
 /obj/structure/fake_machine/enterprise_stock/ui_state(mob/user)
 	return GLOB.physical_state
 
+/obj/structure/fake_machine/enterprise_stock/ui_static_data(mob/user)
+	return enterprise_window_data(user)
+
 /obj/structure/fake_machine/enterprise_stock/ui_data(mob/user)
 	var/datum/enterprise/enterprise = stock.enterprise
 	return list(

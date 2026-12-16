@@ -251,7 +251,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	hand.look_type = pick(hand.get_looks(gender) || hand.get_looks())
 	var/obj/effect/mob_spawn/enterprise_guest/hand/look = hand.look_type
 	hand.gender = initial(look.gender)
-	hand.name = random_unique_name(hand.gender)
+	hand.name = enterprise_person_name(look)
 	hand.temper = pick(hand_tempers)
 	hands += hand
 	return hand

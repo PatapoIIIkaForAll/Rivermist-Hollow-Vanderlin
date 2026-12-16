@@ -16,6 +16,7 @@
 	log_game("[name]: a brawl broke out between [length(fighters)] guests.")
 	note_chronicle("brawl", list("count" = length(fighters)))
 	raise_alarm()
+	startle(fighters[1], ENTERPRISE_FRIGHT_FIGHT, fighters)
 	guests_changed()
 	return started
 

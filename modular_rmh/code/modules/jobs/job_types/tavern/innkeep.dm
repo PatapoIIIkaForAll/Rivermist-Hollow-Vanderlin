@@ -76,7 +76,6 @@
 
 	backpack_contents = list(
 		/obj/item/recipe_book/cooking,
-		/obj/item/book/enterprise_handbook,
 		/obj/item/bottle_kit
 	)
 

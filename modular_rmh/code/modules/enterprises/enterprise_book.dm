@@ -45,6 +45,15 @@
 	books[key] = text
 	return text
 
+/datum/enterprise/proc/stash_handbook(mob/living/worker)
+	return FALSE
+
+/datum/enterprise/tavern/stash_handbook(mob/living/worker)
+	if(!worker.mind)
+		return FALSE
+	worker.mind.special_items["Innkeeper's Handbook"] = /obj/item/book/enterprise_handbook
+	return TRUE
+
 /obj/item/book/enterprise_handbook
 	name = "innkeeper's handbook"
 	desc = "Plain words on running a tavern, by someone who ran one for forty years."

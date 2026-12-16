@@ -84,6 +84,36 @@
 				return list(store, drink_type)
 	return null
 
+/datum/enterprise/proc/note_ready(list/ready, datum/reagents/holder)
+	for(var/datum/reagent/drink as anything in holder?.reagent_list)
+		if(drink.volume >= ENTERPRISE_ORDER_DRINK_PORTION)
+			ready[drink.type] = TRUE
+
+/datum/enterprise/proc/get_ready_types()
+	var/list/ready = list()
+	for(var/datum/enterprise_room/room as anything in rooms)
+		for(var/obj/structure/fermentation_keg/keg as anything in room.get_interior(/obj/structure/fermentation_keg))
+			if(!keg.brewing)
+				note_ready(ready, keg.reagents)
+		if(has_feature(ENTERPRISE_FEATURE_STORES))
+			note_ready(ready, room.stock?.kegs?.drinks)
+	for(var/turf/spot as anything in get_pass_turfs() | get_bar_turfs())
+		for(var/obj/item/reagent_containers/thing in spot)
+			if(istype(thing, /obj/item/reagent_containers/food))
+				ready[thing.type] = TRUE
+			else
+				note_ready(ready, thing.reagents)
+	return ready
+
+/datum/enterprise/proc/is_item_ready(list/item, list/ready)
+	var/item_type = menu_types[item["id"]]
+	if(item["department"] == ENTERPRISE_MENU_KITCHEN)
+		return ready[item_type]
+	for(var/drink_type in order_drink_families[item_type] || list(item_type))
+		if(ready[drink_type])
+			return TRUE
+	return FALSE
+
 /datum/enterprise/proc/has_drink(list/drink_types, amount)
 	return !isnull(find_house_keg(drink_types, amount) || find_stored_drink(drink_types, amount))
 

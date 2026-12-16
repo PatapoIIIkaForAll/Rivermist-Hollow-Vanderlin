@@ -285,6 +285,12 @@
 /datum/enterprise_order/special_drink/get_drink_name(russian)
 	return russian ? "особый напиток" : drink_name
 
+/datum/enterprise_order/special_drink/get_shown_drink(mob/reader)
+	return get_drink_name(get_preferred_ui_language(reader) == "ru")
+
+/datum/enterprise_order/special_drink/get_vessel_note(russian)
+	return ""
+
 /datum/enterprise_order/special_drink/get_stay_chance()
 	return 100
 

@@ -64,6 +64,7 @@
 /datum/enterprise/ui_static_data(mob/user)
 	return list(
 		"language" = get_preferred_ui_language(user),
+		"translate" = enterprise_translates(user),
 		"name" = name,
 		"floors" = get_floors_data(),
 		"rooms" = get_rooms_data(),
@@ -104,6 +105,7 @@
 		"annex" = get_annex_data(user),
 		"occupants" = get_occupants_data(),
 		"damaged" = get_damaged_data(),
+		"soiled" = get_soiled_data(),
 		"chronicle" = chronicle,
 		"day" = get_day_data(),
 		"funds" = is_manager(user) ? book_balance + get_bank_balance(user) : null,
@@ -327,6 +329,7 @@ SUBSYSTEM_DEF(enterprises)
 	pending_keys = null
 	RegisterSignal(SSdcs, COMSIG_GLOB_JOB_AFTER_SPAWN, PROC_REF(on_job_spawn))
 	RegisterSignal(SSdcs, COMSIG_GLOB_TIME_OF_DAY_CHANGED, PROC_REF(on_time_of_day))
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH, PROC_REF(on_mob_death))
 	LAZYADD(SSticker.round_end_events, CALLBACK(src, PROC_REF(on_round_end)))
 	return ..()
 
@@ -372,7 +375,8 @@ SUBSYSTEM_DEF(enterprises)
 	SIGNAL_HANDLER
 	for(var/enterprise_type in enterprises)
 		var/datum/enterprise/enterprise = enterprises[enterprise_type]
-		enterprise.get_employee(spawned)
+		if(enterprise.get_employee(spawned))
+			enterprise.stash_handbook(spawned)
 		if(is_type_in_list(job, enterprise.owner_jobs))
 			INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, welcome_owner), spawned, player_client?.ckey || spawned.ckey)
 

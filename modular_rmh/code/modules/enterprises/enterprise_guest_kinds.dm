@@ -35,8 +35,19 @@
 	gender = FEMALE
 	mob_species = /datum/species/human/northern
 
+/datum/outfit/enterprise_warrior
+	name = "Enterprise Warrior"
+	neck = /obj/item/clothing/neck/chaincoif/iron
+	armor = /obj/item/clothing/armor/cuirass/iron
+	shirt = /obj/item/clothing/armor/gambeson
+	wrists = /obj/item/clothing/wrists/bracers/leather
+	gloves = /obj/item/clothing/gloves/leather
+	pants = /obj/item/clothing/pants/trou/leather
+	shoes = /obj/item/clothing/shoes/boots
+	belt = /obj/item/storage/belt/leather
+
 /obj/effect/mob_spawn/enterprise_guest/warrior
-	outfit = /datum/outfit/adventurer_fighter/warrior
+	outfit = /datum/outfit/enterprise_warrior
 	gender = MALE
 	mob_species = /datum/species/human/northern
 

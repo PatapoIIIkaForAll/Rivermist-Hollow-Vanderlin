@@ -195,7 +195,7 @@
 	worker.remark(ENTERPRISE_WORK_LINE_COOKED, dish.name)
 	if(customer)
 		ADD_TRAIT(dish, TRAIT_ENTERPRISE_RESERVED, "house")
-		to_chat(customer, span_notice(get_preferred_ui_language(customer) == "ru" ? "Моё блюдо готово и ждёт на столе в кухне: [enterprise_name_of(dish.type, TRUE)]." : "My dish is ready and waits on the kitchen table: [dish.name]."))
+		to_chat(customer, span_notice("[get_preferred_ui_language(customer) == "ru" ? "Моё блюдо готово и ждёт на столе в кухне:" : "My dish is ready and waits on the kitchen table:"] [enterprise_shown_name(dish.type, customer)]."))
 	enterprise.guests_changed()
 	return TRUE
 

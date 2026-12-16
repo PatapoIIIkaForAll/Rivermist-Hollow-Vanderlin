@@ -59,7 +59,7 @@
 	real_name = hand.name
 	if(length(hand.about))
 		desc = hand.about
-	wear_look(hand.look_type)
+	wear_look(hand.look_type, hand.uid % ENTERPRISE_LOOK_VARIANTS + 1)
 	become_hearing_sensitive()
 	remark(ENTERPRISE_WORK_LINE_GREET)
 

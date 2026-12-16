@@ -148,6 +148,8 @@
 	var/list/datum/enterprise_fixture_group/inventory
 	var/damage = 0
 	var/damaged = 0
+	var/stains = 0
+	var/bodies = 0
 	var/list/loose_cache
 
 /datum/enterprise_room/proc/add_fixture(datum/enterprise_fixture/item)
@@ -199,7 +201,24 @@
 		head.loose_cache = null
 	damage = new_damage
 	damaged = new_damaged
-	return changed
+	return check_mess() || changed
+
+/datum/enterprise_room/proc/check_mess()
+	var/new_stains = 0
+	var/new_bodies = 0
+	for(var/turf/member as anything in turfs)
+		for(var/atom/movable/thing as anything in member)
+			if(istype(thing, /obj/effect/decal/cleanable/blood))
+				new_stains++
+			else if(istype(thing, /obj/item/bodypart))
+				new_bodies++
+			else if(isliving(thing) && enterprise_is_person(thing))
+				var/mob/living/body = thing
+				if(body.stat == DEAD)
+					new_bodies++
+	. = new_stains != stains || new_bodies != bodies
+	stains = new_stains
+	bodies = new_bodies
 
 /datum/enterprise_room/proc/get_team_damage()
 	var/total = 0
@@ -209,7 +228,7 @@
 
 /datum/enterprise_room/proc/is_in_order()
 	for(var/datum/enterprise_room/member as anything in get_members())
-		if(member.damaged)
+		if(member.damaged || member.stains || member.bodies)
 			return FALSE
 	return TRUE
 
@@ -219,10 +238,14 @@
 /datum/enterprise_room/proc/get_account_repair_cost()
 	return get_team_damage() * ENTERPRISE_REPAIR_ACCOUNT_MULTIPLIER
 
-/datum/enterprise_room/proc/describe_damage()
+/datum/enterprise_room/proc/describe_damage(russian)
 	var/list/totals = list()
 	var/list/names = list()
+	var/blood = 0
+	var/dead = 0
 	for(var/datum/enterprise_room/member as anything in get_members())
+		blood += member.stains
+		dead += member.bodies
 		for(var/fixture_type in member.inventory)
 			var/datum/enterprise_fixture_group/group = member.inventory[fixture_type]
 			var/count = group.get_damaged()
@@ -232,6 +255,10 @@
 	var/list/lines = list()
 	for(var/fixture_type in totals)
 		lines += "[names[fixture_type]] ×[totals[fixture_type]]"
+	if(blood)
+		lines += russian ? "кровь ×[blood]" : "blood ×[blood]"
+	if(dead)
+		lines += russian ? "тела ×[dead]" : "bodies ×[dead]"
 	return jointext(lines, ", ")
 
 /datum/enterprise_room/proc/count_fixtures(fixture_type)
@@ -402,8 +429,8 @@
 		return TRUE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/title = room.get_title(russian)
-	var/lacking = room.describe_damage()
+	var/lacking = room.describe_damage(russian)
 	to_chat(user, span_warning(russian \
-		? "Комнату «[title]» нельзя улучшить, пока она не в порядке: [lacking]. Верните вещи на место или почините её." \
-		: "[title] cannot be upgraded until it is in order: [lacking]. Bring the things back or repair it."))
+		? "Комнату «[title]» нельзя улучшить, пока она не в порядке: [lacking]. Верните вещи на место или почините её, кровь и тела уберите." \
+		: "[title] cannot be upgraded until it is in order: [lacking]. Bring the things back or repair it, and clear away any blood and bodies."))
 	return FALSE

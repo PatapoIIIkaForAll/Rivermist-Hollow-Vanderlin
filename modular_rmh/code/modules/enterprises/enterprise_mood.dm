@@ -221,13 +221,6 @@
 	if(ispath(dish.eat_effect, /datum/status_effect/buff/foodbuff))
 		.++
 
-/datum/enterprise_order/proc/judge_drink(obj/item/reagent_containers/cup)
-	var/tier = 0
-	for(var/drink in drink_types)
-		if(cup.reagents.get_reagent_amount(drink) > 0)
-			tier = max(tier, enterprise.get_order_drink_tier(drink))
-	return patron.get_taste(tier)
-
 /datum/enterprise_order/proc/judge_service(obj/item/reagent_containers/food/snacks/dish, obj/item/reagent_containers/cup)
 	var/points = 0
 	if(deadline - world.time >= get_wait() * ENTERPRISE_MOOD_QUICK_SHARE)

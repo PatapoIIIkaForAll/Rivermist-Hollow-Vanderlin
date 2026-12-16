@@ -161,6 +161,7 @@
 	visible_message(span_danger("[src] bolts for the door with something under the coat!"))
 	start_leaving()
 	enterprise?.raise_alarm()
+	enterprise?.startle(src, ENTERPRISE_FRIGHT_THEFT, list(src))
 
 /mob/living/simple_animal/enterprise_patron/proc/get_away()
 	visible_message(span_warning("[src] slips away and is lost from sight."))

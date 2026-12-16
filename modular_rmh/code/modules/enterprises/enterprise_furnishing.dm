@@ -407,18 +407,25 @@
 		upgrades_data += list(lines[fixture_type])
 	return upgrades_data
 
+/datum/enterprise_room/ui_static_data(mob/user)
+	return enterprise_window_data(user)
+
 /datum/enterprise_room/ui_data(mob/user)
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/list/datum/enterprise_room/team = get_members()
 	var/tiles = 0
 	var/bed_count = 0
 	var/seating_count = 0
+	var/stain_count = 0
+	var/body_count = 0
 	var/list/floor_numbers = list()
 	var/list/part_names = list()
 	for(var/datum/enterprise_room/member as anything in team)
 		tiles += length(member.turfs)
 		bed_count += member.beds
 		seating_count += length(member.seatings)
+		stain_count += member.stains
+		body_count += member.bodies
 		var/datum/enterprise_floor/floor = enterprise.get_floor(member.z)
 		floor_numbers |= floor?.basement ? 0 : enterprise.get_floor_number(member.z)
 		if(length(team) > 1)
@@ -446,6 +453,8 @@
 		"seatings" = seating_count,
 		"contents" = get_contents_data(),
 		"upgrades" = get_upgrades_data(),
+		"stains" = stain_count,
+		"bodies" = body_count,
 		"repair_cost" = get_repair_cost(),
 		"repair_account_cost" = get_account_repair_cost(),
 		"tenant" = get_tenant_data(),

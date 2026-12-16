@@ -350,10 +350,10 @@
 			stayed |= drink_type
 	return round(value)
 
-/datum/enterprise_keg_store/proc/name_drinks(list/drink_types, russian)
+/datum/enterprise_keg_store/proc/name_drinks(list/drink_types, mob/reader)
 	var/list/names = list()
 	for(var/drink_type in drink_types)
-		names |= enterprise_name_of(drink_type, russian)
+		names |= enterprise_shown_name(drink_type, reader)
 	return jointext(names, ", ")
 
 /datum/enterprise_keg_store/proc/report_pour(mob/user, value, list/stayed, list/refused, obj/structure/fermentation_keg/keg)
@@ -362,9 +362,9 @@
 	if(value > 0)
 		lines += russian ? "Город заплатил за напиток [value]." : "The town has paid [value] for the drink."
 	if(length(refused))
-		lines += russian ? "Это и так запасы таверны, второй раз их не купят: [name_drinks(refused, TRUE)]." : "This is the tavern's own stock and is not bought twice: [name_drinks(refused)]."
+		lines += russian ? "Это и так запасы таверны, второй раз их не купят: [name_drinks(refused, user)]." : "This is the tavern's own stock and is not bought twice: [name_drinks(refused, user)]."
 	if(length(stayed))
-		lines += russian ? "Не поместилось: [name_drinks(stayed, TRUE)]." : "No room in the store for: [name_drinks(stayed)]."
+		lines += russian ? "Не поместилось: [name_drinks(stayed, user)]." : "No room in the store for: [name_drinks(stayed, user)]."
 	if(keg && !keg.loc)
 		lines += russian ? "Пустая бочка убрана на склад." : "The empty keg is put away."
 	else if(keg && !keg.reagents.total_volume)
@@ -502,9 +502,9 @@
 		SStreasury.log_to_steward("-[town_paid - cost] from treasury ([enterprise.name] drinks)")
 	var/shown = round(poured, 0.1)
 	if(russian)
-		to_chat(user, span_notice("В бочку налито [shown] ед.: [enterprise_name_of(drink_type, TRUE)][cost ? ", заплачено [cost]" : ""]."))
+		to_chat(user, span_notice("В бочку налито [shown] ед.: [enterprise_shown_name(drink_type, user)][cost ? ", заплачено [cost]" : ""]."))
 	else
-		to_chat(user, span_notice("[UNIT_FORM_STRING(shown)] of [enterprise_name_of(drink_type)] poured into the keg[cost ? " for [cost]" : ""]."))
+		to_chat(user, span_notice("[UNIT_FORM_STRING(shown)] of [enterprise_shown_name(drink_type, user)] poured into the keg[cost ? " for [cost]" : ""]."))
 	log_game("[key_name(user)] drew [shown] of [drink_type] from the [enterprise.name] drinks store for [cost]")
 	refresh(cost > 0)
 	return TRUE

@@ -17,12 +17,14 @@
 	if(!length(looks))
 		return null
 	var/obj/effect/mob_spawn/enterprise_guest/look = pick(looks)
-	wear_look(look)
+	wear_look(look, rand(1, ENTERPRISE_LOOK_VARIANTS))
+	real_name = enterprise_person_name(look)
+	name = real_name
 	return look
 
-/mob/living/simple_animal/enterprise_folk/proc/wear_look(obj/effect/mob_spawn/enterprise_guest/look)
+/mob/living/simple_animal/enterprise_folk/proc/wear_look(obj/effect/mob_spawn/enterprise_guest/look, variant = 1)
 	gender = initial(look.gender)
-	apply_dynamic_human_appearance(src, null, initial(look.mob_species), look)
+	apply_dynamic_human_appearance(src, null, initial(look.mob_species), look, variant)
 
 /mob/living/simple_animal/enterprise_folk/proc/get_line_key()
 	return null

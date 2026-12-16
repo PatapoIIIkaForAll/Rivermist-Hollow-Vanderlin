@@ -24,6 +24,7 @@
 	.["order_log"] = enterprise ? enterprise.order_log : list()
 	.["commissions"] = enterprise?.get_commissions_data(user)
 	.["can_give"] = enterprise ? enterprise.is_staff(user) : FALSE
+	.["translate"] = enterprise_translates(user)
 
 /obj/structure/questboard/tavern/proc/check_orders()
 	if(!length(open_uis))
@@ -79,8 +80,10 @@
 		"guest" = capitalize(patron.name),
 		"place" = patron.table_set?.room?.get_title(russian),
 		"bar" = goal == ENTERPRISE_PATRON_GOAL_BAR,
-		"dish" = get_dish_name(russian),
-		"drink" = get_drink_name(russian),
+		"dish" = get_dish_name(),
+		"dish_ru" = get_dish_name(TRUE),
+		"drink" = get_drink_name(),
+		"drink_ru" = get_drink_name(TRUE),
 		"portion" = get_portion(),
 		"urgent" = urgent,
 		"cutlery" = needs_cutlery,

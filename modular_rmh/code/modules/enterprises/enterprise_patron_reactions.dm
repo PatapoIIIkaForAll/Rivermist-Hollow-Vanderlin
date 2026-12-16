@@ -138,7 +138,7 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 		var/temper = get_temper_text(russian)
 		if(temper)
 			. += span_warning(temper)
-		var/wish = meal_order?.get_wish_text(russian)
+		var/wish = meal_order?.get_wish_text(user)
 		if(wish)
 			. += span_notice(wish)
 		. += "<a href='byond://?src=[REF(src)];enterprise_aside=1'>[russian ? "Попросить отойти" : "Ask to step aside"]</a>"

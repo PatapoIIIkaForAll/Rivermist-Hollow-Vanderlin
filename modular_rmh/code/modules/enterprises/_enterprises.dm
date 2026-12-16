@@ -12,6 +12,7 @@
 #include "enterprise_decor.dm"
 #include "enterprise_economy.dm"
 #include "enterprise_folk.dm"
+#include "enterprise_fright.dm"
 #include "enterprise_furnishing.dm"
 #include "enterprise_guest_kinds.dm"
 #include "enterprise_guests.dm"
@@ -46,4 +47,5 @@
 #include "enterprise_theft.dm"
 #include "enterprise_trouble.dm"
 #include "enterprise_unlocks.dm"
+#include "enterprise_vessels.dm"
 #include "enterprise_worker.dm"

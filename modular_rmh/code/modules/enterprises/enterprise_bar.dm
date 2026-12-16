@@ -47,14 +47,15 @@
 	if(length(wants))
 		patron.create_point_bubble(wants[wish_step++ % length(wants) + 1])
 
-/datum/enterprise_order/proc/get_wish_text(russian)
+/datum/enterprise_order/proc/get_wish_text(mob/reader)
 	if(state != ENTERPRISE_ORDER_STATE_WAIT)
 		return null
+	var/russian = get_preferred_ui_language(reader) == "ru"
 	var/list/parts = list()
-	if(dish_name)
-		parts += get_dish_name(russian)
-	if(drink_name)
-		parts += "[get_drink_name(russian)], [russian ? "от [get_portion()] ед." : "at least [get_portion()] ligulae"]"
+	if(dish_type)
+		parts += enterprise_shown_name(dish_type, reader)
+	if(drink_type)
+		parts += "[get_shown_drink(reader)], [russian ? "от [get_portion()] ед." : "at least [get_portion()] ligulae"][get_vessel_note(russian)]"
 	if(needs_cutlery)
 		parts += russian ? "вилка или ложка" : "a fork or a spoon"
 	var/what = jointext(parts, "; ")
@@ -62,6 +63,9 @@
 	if(isnull(seconds))
 		return russian ? "Ждёт: [what]." : "Waiting for: [what]."
 	return russian ? "Срочно ждёт: [what]. Осталось [seconds] с." : "In a hurry for: [what]. [seconds] s left."
+
+/datum/enterprise_order/proc/get_shown_drink(mob/reader)
+	return enterprise_shown_name(drink_type, reader)
 
 /datum/enterprise_order/proc/is_cutlery(obj/item/thing)
 	return istype(thing, /obj/item/kitchen/fork) || istype(thing, /obj/item/kitchen/spoon)
@@ -88,7 +92,7 @@
 		return NONE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(!is_wanted(tool))
-		to_chat(user, span_warning(russian ? "Гость просил другое. [get_wish_text(TRUE)]" : "The guest asked for something else. [get_wish_text(FALSE)]"))
+		to_chat(user, span_warning("[russian ? "Гость просил другое." : "The guest asked for something else."] [get_wish_text(user)]"))
 		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(tool, spot))
 		return ITEM_INTERACT_BLOCKING

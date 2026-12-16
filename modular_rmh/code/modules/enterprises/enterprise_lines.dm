@@ -26,6 +26,33 @@ GLOBAL_LIST_INIT(enterprise_names_ru, enterprise_read_names("strings/enterprises
 			names[named_type] = copytext(line, mark + 3)
 	return names
 
+/proc/enterprise_person_name(obj/effect/mob_spawn/enterprise_guest/look)
+	var/static/list/datum/species/known = list()
+	var/species_type = initial(look.mob_species)
+	var/datum/species/species = known[species_type]
+	if(!species)
+		species = new species_type
+		known[species_type] = species
+	return species.random_name(initial(look.gender), TRUE)
+
+/proc/enterprise_translates(mob/user)
+	var/client/reader = user?.client
+	if(!reader)
+		return FALSE
+	var/target = isnull(reader.autotranslate_target) ? reader.read_autotranslate_target() : reader.autotranslate_target
+	return get_preferred_ui_language(user) == "ru" || target == AUTOTRANSLATE_LANG_RU
+
+/proc/enterprise_window_data(mob/user)
+	return list(
+		"language" = get_preferred_ui_language(user),
+		"translate" = enterprise_translates(user),
+	)
+
+/proc/enterprise_shown_name(named_type, mob/user)
+	var/name = enterprise_name_of(named_type)
+	var/translated = enterprise_translates(user) ? enterprise_name_of(named_type, TRUE) : null
+	return (translated && translated != name) ? span_tooltip(translated, name) : name
+
 /proc/enterprise_name_of(atom/named_type, russian)
 	if(!named_type)
 		return null

@@ -449,3 +449,77 @@ I see rain, and it is not the sky's fault. = Вижу дождь, и небо в
 Do not lend anything today. Not even advice. = Не давай сегодня в долг. Даже советов.
 Something you love has a crack in it already. = В том, что ты любишь, уже есть трещина.
 The third step will creak. Remember that. = Третья ступенька скрипнет. Запомни это.
+
+[fight_seen]
+They are fighting! Somebody stop them!
+Hey! Hey! Not in here!
+Gods, not again! Keep them off me!
+
+[fight_seen/noble]
+Barbarians! Is there no guard in this house?
+
+[fight_seen/vagrant]
+Ten coppers on the big one!
+
+[fight_seen/sellsword]
+Ha! Put your back into it!
+
+[fight_seen/veteran]
+Elbows in! Who taught you to fight?
+
+[fight_seen/guard]
+Break it up, the pair of you! Now!
+
+[fight_seen/knight]
+Enough! Have you no honour?
+
+[fight_seen/priest]
+Peace! Peace, I beg you!
+
+[theft_seen]
+Stop, thief!
+Thief! Somebody catch that thief!
+
+[kill_seen]
+Murder! Murder!!
+You killed them! Right in front of me!!
+Run! Run for your lives!!
+
+[kill_seen/noble]
+Blood! Guards! GUARDS!!
+
+[kill_seen/guard]
+Drop it! Drop it and do not move!!
+
+[kill_seen/sellsword]
+Cold work. They hang people for that.
+
+[kill_seen/priest]
+Gods have mercy... Murderer!!
+
+[kill_seen/vagrant]
+I saw nothing! I was never here!!
+
+[death_seen]
+Is... is that one dead?!
+Somebody fetch a healer! Quickly!
+
+[work_fight_seen]
+Take it outside! Outside, I said!
+Mind the furniture!
+
+[work_fight_seen/gruff]
+Break a chair and you pay for it!
+
+[work_fight_seen/cheerful]
+Friends, friends! Have a drink instead!
+
+[work_theft_seen]
+Thief! Stop that thief!
+
+[work_kill_seen]
+Murder! Somebody call the guard!!
+Murderer!! Get out of this house!!
+
+[work_death_seen]
+Gods, somebody help them!
