@@ -3,6 +3,7 @@ import { Button, Icon, NoticeBox, Section } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
+import { capitalize, pickName } from '../names';
 import {
   Avatar,
   Chip,
@@ -151,7 +152,7 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
   const drink =
     order.drink &&
     [
-      order.drink,
+      capitalize(pickName(locale, order.drink, order.drink_ru)),
       locale.formatPortion(order.portion),
       order.wish ? locale.board.wish : '',
     ]
@@ -178,7 +179,7 @@ const OrderCard = (props: { locale: Locale; guest: GuestInfo }) => {
       {!!order.dish && (
         <div className="RmhTavern__orderLine">
           <Icon name="drumstick-bite" />
-          <span>{order.dish}</span>
+          <span>{capitalize(pickName(locale, order.dish, order.dish_ru))}</span>
         </div>
       )}
       {!!drink && (

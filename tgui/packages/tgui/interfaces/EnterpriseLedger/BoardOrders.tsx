@@ -23,7 +23,9 @@ export type BoardOrderEntry = {
   id: number;
   guest: string;
   dish: string | null;
+  dish_ru?: string | null;
   drink: string | null;
+  drink_ru?: string | null;
   drunk: boolean;
   served: boolean;
   paid: number;
@@ -142,17 +144,23 @@ const OrderCard = (props: { t: Locale; order: BoardOrder }) => {
   );
 };
 
-const EntryCard = (props: { t: Locale; entry: BoardOrderEntry }) => {
-  const { t, entry } = props;
+const EntryCard = (props: {
+  t: Locale;
+  russian: boolean;
+  entry: BoardOrderEntry;
+}) => {
+  const { t, russian, entry } = props;
+  const dish = (russian && entry.dish_ru) || entry.dish;
+  const drink = (russian && entry.drink_ru) || entry.drink;
   return (
     <div className="QuestBoard__HistoryRow">
       <div className="QuestBoard__HistoryTitle">
         {entry.guest}, {entry.time}
       </div>
-      {!!entry.dish && <Row label={t.dish}>{entry.dish}</Row>}
-      {!!entry.drink && (
+      {!!dish && <Row label={t.dish}>{dish}</Row>}
+      {!!drink && (
         <Row label={t.drink}>
-          {entry.drink}
+          {drink}
           {entry.served && !entry.drunk ? `, ${t.noDrink}` : ''}
         </Row>
       )}
@@ -173,7 +181,8 @@ export const BoardOrders = (props: {
   orders: BoardOrder[];
   log: BoardOrderEntry[];
 }) => {
-  const t = STRINGS[props.lang === 'ru' ? 'ru' : 'en'];
+  const russian = props.lang === 'ru';
+  const t = STRINGS[russian ? 'ru' : 'en'];
   return (
     <div className="QuestBoard__HistoryList">
       {props.orders.length === 0 && (
@@ -187,7 +196,7 @@ export const BoardOrders = (props: {
         <Box className="QuestBoard__Empty">{t.logEmpty}</Box>
       )}
       {props.log.map((entry) => (
-        <EntryCard key={entry.id} t={t} entry={entry} />
+        <EntryCard key={entry.id} t={t} russian={russian} entry={entry} />
       ))}
     </div>
   );

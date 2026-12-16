@@ -29,6 +29,7 @@
 	var/dish_price = 0
 	var/datum/reagent/consumable/drink_type
 	var/drink_name
+	var/drink_price = 0
 	var/list/drink_types
 	var/wish = FALSE
 	var/drunk = FALSE
@@ -83,7 +84,7 @@
 	var/minutes = round(enterprise.get_order_wait() / (1 MINUTES))
 	var/where = patron.table_set?.room?.get_title(russian)
 	if(russian)
-		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].<br>Блюдо: [dish_name].<br>Напиток: [drink_name], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
+		return "<b>Заказ</b><br>[capitalize(patron.name)][where ? ", стол в комнате «[where]»" : ""].<br>Блюдо: [get_dish_name(TRUE)].<br>Напиток: [get_drink_name(TRUE)], не меньше [ENTERPRISE_ORDER_DRINK_PORTION] ед.[wish ? " По желанию, если найдётся." : ""]<br>Принесите на мой стол. Жду [minutes] мин."
 	return "<b>An order</b><br>[capitalize(patron.name)][where ? ", at a table in [where]" : ""].<br>Dish: [dish_name].<br>Drink: [drink_name], at least [ENTERPRISE_ORDER_DRINK_PORTION] units.[wish ? " Only if the house has any." : ""]<br>Bring them to my table. I shall wait [minutes] minutes."
 
 /datum/enterprise_order/proc/post_note()
@@ -114,8 +115,14 @@
 /datum/enterprise_order/proc/can_repeat()
 	return FALSE
 
-/datum/enterprise_order/proc/get_title()
-	return dish_name || drink_name
+/datum/enterprise_order/proc/get_dish_name(russian)
+	return russian ? enterprise_name_of(dish_type, TRUE) : dish_name
+
+/datum/enterprise_order/proc/get_drink_name(russian)
+	return russian ? enterprise_name_of(drink_type, TRUE) : drink_name
+
+/datum/enterprise_order/proc/get_title(russian)
+	return get_dish_name(russian) || get_drink_name(russian)
 
 /datum/enterprise_order/proc/is_tended()
 	return !QDELETED(src) && !QDELETED(patron) && patron.get_goal() == goal && patron.goal_stage == ENTERPRISE_PATRON_STAGE_STAY
@@ -123,19 +130,24 @@
 /datum/enterprise_order/proc/set_dish(obj/item/reagent_containers/food/snacks/dish)
 	dish_type = dish
 	dish_name = initial(dish.name)
-	dish_price = enterprise.get_order_dish_price(dish)
+	dish_price = enterprise.get_serving_price(dish)
+	note_price(dish, enterprise.get_order_dish_price(dish))
 
 /datum/enterprise_order/proc/set_drink(datum/reagent/consumable/drink)
 	drink_type = drink
 	drink_name = initial(drink.name)
 	drink_types = enterprise.order_drink_families[drink] || list(drink)
+	drink_price = enterprise.get_portion_price(drink)
+	note_price(drink, enterprise.get_order_drink_price(drink) * ENTERPRISE_ORDER_DRINK_PORTION)
 
 /datum/enterprise_order/proc/start_waiting()
 	deadline = world.time + get_wait()
 	announce()
 	watch()
+	judge_prices()
 	enterprise.guests_changed()
-	remind()
+	if(!patron.leaving)
+		remind()
 
 /datum/enterprise_order/proc/get_served_turfs()
 	if(goal == ENTERPRISE_PATRON_GOAL_BAR)
@@ -241,12 +253,13 @@
 
 /datum/enterprise_order/proc/drink_from(obj/item/reagent_containers/cup)
 	var/left = ENTERPRISE_ORDER_DRINK_PORTION
+	var/ordered_price = enterprise.get_order_drink_price(drink_type)
 	for(var/drink in drink_types)
 		var/amount = min(left, cup.reagents.get_reagent_amount(drink))
 		if(amount <= 0)
 			continue
 		cup.reagents.remove_reagent(drink, amount)
-		bill += amount * enterprise.get_order_drink_price(drink)
+		bill += drink_price * amount / ENTERPRISE_ORDER_DRINK_PORTION * max(ordered_price ? enterprise.get_order_drink_price(drink) / ordered_price : 1, 1)
 		patron.get_drunk(drink)
 		left -= amount
 		if(left <= 0)
@@ -309,7 +322,7 @@
 /datum/enterprise_order/proc/finish()
 	var/mob/living/simple_animal/enterprise_patron/eater = patron
 	var/datum/enterprise/house = enterprise
-	var/paid = eater.spend(round(bill * ENTERPRISE_ORDER_PRICE_MULTIPLIER * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100))
+	var/paid = eater.spend(max(round(bill * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100, 1), 1))
 	var/tip = eater.spend(house.roll_tip(eater, paid))
 	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
 	house.log_order(src, TRUE, paid, tip)
@@ -413,7 +426,9 @@
 		"time_left" = meal_order.deadline ? max(meal_order.deadline - world.time, 0) : null,
 		"morning" = meal_order.morning,
 		"dish" = meal_order.dish_name,
+		"dish_ru" = meal_order.get_dish_name(TRUE),
 		"drink" = meal_order.drink_name,
+		"drink_ru" = meal_order.get_drink_name(TRUE),
 		"portion" = meal_order.get_portion(),
 		"wish" = meal_order.wish,
 		"urgent" = meal_order.urgent,

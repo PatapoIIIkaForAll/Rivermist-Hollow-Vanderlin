@@ -180,7 +180,7 @@
 		if(length(bottled) == 1)
 			var/datum/reagent/drink = bottled[1]
 			if(drink.volume > 0)
-				entries += list(list(drink.type, pack.cost / drink.volume, list(drink.type)))
+				entries += list(list(drink.type, pack.cost / drink.volume, list(drink.type), pack_type, drink.volume))
 		qdel(bottle)
 	for(var/datum/brewing_recipe/recipe_type as anything in subtypesof(/datum/brewing_recipe))
 		if(IS_ABSTRACT(recipe_type))
@@ -196,16 +196,17 @@
 	return entries
 
 /proc/enterprise_drink_unit_price(drink_type)
-	var/static/list/unit_prices
+	var/static/list/sources
 	if(!ispath(drink_type, /datum/reagent/consumable/ethanol))
 		return 0
-	if(!unit_prices)
-		unit_prices = list()
+	if(!sources)
+		sources = list()
 		for(var/list/entry as anything in enterprise_drink_entries())
-			if(entry[2] > 0 && isnull(unit_prices[entry[1]]))
-				unit_prices[entry[1]] = entry[2]
-	if(!isnull(unit_prices[drink_type]))
-		return unit_prices[drink_type]
+			if(entry[2] > 0 && !sources[entry[1]])
+				sources[entry[1]] = entry
+	var/list/source = sources[drink_type]
+	if(source)
+		return length(source) > 3 ? SSenterprises.market.get_pack_price(source[4]) / source[5] : source[2]
 	var/datum/reagent/drink = GLOB.chemical_reagents_list[drink_type]
 	return drink ? max(drink.price_per_unit, 0) : 0
 
@@ -317,11 +318,10 @@
 	var/value = 0
 	for(var/datum/reagent/drink as anything in source.reagent_list)
 		var/drink_type = drink.type
-		var/drink_name = drink.name
 		var/volume = drink.volume
 		var/list/data = drink.data
 		if(enterprise_is_house_reagent(drink))
-			refused |= drink_name
+			refused |= drink_type
 			continue
 		if(drink_type == /datum/reagent/water)
 			var/kept_water = max(min(volume, water.maximum_volume - water.total_volume), 0)
@@ -331,7 +331,7 @@
 			if(removed > 0)
 				source.remove_reagent(drink_type, removed)
 			if(removed < volume)
-				stayed |= drink_name
+				stayed |= drink_type
 			continue
 		var/stored_type = drink_type == brewed_type ? aged_type : drink_type
 		var/amount = can_hold(stored_type) ? min(volume, drinks.maximum_volume - drinks.total_volume) : 0
@@ -340,8 +340,14 @@
 			source.remove_reagent(drink_type, amount)
 			value += amount * get_unit_price(stored_type)
 		if(amount < volume)
-			stayed |= drink_name
+			stayed |= drink_type
 	return round(value)
+
+/datum/enterprise_keg_store/proc/name_drinks(list/drink_types, russian)
+	var/list/names = list()
+	for(var/drink_type in drink_types)
+		names |= enterprise_name_of(drink_type, russian)
+	return jointext(names, ", ")
 
 /datum/enterprise_keg_store/proc/report_pour(mob/user, value, list/stayed, list/refused, obj/structure/fermentation_keg/keg)
 	var/russian = get_preferred_ui_language(user) == "ru"
@@ -349,9 +355,9 @@
 	if(value > 0)
 		lines += russian ? "Город заплатил за напиток [value]." : "The town has paid [value] for the drink."
 	if(length(refused))
-		lines += russian ? "Не принято, это запасы самого заведения: [jointext(refused, ", ")]." : "Not taken, it is the house's own stock: [jointext(refused, ", ")]."
+		lines += russian ? "Это и так запасы таверны, второй раз их не купят: [name_drinks(refused, TRUE)]." : "This is the house's own stock and is not bought twice: [name_drinks(refused)]."
 	if(length(stayed))
-		lines += russian ? "Не поместилось в хранилище: [jointext(stayed, ", ")]." : "No room in the store for: [jointext(stayed, ", ")]."
+		lines += russian ? "Не поместилось: [name_drinks(stayed, TRUE)]." : "No room in the store for: [name_drinks(stayed)]."
 	if(keg && !keg.loc)
 		lines += russian ? "Пустая бочка убрана на склад." : "The empty keg is put away."
 	else if(keg && !keg.reagents.total_volume)
@@ -472,7 +478,6 @@
 	if(!charge(user, cost))
 		to_chat(user, span_warning(russian ? "Не хватает денег: нужно [cost]." : "There is not enough money: it takes [cost]."))
 		return FALSE
-	var/drink_name = drink.name
 	var/list/data = copy_drink_data(drink.data)
 	if(price > 0)
 		if(isnull(data))
@@ -490,9 +495,9 @@
 		SStreasury.log_to_steward("-[town_paid - cost] from treasury ([enterprise.name] drinks)")
 	var/shown = round(poured, 0.1)
 	if(russian)
-		to_chat(user, span_notice("В бочку налито [shown] ед. «[drink_name]»[cost ? ", заплачено [cost]" : ""]."))
+		to_chat(user, span_notice("В бочку налито [shown] ед.: [enterprise_name_of(drink_type, TRUE)][cost ? ", заплачено [cost]" : ""]."))
 	else
-		to_chat(user, span_notice("[UNIT_FORM_STRING(shown)] of [drink_name] poured into the keg[cost ? " for [cost]" : ""]."))
+		to_chat(user, span_notice("[UNIT_FORM_STRING(shown)] of [enterprise_name_of(drink_type)] poured into the keg[cost ? " for [cost]" : ""]."))
 	log_game("[key_name(user)] drew [shown] of [drink_type] from the [enterprise.name] drinks store for [cost]")
 	refresh(cost > 0)
 	return TRUE
@@ -505,6 +510,7 @@
 		drink_rows += list(list(
 			"id" = "[drink.type]",
 			"name" = drink.name,
+			"name_ru" = enterprise_name_of(drink.type, TRUE),
 			"amount" = round(drink.volume, 0.1),
 			"custom" = !is_standard(drink.type),
 			"price" = get_unit_price(drink.type),

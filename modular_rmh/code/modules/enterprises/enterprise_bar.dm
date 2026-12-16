@@ -52,9 +52,9 @@
 		return null
 	var/list/parts = list()
 	if(dish_name)
-		parts += dish_name
+		parts += get_dish_name(russian)
 	if(drink_name)
-		parts += "[drink_name], [russian ? "от [get_portion()] ед." : "at least [get_portion()] units"]"
+		parts += "[get_drink_name(russian)], [russian ? "от [get_portion()] ед." : "at least [get_portion()] units"]"
 	if(needs_cutlery)
 		parts += russian ? "вилка или ложка" : "a fork or a spoon"
 	var/what = jointext(parts, "; ")

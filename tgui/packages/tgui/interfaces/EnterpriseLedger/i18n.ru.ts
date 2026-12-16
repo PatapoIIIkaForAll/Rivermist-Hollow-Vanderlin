@@ -1,6 +1,7 @@
 import type { Locale } from './types';
 
 const locale: Locale = {
+  language: 'ru',
   windowTitle: 'Книга предприятия',
   enterpriseNames: {
     enterprise: 'Предприятие',
@@ -244,6 +245,8 @@ const locale: Locale = {
     thrown: 'рядом швырнули посуду',
     spilled: 'рядом разлили напиток',
     music: 'играет музыка',
+    dear: 'дерут втридорога',
+    cheap: 'приятные цены',
     rowdy: 'рядом кто-то буянит',
     hurt: 'с гостем обошлись грубо',
     company: 'приятная компания',
@@ -301,16 +304,23 @@ const locale: Locale = {
     clearConfirm: 'Убрать всё?',
     followed: 'Гости заказывают только отсюда.',
     asleep: 'Для вашего уровня владельца такое пока не просят.',
-    kitchenHint: 'Цена справа — сколько гость заплатит за блюдо.',
+    kitchenHint:
+      'Цена блюда: продукты по сегодняшнему рынку, умноженные на полтора, и ваша наценка.',
     taskTitle: 'Меню не составлено',
+    markup: 'Наценка',
+    markupAll: 'Наценка на всё сразу',
+    markupCheap: 'Дешевле обычного: гости довольны',
+    markupFair: 'Обычная цена',
+    markupDear: 'Слишком дорого: гости недовольны',
   },
+  formatMarkup: (value) => `${value}%`,
   formatMenuMissing: (missing) =>
     `Гости просят что угодно. Добавьте ещё ${missing}, и они будут заказывать отсюда.`,
   formatMenuLocked: (count, numeral) =>
     `${count} в списке, с уровня владельца ${numeral}`,
   formatMenuTier: (tier) => `тир ${tier}`,
   formatMenuBarHint: (portion) =>
-    `Цена справа — сколько гость заплатит за порцию, ${portion} ед.`,
+    `Цена порции, ${portion} ед.: сколько напиток стоит на рынке сегодня, умноженное на полтора, и ваша наценка.`,
   formatTaskMenu: (departments) =>
     `${departments.join(' и ')}: пока гости просят что угодно.`,
   shifts: {

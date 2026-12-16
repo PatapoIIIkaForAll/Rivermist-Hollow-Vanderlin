@@ -282,6 +282,9 @@
 	late_line = ENTERPRISE_PATRON_LINE_BAR_LATE
 	request_line = ENTERPRISE_PATRON_LINE_ASK_SPECIAL
 
+/datum/enterprise_order/special_drink/get_drink_name(russian)
+	return russian ? "особый напиток" : drink_name
+
 /datum/enterprise_order/special_drink/get_stay_chance()
 	return 100
 
@@ -310,7 +313,7 @@
 		var/amount = min(left, held.volume)
 		cup.reagents.remove_reagent(held.type, amount)
 		left -= amount
-	bill += patron.get_favour_fee(100) / ENTERPRISE_ORDER_PRICE_MULTIPLIER
+	bill += patron.get_favour_fee(100)
 	drunk = TRUE
 
 /datum/enterprise_shift/proc/make_next_order(mob/living/simple_animal/enterprise_patron/patron)

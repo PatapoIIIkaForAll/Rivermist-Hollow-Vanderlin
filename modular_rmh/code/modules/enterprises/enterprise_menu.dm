@@ -30,9 +30,6 @@
 		cooked |= initial(recipe.output)
 	return cooked
 
-/datum/enterprise/proc/get_order_dish_price(dish_type)
-	return round(SSmerchant.get_item_base_value(dish_type))
-
 /datum/enterprise/proc/get_order_dish_tier(obj/item/reagent_containers/food/snacks/dish_type)
 	return clamp(initial(dish_type.faretype) - 1, 0, ENTERPRISE_ORDER_TOP_TIER)
 
@@ -42,7 +39,7 @@
 	order_dishes = list()
 	var/list/names = list()
 	for(var/obj/item/reagent_containers/food/snacks/dish as anything in get_cooked_dishes())
-		if(!is_order_dish(dish) || get_order_dish_price(dish) <= 0 || (initial(dish.name) in names))
+		if(!is_order_dish(dish) || (initial(dish.name) in names))
 			continue
 		names += initial(dish.name)
 		var/tier = "[get_order_dish_tier(dish)]"
@@ -54,11 +51,8 @@
 /datum/enterprise/proc/get_order_drink_tier(datum/reagent/consumable/drink_type)
 	return clamp(initial(drink_type.quality), 0, ENTERPRISE_ORDER_TOP_TIER)
 
-/datum/enterprise/proc/get_order_drink_price(drink_type)
-	return enterprise_drink_unit_price(drink_type)
-
 /datum/enterprise/proc/note_order_drink(datum/reagent/consumable/drink_type, list/family)
-	if(!ispath(drink_type, /datum/reagent/consumable/ethanol) || drink_type == /datum/reagent/consumable/ethanol || get_portion_price(drink_type) <= 0)
+	if(!ispath(drink_type, /datum/reagent/consumable/ethanol) || drink_type == /datum/reagent/consumable/ethanol || get_order_drink_price(drink_type) <= 0)
 		return
 	var/listed_type = order_drink_names[initial(drink_type.name)]
 	if(listed_type)
@@ -81,42 +75,41 @@
 		note_order_drink(entry[1], entry[3])
 	return order_drinks
 
-/datum/enterprise/proc/get_portion_price(drink_type)
-	return round(ENTERPRISE_ORDER_DRINK_PORTION * get_order_drink_price(drink_type) * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
-
-/datum/enterprise/proc/get_serving_price(dish_type)
-	return round(get_order_dish_price(dish_type) * ENTERPRISE_ORDER_PRICE_MULTIPLIER)
-
-/datum/enterprise/proc/add_menu_item(department, type, name, tier, price, list/look)
+/datum/enterprise/proc/add_menu_item(department, type, tier, list/look)
 	menu_types += type
 	var/list/item = list(
 		"id" = length(menu_types),
 		"department" = department,
-		"name" = name,
+		"name" = enterprise_name_of(type),
+		"name_ru" = enterprise_name_of(type, TRUE),
 		"tier" = tier,
-		"price" = price,
+		"price" = 0,
 	)
 	item += look
 	menu_items += list(item)
 
 /datum/enterprise/proc/get_menu_items()
-	if(menu_items)
-		return menu_items
+	if(!menu_items)
+		list_menu_items()
+	if(world.time >= repriced_until)
+		reprice_menu()
+	return menu_items
+
+/datum/enterprise/proc/list_menu_items()
 	menu_items = list()
 	menu_types = list()
 	var/list/dishes = get_order_dishes()
 	var/list/drinks = get_order_drinks()
 	for(var/tier in 0 to ENTERPRISE_ORDER_TOP_TIER)
 		for(var/obj/item/reagent_containers/food/snacks/dish as anything in dishes["[tier]"])
-			add_menu_item(ENTERPRISE_MENU_KITCHEN, dish, initial(dish.name), tier, get_serving_price(dish), list(
+			add_menu_item(ENTERPRISE_MENU_KITCHEN, dish, tier, list(
 				"icon" = initial(dish.icon),
 				"icon_state" = initial(dish.icon_state),
 			))
 		for(var/datum/reagent/consumable/drink as anything in drinks["[tier]"])
-			add_menu_item(ENTERPRISE_MENU_BAR, drink, initial(drink.name), tier, get_portion_price(drink), list(
+			add_menu_item(ENTERPRISE_MENU_BAR, drink, tier, list(
 				"color" = initial(drink.color),
 			))
-	return menu_items
 
 /datum/enterprise/proc/get_department_items(department, listed_only = FALSE)
 	var/max_tier = get_order_max_tier()
@@ -164,7 +157,7 @@
 	return TRUE
 
 /datum/enterprise/proc/clear_menu(mob/user, department)
-	var/list/listing = menu[department]
+	var/list/listing = istext(department) ? menu[department] : null
 	if(!is_staff(user) || !length(listing))
 		return FALSE
 	listing.Cut()
@@ -176,4 +169,11 @@
 		"max_tier" = get_order_max_tier(),
 		"minimum" = ENTERPRISE_MENU_MIN,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
+		"prices" = get_menu_prices(),
+		"markups" = get_menu_markups(),
+		"markup_min" = ENTERPRISE_MARKUP_MIN,
+		"markup_max" = ENTERPRISE_MARKUP_MAX,
+		"markup_step" = ENTERPRISE_MARKUP_STEP,
+		"markup_fair" = ENTERPRISE_MARKUP_FAIR,
+		"markup_dear" = ENTERPRISE_MARKUP_DEAR,
 	)

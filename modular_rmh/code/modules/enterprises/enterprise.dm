@@ -171,6 +171,8 @@
 			return set_menu_item(ui.user, params["id"], params["listed"])
 		if("menu_clear")
 			return press(ui.user, action) && clear_menu(ui.user, params["department"])
+		if("menu_markup")
+			return set_markup(ui.user, params["id"], params["department"], params["value"])
 	return FALSE
 
 /datum/enterprise/ui_close(mob/user)
@@ -412,6 +414,7 @@ SUBSYSTEM_DEF(enterprises)
 
 /datum/controller/subsystem/enterprises/Initialize()
 	enterprise_drink_entries()
+	market.read_sources()
 	for(var/enterprise_type in subtypesof(/datum/enterprise))
 		get_enterprise(enterprise_type)
 	for(var/enterprise_type in enterprises)

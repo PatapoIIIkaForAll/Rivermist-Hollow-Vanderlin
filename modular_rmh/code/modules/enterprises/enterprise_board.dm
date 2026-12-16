@@ -58,7 +58,9 @@
 		"id" = ++order_log_seq,
 		"guest" = capitalize(order.patron.name),
 		"dish" = order.dish_name,
+		"dish_ru" = order.get_dish_name(TRUE),
 		"drink" = order.drink_name,
+		"drink_ru" = order.get_drink_name(TRUE),
 		"drunk" = order.drunk,
 		"served" = served,
 		"paid" = paid,
@@ -67,7 +69,7 @@
 	if(length(order_log) > ENTERPRISE_ORDER_LOG_MAX)
 		order_log.Cut(ENTERPRISE_ORDER_LOG_MAX + 1)
 	if(!order.patron.shift)
-		note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "paid" = paid, "tip" = tip))
+		note_chronicle(served ? "order_served" : "order_failed", list("guest" = order.patron.guest_kind, "dish" = order.get_title(), "dish_ru" = order.get_title(TRUE), "paid" = paid, "tip" = tip))
 
 /datum/enterprise_order/proc/get_board_data(russian)
 	return list(
@@ -75,8 +77,8 @@
 		"guest" = capitalize(patron.name),
 		"place" = patron.table_set?.room?.get_title(russian),
 		"bar" = goal == ENTERPRISE_PATRON_GOAL_BAR,
-		"dish" = dish_name,
-		"drink" = drink_name,
+		"dish" = get_dish_name(russian),
+		"drink" = get_drink_name(russian),
 		"portion" = get_portion(),
 		"urgent" = urgent,
 		"cutlery" = needs_cutlery,

@@ -295,6 +295,7 @@
 		entries_data += list(list(
 			"id" = "[item_type]",
 			"name" = entry.name,
+			"name_ru" = enterprise_name_of(item_type, TRUE),
 			"icon" = initial(prototype.icon),
 			"icon_state" = initial(prototype.icon_state),
 			"amount" = entry.amount,
@@ -389,7 +390,7 @@
 	var/datum/enterprise/enterprise = stock.enterprise
 	if(!enterprise.is_manager(user) || !enterprise.press(user, action))
 		return FALSE
-	var/item_type = text2path(params["id"])
+	var/item_type = text2path("[params["id"]]")
 	var/datum/enterprise_stock_entry/entry = item_type ? stock.entries[item_type] : null
 	if(!entry || entry.amount < 1)
 		return FALSE

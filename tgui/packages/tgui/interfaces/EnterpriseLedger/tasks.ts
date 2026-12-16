@@ -1,4 +1,5 @@
 import { getUnsetDepartments } from './menu';
+import { pickName } from './names';
 import { getMoodLook, type Tone } from './parts';
 import { getPurposeLabel } from './purposes';
 import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
@@ -96,7 +97,11 @@ export const getTasks = (locale: Locale, data: Data) => {
         id: `wait-${guest.id}`,
         tone: isUrgent(order) ? 'bad' : 'warn',
         icon: order.dish ? 'utensils' : 'beer-mug-empty',
-        title: locale.formatTaskWait(kind, order.dish || order.drink || ''),
+        title: locale.formatTaskWait(
+          kind,
+          pickName(locale, order.dish, order.dish_ru) ||
+            pickName(locale, order.drink, order.drink_ru),
+        ),
         detail:
           guest.goal === 'bar' ? locale.board.atBar : guest.place || undefined,
         left: order.time_left,

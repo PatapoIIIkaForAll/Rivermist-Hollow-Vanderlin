@@ -22,6 +22,7 @@
 #include "enterprise_patron_ai.dm"
 #include "enterprise_patron_reactions.dm"
 #include "enterprise_patrons.dm"
+#include "enterprise_prices.dm"
 #include "enterprise_purposes.dm"
 #include "enterprise_room.dm"
 #include "enterprise_seating.dm"

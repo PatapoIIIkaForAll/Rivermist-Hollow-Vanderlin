@@ -1,6 +1,7 @@
 import type { Locale } from './types';
 
 const locale: Locale = {
+  language: 'en',
   windowTitle: 'Enterprise Ledger',
   enterpriseNames: {
     enterprise: 'Enterprise',
@@ -245,6 +246,8 @@ const locale: Locale = {
     thrown: 'crockery was thrown nearby',
     spilled: 'a drink was spilled nearby',
     music: 'there is music',
+    dear: 'the prices are robbery',
+    cheap: 'the prices are kind',
     rowdy: 'someone is making trouble nearby',
     hurt: 'was treated roughly',
     company: 'enjoys the company',
@@ -302,16 +305,23 @@ const locale: Locale = {
     clearConfirm: 'Take it all off?',
     followed: 'Guests order only from here.',
     asleep: 'Guests do not ask for this at your owner level yet.',
-    kitchenHint: 'The price on the right is what a guest pays for the dish.',
+    kitchenHint:
+      "The price of a dish: its products at today's market price, half as much again, and your markup.",
     taskTitle: 'The menu is not set',
+    markup: 'Markup',
+    markupAll: 'Markup for everything',
+    markupCheap: 'Cheaper than usual: guests are pleased',
+    markupFair: 'The usual price',
+    markupDear: 'Too dear: guests are displeased',
   },
+  formatMarkup: (value) => `${value}%`,
   formatMenuMissing: (missing) =>
     `Guests ask for anything. Add ${missing} more and they will order from here.`,
   formatMenuLocked: (count, numeral) =>
     `${count} listed, from owner level ${numeral}`,
   formatMenuTier: (tier) => `tier ${tier}`,
   formatMenuBarHint: (portion) =>
-    `The price on the right is what a guest pays for one serving, ${portion} units.`,
+    `The price of a ${portion} unit portion: the drink at today's market price, half as much again, and your markup.`,
   formatTaskMenu: (departments) =>
     `${departments.join(' and ')}: guests ask for anything until then.`,
   shifts: {

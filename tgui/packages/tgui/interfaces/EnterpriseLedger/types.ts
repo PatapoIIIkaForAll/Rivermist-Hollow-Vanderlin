@@ -46,7 +46,9 @@ export type GuestOrder = {
   time_left: number | null;
   morning: BooleanLike;
   dish: string | null;
+  dish_ru?: string | null;
   drink: string | null;
+  drink_ru?: string | null;
   portion: number;
   wish: BooleanLike;
   urgent: BooleanLike;
@@ -101,6 +103,7 @@ export type ChronicleEntry = {
   guest?: string;
   killer?: string;
   dish?: string;
+  dish_ru?: string | null;
   paid?: number;
   tip?: number;
   spilled?: BooleanLike;
@@ -147,6 +150,7 @@ export type MenuItem = {
   id: number;
   department: MenuDepartment;
   name: string;
+  name_ru?: string | null;
   tier: number;
   price: number;
   icon?: string | null;
@@ -159,6 +163,13 @@ export type MenuData = {
   max_tier: number;
   minimum: number;
   portion: number;
+  prices: number[];
+  markups: Record<string, number>;
+  markup_min: number;
+  markup_max: number;
+  markup_step: number;
+  markup_fair: number;
+  markup_dear: number;
 };
 
 export type ShiftRules = {
@@ -329,6 +340,7 @@ export type RoomData = {
 
 export type StockEntry = IconInfo & {
   id: string;
+  name_ru?: string | null;
   amount: number;
   price: number;
   buyout: number;
@@ -337,6 +349,7 @@ export type StockEntry = IconInfo & {
 export type KegDrink = {
   id: string;
   name: string;
+  name_ru?: string | null;
   amount: number;
   custom: BooleanLike;
   price: number;
@@ -370,6 +383,7 @@ export type StockData = {
 };
 
 export type Locale = {
+  language: 'ru' | 'en';
   windowTitle: string;
   enterpriseNames: Record<string, string>;
   pages: Record<string, string>;
@@ -586,7 +600,13 @@ export type Locale = {
     asleep: string;
     kitchenHint: string;
     taskTitle: string;
+    markup: string;
+    markupAll: string;
+    markupCheap: string;
+    markupFair: string;
+    markupDear: string;
   };
+  formatMarkup: (value: number) => string;
   formatMenuMissing: (missing: number) => string;
   formatMenuLocked: (count: number, numeral: string) => string;
   formatMenuTier: (tier: number) => string;

@@ -12,6 +12,7 @@ import {
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
+import { capitalize, pickName } from './names';
 import { Chip, Meter, Tier } from './parts';
 import type { KegData, KegDrink, Locale, StockData, StockEntry } from './types';
 import { useIconRefs } from './useIconRefs';
@@ -56,7 +57,7 @@ const KegRow = (props: KegRowProps) => {
     <div className="RmhTavern__line">
       <Icon name="wine-glass" color="label" />
       <span className="RmhTavern__lineText">
-        {drink.name}
+        {capitalize(pickName(locale, drink.name, drink.name_ru))}
         {!!drink.custom && (
           <Box inline ml={0.5}>
             <Chip tone="plum">{locale.kegs.other}</Chip>
@@ -210,7 +211,7 @@ const StockRow = (props: StockRowProps) => {
         )}
       </span>
       <div className="RmhTavern__lineText">
-        <div>{entry.name}</div>
+        <div>{capitalize(pickName(locale, entry.name, entry.name_ru))}</div>
         <Meter value={entry.amount} max={cap} />
       </div>
       <Box color="label" textAlign="right">

@@ -1,3 +1,4 @@
+import { pickName } from './names';
 import { Empty, getGroupLabel, type Tone } from './parts';
 import type { ChronicleEntry, ChronicleKind, Locale, RoomInfo } from './types';
 
@@ -57,7 +58,11 @@ export const Chronicle = (props: ChronicleProps) => {
               className={`RmhTavern__eventDot RmhTavern__eventDot--${CHRONICLE_TONES[entry.kind] || 'dim'}`}
             />
             <span className="RmhTavern__eventText">
-              {locale.formatChronicle(entry, guest, room)}
+              {locale.formatChronicle(
+                { ...entry, dish: pickName(locale, entry.dish, entry.dish_ru) },
+                guest,
+                room,
+              )}
             </span>
           </div>
         );
