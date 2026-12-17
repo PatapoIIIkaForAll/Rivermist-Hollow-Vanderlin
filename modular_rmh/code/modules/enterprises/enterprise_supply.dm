@@ -295,8 +295,9 @@
 	while(length(hungry))
 		var/datum/enterprise_order/next = get_most_urgent(hungry)
 		hungry -= next
-		if(ready[next.dish_type] > 0)
-			ready[next.dish_type]--
+		var/spare = ready[next.dish_type]
+		if(spare > 0)
+			ready[next.dish_type] = spare - 1
 			continue
 		if(world.time < next.retry_at || is_being_cooked(next))
 			continue

@@ -1,6 +1,6 @@
 /datum/erp_preference/bitflag/tavern_advances
 	name = "Tavern Advances"
-	description = "When a pleasure house shares the roof with a tavern, its guests may make advances to you while you work a shift there: ask for a special service or a special drink, pull you onto a lap, tuck a tip into your bodice. Nothing happens until you agree to it."
+	description = "When a pleasure house shares the roof with a tavern, its guests may make advances to you while you work a shift there: ask for a special service or a special drink, pull you onto a lap, tuck a tip into your bodice. They ask first and wait for your answer; the only thing that comes without asking is a pat on the rear in passing."
 	category = "Mobs"
 	flags = list(
 		"Male guests" = HORNY_MOBS_TAG_MALES,

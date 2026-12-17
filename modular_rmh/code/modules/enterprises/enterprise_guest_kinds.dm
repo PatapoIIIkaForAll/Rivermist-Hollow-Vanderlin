@@ -114,8 +114,12 @@
 	gender = FEMALE
 	mob_species = /datum/species/human/northern
 
+/datum/outfit/adventurers_guildmaster/ranger/enterprise
+	name = "Enterprise Guildmaster"
+	ring = null
+
 /obj/effect/mob_spawn/enterprise_guest/guildmaster
-	outfit = /datum/outfit/adventurers_guildmaster/ranger
+	outfit = /datum/outfit/adventurers_guildmaster/ranger/enterprise
 	gender = MALE
 	mob_species = /datum/species/dwarf/mountain
 

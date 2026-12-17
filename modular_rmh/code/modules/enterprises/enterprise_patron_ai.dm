@@ -25,6 +25,8 @@
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(ENTERPRISE_PATRON_STAGE_SEEK)
 			var/turf/target = find_target(patron)
+			if(QDELETED(patron) || patron.get_goal() != goal)
+				return SUBTREE_RETURN_FINISH_PLANNING
 			if(!target)
 				nothing_found(patron)
 				return SUBTREE_RETURN_FINISH_PLANNING
@@ -73,9 +75,9 @@
 	goal = ENTERPRISE_PATRON_GOAL_BAR
 
 /datum/ai_planning_subtree/enterprise_patron/find_bar/find_target(mob/living/simple_animal/enterprise_patron/patron)
-	var/list/claimed = patron.enterprise.get_claimed_seats(patron)
-	var/datum/enterprise_seating/bar = patron.enterprise.find_seating(TRUE, claimed, patron)
-	return patron.claim_seat(bar?.get_free_chair(claimed, patron))
+	var/datum/enterprise/house = patron.enterprise
+	var/datum/enterprise_seating/bar = house.find_seating(TRUE, house.get_claimed_seats(patron), patron)
+	return patron.claim_seat(bar?.get_free_chair(house.get_claimed_seats(patron), patron))
 
 /datum/ai_planning_subtree/enterprise_patron/find_bar/nothing_found(mob/living/simple_animal/enterprise_patron/patron)
 	patron.complain(ENTERPRISE_PATRON_LINE_NO_BAR)
@@ -86,11 +88,15 @@
 	goal = ENTERPRISE_PATRON_GOAL_TABLE
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/find_target(mob/living/simple_animal/enterprise_patron/patron)
-	var/list/claimed = patron.enterprise.get_claimed_seats(patron)
-	var/datum/enterprise_seating/free_set = patron.table_set || patron.enterprise.find_seating(FALSE, claimed, patron, patron.slip_stay > 0)
-	if(!free_set || (free_set != patron.table_set && !patron.take_seat(free_set)))
-		return null
-	return patron.claim_seat(free_set.get_free_chair(claimed, patron))
+	var/datum/enterprise/house = patron.enterprise
+	for(var/attempt in 1 to ENTERPRISE_PATRON_SEAT_TRIES)
+		if(patron.table_set)
+			break
+		var/datum/enterprise_seating/free_set = house.find_seating(FALSE, house.get_claimed_seats(patron), patron, patron.slip_stay > 0)
+		if(!free_set)
+			return null
+		patron.take_seat(free_set)
+	return patron.claim_seat(patron.table_set?.get_free_chair(house.get_claimed_seats(patron), patron))
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/nothing_found(mob/living/simple_animal/enterprise_patron/patron)
 	if(!patron.slip_stay)
