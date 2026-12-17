@@ -57,6 +57,7 @@
 	dummy.regenerate_icons()
 	dummy.update_inv_hands()
 	dressed[key] = dummy.appearance
+	dummy.defer_body_parts_update = TRUE
 	qdel(dummy)
 	return dressed[key]
 
