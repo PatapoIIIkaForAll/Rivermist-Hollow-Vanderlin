@@ -407,6 +407,9 @@
 		upgrades_data += list(lines[fixture_type])
 	return upgrades_data
 
+/datum/enterprise_room/proc/get_effect(at_level, russian)
+	return template && enterprise.has_feature(template.feature) ? template.get_effect(src, at_level, russian) : null
+
 /datum/enterprise_room/ui_static_data(mob/user)
 	return list("language" = get_preferred_ui_language(user))
 
@@ -444,8 +447,8 @@
 		"page_seq" = page_seq,
 		"level" = level,
 		"max_level" = max(level, enterprise.get_max_room_level()),
-		"effect" = template?.get_effect(src, level, russian),
-		"next_effect" = enterprise.can_upgrade_to(level + 1) ? template?.get_effect(src, level + 1, russian) : null,
+		"effect" = get_effect(level, russian),
+		"next_effect" = enterprise.can_upgrade_to(level + 1) ? get_effect(level + 1, russian) : null,
 		"upgrade_cost" = enterprise.can_upgrade_to(level + 1) ? enterprise.get_upgrade_cost(src) : 0,
 		"can_grade" = enterprise.can_spend_grade(level + 1),
 		"funds" = enterprise.book_balance + enterprise.get_bank_balance(user),

@@ -29,7 +29,7 @@ import { useIconRefs } from '../useIconRefs';
 
 const ICON_SIZE = '32px';
 const DEFAULT_DRINK_COLOR = '#b8863b';
-const MARKUP_STEP_PIXELS = 11;
+const MARKUP_STEP_PIXELS = 22;
 
 const DEPARTMENT_ICONS: Record<MenuDepartment, string> = {
   kitchen: 'drumstick-bite',

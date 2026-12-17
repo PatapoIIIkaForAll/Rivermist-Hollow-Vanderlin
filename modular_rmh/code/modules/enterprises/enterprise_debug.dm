@@ -26,6 +26,7 @@
 			else
 				return FALSE
 		patron.next_prank = 0
+	calm_until = 0
 	return length(patrons) > 0
 
 /datum/enterprise/proc/debug_act(action, list/params, mob/user)
@@ -89,7 +90,7 @@
 		if("debug_shift_rest")
 			for(var/id in shifts)
 				var/datum/enterprise_shift/shift = shifts[id]
-				shift.ready_at = 0
+				shift.worked_day = -1
 			return TRUE
 		if("debug_hands")
 			var/energy = params["energy"]

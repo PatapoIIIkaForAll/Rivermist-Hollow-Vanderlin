@@ -103,6 +103,11 @@
 	var/name = enterprise_name_of(named_type)
 	return (name && translated) ? "<span title=\"[enterprise_name_of(named_type, TRUE)]\">[name]</span>" : name
 
+/datum/enterprise_order/proc/choose_spot()
+	note_spot = enterprise.find_bar_stand(patron) || note_spot
+	note_table = enterprise.get_bar_piece(note_spot) || note_table
+	return note_spot
+
 /datum/enterprise_order/proc/post_note()
 	state = ENTERPRISE_ORDER_STATE_WAIT
 	var/obj/item/paper/enterprise_order/paper = new(note_table)
@@ -450,7 +455,7 @@
 	if(order?.state != ENTERPRISE_ORDER_STATE_NOTE)
 		return
 	patron.claim_seat(null)
-	return order.note_spot
+	return order.choose_spot()
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/order/nothing_found(mob/living/simple_animal/enterprise_patron/patron)
 	if(!patron.morning_order)
@@ -483,9 +488,7 @@
 	return (lodging["taken"] + 1) * 2 <= lodging["rooms"]
 
 /datum/enterprise/proc/make_order(mob/living/simple_animal/enterprise_patron/patron, morning)
-	var/turf/table_turf = find_note_table()
-	var/turf/stand = table_turf ? get_note_stand(table_turf, patron) : null
-	if(!stand)
+	if(!find_bar_stand(patron))
 		return null
 	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
 	var/list/dishes = get_offer(ENTERPRISE_MENU_KITCHEN)
@@ -496,8 +499,6 @@
 		return null
 	var/datum/enterprise_order/order = new(patron, src)
 	order.morning = morning
-	order.note_table = table_turf
-	order.note_spot = stand
 	if(dish)
 		order.set_dish(dish)
 	order.set_drink(drink)

@@ -181,6 +181,69 @@
 					best_distance = distance
 	return best
 
+/datum/enterprise
+	var/alist/door_ways
+
+/datum/enterprise/proc/get_door_ways(mob/living/simple_animal/enterprise_folk/walker)
+	if(door_ways)
+		return door_ways
+	var/turf/start = get_entrance_turf()
+	if(!start || !walker)
+		return alist()
+	door_ways = alist()
+	door_ways[start] = 0
+	var/squeezes = walker.pass_flags & PASSMOB
+	walker.pass_flags |= PASSMOB
+	var/list/turf/queue = list(start)
+	var/position = 1
+	while(position <= length(queue))
+		var/turf/current = queue[position]
+		position++
+		var/obj/structure/stairs/stairs = locate() in current
+		for(var/direction in GLOB.cardinals)
+			var/turf/next = stairs ? stairs.get_transit_destination(direction) : get_step(current, direction)
+			if(!next || !isnull(door_ways[next]) || !contains(next))
+				continue
+			var/obj/structure/door/door = locate() in next
+			if(door ? (door.locked() && current != start) : !current.reachableTurftest(walker, next))
+				continue
+			door_ways[next] = door_ways[current] + 1
+			queue += next
+	if(!squeezes)
+		walker.pass_flags &= ~PASSMOB
+	return door_ways
+
+/datum/enterprise/proc/find_bar_stand(mob/living/simple_animal/enterprise_folk/walker)
+	var/list/turf/pieces = get_bar_turfs()
+	if(!length(pieces))
+		return null
+	var/list/turf/taken = list()
+	for(var/mob/living/simple_animal/enterprise_patron/other as anything in patrons)
+		if(other != walker && other.meal_order?.state == ENTERPRISE_ORDER_STATE_NOTE)
+			taken += other.meal_order.note_spot
+	var/alist/ways = get_door_ways(walker)
+	var/turf/best
+	var/best_rank = INFINITY
+	for(var/turf/piece as anything in pieces)
+		for(var/turf/spot as anything in RANGE_TURFS(ENTERPRISE_ORDER_NOTE_SPAN, piece))
+			if(isnull(ways[spot]) || (spot in taken))
+				continue
+			var/rank = ways[spot] + (get_dist(spot, piece) - 1) * ENTERPRISE_ORDER_FAR_PENALTY + ((locate(/obj/structure/chair) in spot) ? ENTERPRISE_ORDER_CHAIR_PENALTY : 0)
+			if(rank < best_rank && !spot.is_blocked_turf(FALSE, null, list(walker)))
+				best = spot
+				best_rank = rank
+	return best || get_note_stand(find_note_table(), walker)
+
+/datum/enterprise/proc/get_bar_piece(turf/stand)
+	var/turf/best
+	var/best_distance = INFINITY
+	for(var/turf/piece as anything in get_bar_turfs())
+		var/distance = abs(piece.x - stand.x) + abs(piece.y - stand.y)
+		if(piece.z == stand.z && distance < best_distance)
+			best = piece
+			best_distance = distance
+	return best
+
 /datum/enterprise/proc/get_note_stand(turf/table_turf, atom/near)
 	var/list/turf/spots = list()
 	for(var/direction in GLOB.cardinals)

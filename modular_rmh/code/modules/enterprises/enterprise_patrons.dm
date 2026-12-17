@@ -276,6 +276,12 @@
 	return FALSE
 
 /mob/living/simple_animal/enterprise_patron/proc/give_up()
+	if(!slipping)
+		start_slipping()
+		goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
+		walk_until = 0
+		stop_walking()
+		return
 	if(leaving)
 		leave()
 		return

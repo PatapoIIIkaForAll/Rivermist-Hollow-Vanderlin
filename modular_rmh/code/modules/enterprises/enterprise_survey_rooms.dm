@@ -116,6 +116,7 @@
 	rooms = list()
 	guest_rooms.Cut()
 	exit_doors = null
+	door_ways = null
 	get_own_lock_ids()
 
 	var/list/datum/enterprise_room/pockets = list()

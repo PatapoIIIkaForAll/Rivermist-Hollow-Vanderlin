@@ -89,6 +89,10 @@
 	if(!walk_goal)
 		return
 	halt()
+	if(!succeeded && !slipping)
+		start_slipping()
+		return
+	stop_slipping()
 	if(succeeded || leaving)
 		return
 	next_search = world.time + ENTERPRISE_HAND_RETRY_TIME
@@ -104,6 +108,14 @@
 	if(near)
 		return here && there && here.z == there.z && get_dist(here, there) <= 1
 	return here == there
+
+/mob/living/simple_animal/enterprise_folk/worker/proc/is_crowded(turf/goal)
+	if(!isturf(goal) || goal == loc)
+		return FALSE
+	for(var/mob/living/other in goal)
+		if(other.density)
+			return TRUE
+	return FALSE
 
 /mob/living/simple_animal/enterprise_folk/worker/proc/drop_chore()
 	var/datum/enterprise_chore/dropped = chore
@@ -132,8 +144,8 @@
 	if(!chore && world.time >= next_search)
 		next_search = world.time + ENTERPRISE_HAND_SEARCH_TIME
 		take_chore(hand.find_chore())
-	near = chore ? chore.near : FALSE
 	var/atom/goal = chore ? chore.get_spot() : hand.get_home()
+	near = chore?.near || is_crowded(goal)
 	if(!goal || is_at(goal))
 		if(chore)
 			chore.work()

@@ -130,6 +130,7 @@
 
 /obj/effect/mob_spawn/enterprise_guest/seer/old
 	gender = FEMALE
+	greying = TRUE
 	mob_species = /datum/species/human/northern
 
 /mob/living/simple_animal/enterprise_patron/labourer

@@ -153,7 +153,7 @@
 /obj/item/reagent_containers/food/snacks/cooked/frysteak = жареный стейк
 /obj/item/reagent_containers/food/snacks/cooked/frysteak_onion = жареный стейк с луком
 /obj/item/reagent_containers/food/snacks/cooked/frysteak_tatos = жареный стейк с картошкой
-/obj/item/reagent_containers/food/snacks/cooked/griddledog = лепёшка с колбаской
+/obj/item/reagent_containers/food/snacks/cooked/griddledog = лепёшка с сосиской
 /obj/item/reagent_containers/food/snacks/cooked/ham = окорок
 /obj/item/reagent_containers/food/snacks/cooked/herbbird = птица с травами
 /obj/item/reagent_containers/food/snacks/cooked/herbsteak = стейк с травами
@@ -161,9 +161,9 @@
 /obj/item/reagent_containers/food/snacks/cooked/royal_truffle = королевские трюфели
 /obj/item/reagent_containers/food/snacks/cooked/sausage = колбаса
 /obj/item/reagent_containers/food/snacks/cooked/sausage/wiener = сосиска
-/obj/item/reagent_containers/food/snacks/cooked/sausage_cabbage = колбаска на капусте
-/obj/item/reagent_containers/food/snacks/cooked/sausage_onion = колбаска с луком
-/obj/item/reagent_containers/food/snacks/cooked/sausage_potato = колбаска на картошке
+/obj/item/reagent_containers/food/snacks/cooked/sausage_cabbage = сосиска на капусте
+/obj/item/reagent_containers/food/snacks/cooked/sausage_onion = сосиска с луком
+/obj/item/reagent_containers/food/snacks/cooked/sausage_potato = сосиска на картошке
 /obj/item/reagent_containers/food/snacks/cooked/sausage_sticked = колбаса на палочке
 /obj/item/reagent_containers/food/snacks/cooked/strange = жареное странное мясо
 /obj/item/reagent_containers/food/snacks/cooked/truffle = жареные трюфели
@@ -211,7 +211,7 @@
 /obj/item/reagent_containers/food/snacks/fish/shrimp = креветка
 /obj/item/reagent_containers/food/snacks/fish/swordfish = меч-рыба
 /obj/item/reagent_containers/food/snacks/foodbase/applegriddlecake_raw = сырая яблочная лепёшка
-/obj/item/reagent_containers/food/snacks/foodbase/berrygriddlecake_raw = сырая джексовая лепёшка
+/obj/item/reagent_containers/food/snacks/foodbase/berrygriddlecake_raw = сырая лепёшка с джексовыми ягодами
 /obj/item/reagent_containers/food/snacks/foodbase/biscuit_raw = сырое изюмное печенье
 /obj/item/reagent_containers/food/snacks/foodbase/cheesebun_raw = сырая сырная булочка
 /obj/item/reagent_containers/food/snacks/foodbase/cheesewheel_start = незаконченное сырное колесо
@@ -226,7 +226,7 @@
 /obj/item/reagent_containers/food/snacks/foodbase/dottart_base/tangerine = сырой мандариновый тарточек
 /obj/item/reagent_containers/food/snacks/foodbase/fritter_raw = сырой яблочный пончик
 /obj/item/reagent_containers/food/snacks/foodbase/griddlecake_raw = сырая лепёшка
-/obj/item/reagent_containers/food/snacks/foodbase/griddledog_raw = сырая лепёшка с колбаской
+/obj/item/reagent_containers/food/snacks/foodbase/griddledog_raw = сырая лепёшка с сосиской
 /obj/item/reagent_containers/food/snacks/foodbase/handpieraw = сырой пирожок
 /obj/item/reagent_containers/food/snacks/foodbase/hardtack_raw = сырой сухарь
 /obj/item/reagent_containers/food/snacks/foodbase/huskbunbase = солнцетростниковая оболочка
@@ -270,7 +270,7 @@
 /obj/item/reagent_containers/food/snacks/grenzelbun = булочка с сосиской
 /obj/item/reagent_containers/food/snacks/griddlecake = лепёшка
 /obj/item/reagent_containers/food/snacks/griddlecake/apple = яблочная лепёшка
-/obj/item/reagent_containers/food/snacks/griddlecake/berry = джексовая лепёшка
+/obj/item/reagent_containers/food/snacks/griddlecake/berry = лепёшка с джексовыми ягодами
 /obj/item/reagent_containers/food/snacks/griddlecake/lemon = лимонная лепёшка
 /obj/item/reagent_containers/food/snacks/handpie = пирожок
 /obj/item/reagent_containers/food/snacks/hardtack = сухарь

@@ -231,7 +231,6 @@ export type ShiftRules = {
   id: string;
   departments: MenuDepartment[];
   length: number;
-  rest: number;
   interval: number;
   crowd: number;
   wait: number;
@@ -261,7 +260,7 @@ export type ShiftData = {
   active: BooleanLike;
   closing: BooleanLike;
   left: number | null;
-  rest_left: number;
+  rest_left: number | null;
   block: ShiftBlock | null;
   workers: string[];
   mine: BooleanLike;

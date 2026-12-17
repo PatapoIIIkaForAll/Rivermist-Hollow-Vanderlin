@@ -47,7 +47,19 @@
 	return waiting >= count_shift_hands() * ENTERPRISE_SHIFT_HANDFUL
 
 /datum/enterprise/proc/has_free_place(bar)
-	return !isnull(find_seating(bar, get_claimed_seats()))
+	var/list/obj/structure/claimed = get_claimed_seats()
+	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
+		if(patron.leaving || patron.seat || patron.table_set || patron.goal_stage == ENTERPRISE_PATRON_STAGE_STAY || (patron.get_goal() == ENTERPRISE_PATRON_GOAL_BAR) != bar)
+			continue
+		var/datum/enterprise_seating/taken = find_seating(bar, claimed)
+		if(!taken)
+			return FALSE
+		if(bar)
+			claimed += taken.get_free_chair(claimed)
+			continue
+		for(var/datum/enterprise_fixture/fixture as anything in taken.chairs)
+			claimed += fixture.get_thing()
+	return !isnull(find_seating(bar, claimed))
 
 /datum/enterprise/proc/get_shift_rules()
 	var/list/rules = list()
@@ -85,7 +97,7 @@
 	var/closing = FALSE
 	var/started_at = 0
 	var/ends_at = 0
-	var/ready_at = 0
+	var/worked_day = -1
 	var/next_guest = 0
 	var/last_seen = 0
 	var/door_warned = FALSE
@@ -115,7 +127,6 @@
 		"id" = id,
 		"departments" = enterprise.get_departments(departments),
 		"length" = ENTERPRISE_SHIFT_LENGTH,
-		"rest" = ENTERPRISE_SHIFT_REST,
 		"interval" = interval,
 		"crowd" = crowd,
 		"wait" = wait,
@@ -129,7 +140,7 @@
 		return "closed"
 	if(!enterprise.is_goal_open(goal))
 		return "zone"
-	if(world.time < ready_at)
+	if(worked_day == enterprise.day_count)
 		return "rest"
 	for(var/department in enterprise.get_departments(departments))
 		if(!enterprise.is_menu_set(department))
@@ -144,13 +155,14 @@
 	var/list/names = list()
 	for(var/worker_ref in workers)
 		names += workers[worker_ref]
+	var/block = active ? null : get_block()
 	return list(
 		"id" = id,
 		"active" = active,
 		"closing" = closing,
 		"left" = active ? max(ends_at - world.time, 0) : null,
-		"rest_left" = max(ready_at - world.time, 0),
-		"block" = active ? null : get_block(),
+		"rest_left" = block == "rest" ? enterprise.get_time_to_dawn() : null,
+		"block" = block,
 		"workers" = names,
 		"mine" = is_worker(user),
 		"guests" = count_guests(),
@@ -188,6 +200,8 @@
 	active = TRUE
 	closing = FALSE
 	door_warned = FALSE
+	worked_day = enterprise.day_count
+	enterprise.calm_down()
 	started_at = world.time
 	ends_at = world.time + ENTERPRISE_SHIFT_LENGTH
 	next_guest = world.time + ENTERPRISE_SHIFT_LEAD
@@ -353,7 +367,8 @@
 	)
 	active = FALSE
 	closing = FALSE
-	ready_at = world.time + ENTERPRISE_SHIFT_REST
+	if(!total)
+		worked_day = -1
 	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned][tips ? ", чаевые [tips]" : ""].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned][tips ? ", tips [tips]" : ""].")
 	log_game("The [id] shift in the [enterprise.name] is over: [served] served, [missed] missed, [earned] earned, [tips] in tips.")
 	enterprise.note_chronicle("shift_done", list("shift" = id, "count" = served, "missed" = missed, "paid" = earned, "tip" = tips))

@@ -5,19 +5,22 @@
 
 /proc/enterprise_handbook_html(language, datum/enterprise/enterprise)
 	var/static/list/books = list()
+	var/static/list/amounts = list(
+		"en" = list("one line", "two lines", "three lines", "four lines", "five lines"),
+		"ru" = list("одна строка", "две строки", "три строки", "четыре строки", "пять строк"),
+	)
 	var/list/known = enterprise?.get_features_data() || list()
-	var/key = "[language]|[jointext(known, ",")]"
+	var/minimum = enterprise?.get_menu_minimum() || 1
+	var/key = "[language]|[minimum]|[jointext(known, ",")]"
 	if(books[key])
 		return books[key]
 	var/static/list/numbers = list(
-		"menu" = ENTERPRISE_MENU_MIN,
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
 		"low" = ENTERPRISE_MARKUP_MIN,
 		"fair" = ENTERPRISE_MARKUP_FAIR,
 		"dear" = ENTERPRISE_MARKUP_DEAR,
 		"high" = ENTERPRISE_MARKUP_MAX,
 		"shift" = ENTERPRISE_SHIFT_LENGTH / (1 MINUTES),
-		"rest" = ENTERPRISE_SHIFT_REST / (1 MINUTES),
 		"patience" = ENTERPRISE_HAND_PATIENCE,
 	)
 	var/list/html = list()
@@ -44,7 +47,8 @@
 			html += "<p>[line]</p>"
 		else if(length(html) && html[length(html)] != "<br>" && !findtext(html[length(html)], "</h2>"))
 			html += "<br>"
-	var/text = html.Join()
+	var/list/forms = amounts[language]
+	var/text = replacetext(html.Join(), "{menu}", forms[min(minimum, length(forms))])
 	for(var/word in numbers)
 		text = replacetext(text, "{[word]}", "[numbers[word]]")
 	books[key] = text

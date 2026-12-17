@@ -17,6 +17,9 @@
 		/obj/item/reagent_containers/food/snacks/raw_pie,
 		/obj/item/reagent_containers/food/snacks/raw_tart,
 		/obj/item/reagent_containers/food/snacks/dough_base,
+		/obj/item/reagent_containers/food/snacks/tallow,
+		/obj/item/reagent_containers/food/snacks/cooked/strange,
+		/obj/item/reagent_containers/food/snacks/produce/coffeebeansroasted,
 	)
 	if(!ispath(dish, /obj/item/reagent_containers/food/snacks) || is_path_in_list(dish, unfinished) || (initial(dish.foodtype) & RAW))
 		return FALSE
@@ -143,8 +146,14 @@
 			found += list(item)
 	return found
 
+/datum/enterprise
+	var/list/menu_minimums = list(1, 2, 3, 5, 5)
+
+/datum/enterprise/proc/get_menu_minimum()
+	return get_level_entry(menu_minimums, owner_level)
+
 /datum/enterprise/proc/is_menu_set(department)
-	return length(get_department_items(department, TRUE)) >= ENTERPRISE_MENU_MIN
+	return length(get_department_items(department, TRUE)) >= get_menu_minimum()
 
 /datum/enterprise/proc/get_offer(department)
 	return get_department_items(department, is_menu_set(department))
@@ -189,7 +198,7 @@
 	return list(
 		"listed" = menu,
 		"departments" = get_departments(menu),
-		"minimum" = ENTERPRISE_MENU_MIN,
+		"minimum" = get_menu_minimum(),
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
 		"markups" = has_feature(ENTERPRISE_FEATURE_MOOD) ? get_menu_markups() : null,
 		"markup_min" = ENTERPRISE_MARKUP_MIN,

@@ -301,7 +301,7 @@
 	zone = ENTERPRISE_ZONE_TABLES
 
 /datum/enterprise_room_template/service_hall/matches(datum/enterprise_room/room)
-	return room.kind == ENTERPRISE_ROOM_COMMON
+	return room.kind == ENTERPRISE_ROOM_COMMON || (room.stairwell && room.count_listed(/obj/structure/table) && room.count_listed(/obj/structure/chair))
 
 /datum/enterprise_room_template/service_hall/get_effect(datum/enterprise_room/room, level, russian)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -375,15 +375,13 @@
 			if(!ahead)
 				return refuse_terrace(region, judged)
 			var/list/met = judged[ahead]
-			if(met)
-				if(met != region)
-					return refuse_terrace(region, judged)
-				continue
-			if(seen[ahead] == ENTERPRISE_PREMISES_TAKEN)
+			if(met == region || seen[ahead] == ENTERPRISE_PREMISES_TAKEN)
 				continue
 			if(blocks_terrace(current, ahead, direction) || (locate(/obj/structure/stairs) in ahead))
 				fenced = TRUE
 				continue
+			if(met)
+				return refuse_terrace(region, judged)
 			if(!istype(ahead, /turf/open) || ahead.loc != place || !holds_terrace(ahead))
 				continue
 			judged[ahead] = region

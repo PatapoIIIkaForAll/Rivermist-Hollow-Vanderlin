@@ -3,7 +3,7 @@
 The tavern ledger lies on its stand. It holds the till, the menu, the shifts and the people. Anyone who works here may open it.
 
 First of all:
-- write a menu, at least {menu} lines to a section;
+- write a menu, at least {menu} to a section;
 - see that the front door is unlocked;
 - start a shift or send for a guest.
 
@@ -58,14 +58,15 @@ A manager may set it anywhere from {low} to {high}%. Above {dear}% guests grumbl
 
 # Shifts
 
-A shift lasts {shift} minutes. Anyone on the staff may take it, in any role.
+A shift lasts {shift} minutes. Anyone on the staff may take it, in any role. Each role has one shift a day, and the next one opens after dawn.
 
 The barman pours at the bar. The waitress carries food and drinks to the tables and lays out the cutlery. The cook feeds those who sat down at the bar hungry, and all of them are in a hurry. @kitchen
 The barman pours at the bar. The waitress carries drinks to the tables. @!kitchen
 
 As many guests come as there are hands on the shift. One person in three roles will not get three times as many. Fall behind, and they come less often.
 
-The takings go to the till, and the tip goes to whoever served. At the end everyone who worked is paid. Then the role rests for {rest} minutes.
+The takings go to the till, and the tip goes to whoever served. At the end everyone who worked is paid. @mood
+The takings go to the till. At the end everyone who worked is paid. @!mood
 
 # Supplies @stores
 
@@ -120,7 +121,7 @@ Townsfolk pick the guests' pockets, and some even doctor the ledger. If the line
 
 # Money
 
-Everything the guests pay lies in the till. It pays the people, the repairs and the upgrades. The owner may take money out. To pay in, put coins on the ledger.
+Everything the guests pay lies in the till. It pays the people, the repairs and the upgrades. The owner may take money out, but nothing can be put back.
 
 At dawn the town takes its tax from the day's takings. The better the rooms, the higher it is.
 

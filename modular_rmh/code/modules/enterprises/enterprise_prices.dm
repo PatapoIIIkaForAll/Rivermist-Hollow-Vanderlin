@@ -103,7 +103,7 @@
 /datum/enterprise_market/proc/get_offer(item_type)
 	var/merchants_ask = get_market_price(item_type)
 	var/town_asks = get_town_price(item_type)
-	return (merchants_ask && town_asks) ? min(merchants_ask, town_asks) : (merchants_ask || town_asks)
+	return (merchants_ask && town_asks) ? (merchants_ask + town_asks) / 2 : (merchants_ask || town_asks)
 
 /datum/enterprise_market/proc/get_market_price(item_type)
 	var/list/source = packs[item_type]
@@ -202,7 +202,7 @@
 	for(var/list/item as anything in get_known_items())
 		if(id ? item["id"] == id : item["department"] == department)
 			changed += item["id"]
-	value = clamp(round(value, ENTERPRISE_MARKUP_STEP), ENTERPRISE_MARKUP_MIN, ENTERPRISE_MARKUP_MAX)
+	value = value > ENTERPRISE_MARKUP_MIN ? min(round(value, ENTERPRISE_MARKUP_STEP), ENTERPRISE_MARKUP_MAX) : ENTERPRISE_MARKUP_MIN
 	if(!length(changed) || !press(user, "markup [length(changed)] [changed[1]] [value]"))
 		return FALSE
 	for(var/item_id in changed)
@@ -225,7 +225,7 @@
 	asked_total += cost * enterprise.get_markup(item_type) / 100
 
 /datum/enterprise_order/proc/judge_prices()
-	var/share = fair_total > 0 ? asked_total * 100 / fair_total : ENTERPRISE_MARKUP_FAIR
+	var/share = fair_total > 0 ? round(asked_total * 100 / fair_total, 0.1) : ENTERPRISE_MARKUP_FAIR
 	if(share > ENTERPRISE_MARKUP_DEAR)
 		patron.remark(ENTERPRISE_PATRON_LINE_DEAR)
 		patron.change_mood(-1, ENTERPRISE_MOOD_CAUSE_DEAR)

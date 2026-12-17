@@ -118,7 +118,7 @@
 	return TRUE
 
 /datum/enterprise_commission/proc/pay_out()
-	enterprise.earn(round(reward * (100 - ENTERPRISE_COMMISSION_SHARE) / 100))
+	enterprise.take_payment(customer_ref?.resolve(), round(reward * (100 - ENTERPRISE_COMMISSION_SHARE) / 100))
 	for(var/datum/weakref/who as anything in helpers)
 		var/mob/living/carbon/human/helper = who.resolve()
 		var/share = round(reward * ENTERPRISE_COMMISSION_SHARE / 100 * helpers[who] / amount)

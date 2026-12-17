@@ -278,22 +278,6 @@
 		return
 	enterprise.ui_interact(user)
 
-/obj/structure/fake_machine/enterprise_ledger/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if(!enterprise || !istype(tool, /obj/item/coin) || istype(tool, /obj/item/coin/inqcoin))
-		return NONE
-	var/russian = get_preferred_ui_language(user) == "ru"
-	if(!enterprise.is_manager(user))
-		to_chat(user, span_warning(russian ? "Вносить деньги в кассу может только управляющий." : "Only a manager may pay into the till."))
-		return ITEM_INTERACT_BLOCKING
-	var/value = tool.get_real_price()
-	if(value <= 0)
-		return ITEM_INTERACT_BLOCKING
-	qdel(tool)
-	enterprise.pay_in(user, value)
-	playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
-	to_chat(user, span_notice(russian ? "В кассу внесено [value]." : "[value] has gone into the till."))
-	return ITEM_INTERACT_SUCCESS
-
 /obj/structure/fake_machine/enterprise_ledger/tavern
 	name = "tavern ledger"
 	desc = "The tavern's book of accounts: its menu, its staff and its rooms."

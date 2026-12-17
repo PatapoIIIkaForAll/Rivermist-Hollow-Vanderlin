@@ -86,13 +86,13 @@
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/find_target(mob/living/simple_animal/enterprise_patron/patron)
 	var/list/claimed = patron.enterprise.get_claimed_seats(patron)
-	var/datum/enterprise_seating/free_set = patron.table_set || patron.enterprise.find_seating(FALSE, claimed, patron, patron.slipping)
+	var/datum/enterprise_seating/free_set = patron.table_set || patron.enterprise.find_seating(FALSE, claimed, patron, patron.slip_stay > 0)
 	if(!free_set || (free_set != patron.table_set && !patron.take_seat(free_set)))
 		return null
 	return patron.claim_seat(free_set.get_free_chair(claimed, patron))
 
 /datum/ai_planning_subtree/enterprise_patron/find_table/nothing_found(mob/living/simple_animal/enterprise_patron/patron)
-	if(!patron.slipping)
+	if(!patron.slip_stay)
 		patron.complain(ENTERPRISE_PATRON_LINE_NO_TABLE)
 	if(!patron.leaving)
 		patron.next_goal()

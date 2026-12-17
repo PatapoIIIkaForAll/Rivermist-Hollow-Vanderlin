@@ -176,7 +176,7 @@ const locale: Locale = {
     tired: 'Make me tired',
     moodWorse: 'Worsen every mood',
     moodBetter: 'Lift every mood',
-    shiftRest: 'Skip the break between shifts',
+    shiftRest: 'Let the shifts run again today',
     trouble: 'Trouble: every guest at once',
     troubleKinds: {
       drunk: 'Get them drunk',
@@ -481,7 +481,7 @@ const locale: Locale = {
     wait: 'They wait',
     urgent: 'In a hurry',
   },
-  formatShiftRest: (clock) => `A break: ${clock} left`,
+  formatShiftRest: (clock) => `${clock} until dawn`,
   formatShiftMenu: (departments) =>
     `Set the menu first: ${departments.join(' and ').toLowerCase()}.`,
   formatShiftResults: (results) =>

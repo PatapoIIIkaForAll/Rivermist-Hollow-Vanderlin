@@ -2,6 +2,11 @@
 	var/list/rowdy_chances = list(25, 12, 6, 3)
 	var/list/thief_chances = list(15, 5, 2, 0)
 	var/list/tipsy_chances = list(30, 15, 8, 5)
+	var/calm_until = 0
+
+/datum/enterprise/proc/calm_down()
+	if(world.time >= calm_until)
+		calm_until = world.time + rand(ENTERPRISE_PRANK_MIN, ENTERPRISE_PRANK_MAX)
 
 /datum/enterprise/proc/get_pranks()
 	var/static/list/datum/enterprise_prank/pranks
@@ -64,7 +69,7 @@
 	plan_prank()
 
 /mob/living/simple_animal/enterprise_patron/proc/plan_prank()
-	next_prank = world.time + rand(ENTERPRISE_PRANK_MIN, ENTERPRISE_PRANK_MAX)
+	next_prank = world.time + ENTERPRISE_PRANK_THINK
 
 /mob/living/simple_animal/enterprise_patron/pronounce(line)
 	return drunkenness >= ENTERPRISE_DRUNK ? slur(line) : line
@@ -111,7 +116,7 @@
 		return FALSE
 	if(invite_player())
 		return TRUE
-	if(!shift?.active)
+	if(!shift?.active || world.time < enterprise.calm_until)
 		return FALSE
 	var/list/options = list()
 	for(var/datum/enterprise_prank/prank as anything in enterprise.get_pranks())
@@ -120,7 +125,10 @@
 	if(!length(options))
 		return FALSE
 	var/datum/enterprise_prank/chosen = pickweight(options)
-	return chosen.play(src)
+	if(!chosen.play(src))
+		return FALSE
+	enterprise.calm_down()
+	return TRUE
 
 /mob/living/simple_animal/enterprise_patron/proc/find_worker(reach)
 	for(var/datum/weakref/worker_ref as anything in shift?.workers)

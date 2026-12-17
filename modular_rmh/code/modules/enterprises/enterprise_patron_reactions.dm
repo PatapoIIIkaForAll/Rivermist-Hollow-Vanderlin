@@ -1,7 +1,6 @@
 /mob/living/simple_animal/enterprise_patron
 	var/attacked_at = 0
 	var/next_look = 0
-	var/slipping = FALSE
 	var/slip_stay = 0
 	var/datum/weakref/avoided_seating
 
@@ -196,14 +195,3 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 	restart_goal()
 	start_slipping()
 	return TRUE
-
-/mob/living/simple_animal/enterprise_patron/proc/start_slipping()
-	slipping = TRUE
-	pass_flags |= PASSMOB
-
-/mob/living/simple_animal/enterprise_patron/proc/stop_slipping()
-	if(!slipping)
-		return
-	slipping = FALSE
-	if(!(initial(pass_flags) & PASSMOB))
-		pass_flags &= ~PASSMOB

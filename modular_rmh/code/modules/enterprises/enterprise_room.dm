@@ -95,6 +95,7 @@
 
 	var/enclosed = TRUE
 	var/terrace = FALSE
+	var/stairwell = FALSE
 	var/kept = FALSE
 	var/name_weight = 0
 	var/list/obj/structure/door/lock_doors = list()
@@ -187,6 +188,10 @@
 	other.links |= src
 
 /datum/enterprise_room/proc/finish_survey()
+	for(var/datum/enterprise_room/linked as anything in links)
+		linked = linked.resolve()
+		if(linked.z != z && linked.kind == ENTERPRISE_ROOM_COMMON)
+			stairwell = TRUE
 	for(var/obj/structure/door/door as anything in lock_doors)
 		doors += WEAKREF(door)
 	lock_doors = null

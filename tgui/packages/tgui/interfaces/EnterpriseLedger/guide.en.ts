@@ -30,7 +30,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='cash']",
       title: 'Till',
-      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out. To pay in, put coins on the ledger.',
+      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out, and it cannot be put back.',
     },
     {
       target: "[data-guide='hall']",
@@ -88,7 +88,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__menuCard',
       title: 'Menu',
-      text: 'Guests order only from here, and more often what is already cooked or poured. With fewer than three lines in a section they ask for anything.',
+      text: 'Guests order only from here, and more often what is already cooked or poured. With too few lines in a section they ask for anything.',
     },
     {
       target: '.RmhTavern__dishPrice',
@@ -140,7 +140,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__shiftFoot',
       title: 'Start',
-      text: 'If the button is grey, the reason is next to it: no menu, a locked door or a break. At the end everyone who worked is paid.',
+      text: 'Each shift opens once a day. If the button is grey, the reason is next to it. At the end everyone who worked is paid.',
     },
   ],
   staff: [

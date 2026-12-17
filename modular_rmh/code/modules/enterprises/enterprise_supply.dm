@@ -215,9 +215,14 @@
 		return FALSE
 	return !(locate(/obj/structure/chair) in spot) && !(locate(/obj/structure/table) in spot) && !(locate(/obj/structure/door) in spot)
 
-/datum/enterprise/proc/find_hall_spot(turf/anchor, wanted)
+/datum/enterprise/proc/find_hall_spot(turf/anchor, wanted, mob/living/simple_animal/enterprise_folk/walker)
 	if(!anchor)
 		return null
+	var/alist/ways = get_door_ways(walker)
+	var/shortest = INFINITY
+	for(var/turf/beside as anything in RANGE_TURFS(1, anchor))
+		if(!isnull(ways[beside]))
+			shortest = min(shortest, ways[beside])
 	var/turf/best
 	var/best_rank = INFINITY
 	for(var/datum/enterprise_room/room as anything in rooms)
@@ -227,6 +232,8 @@
 			if(member.z != anchor.z || !is_free_floor(member))
 				continue
 			var/rank = abs(get_dist(member, anchor) - wanted) + rand() / 2
+			if(ways[member] > shortest + wanted + ENTERPRISE_HALL_DETOUR)
+				rank += 2
 			if(rank < best_rank)
 				best = member
 				best_rank = rank
@@ -265,12 +272,11 @@
 		return
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())
 		var/mob/living/carbon/human/customer = cooking.customer_ref?.resolve()
-		if(!cooking.paid || (customer && !spend_from_book(cooking.paid)))
+		if(!cooking.paid || (customer && !return_payment(customer, cooking.paid)))
 			continue
 		cook_queue -= cooking
 		if(!customer)
 			continue
-		enterprise_refund(customer, cooking.paid)
 		to_chat(customer, span_warning(get_preferred_ui_language(customer) == "ru" ? "В таверне некому готовить, [cooking.paid] вернули." : "The tavern has nobody to cook, the [cooking.paid] came back to me."))
 
 /datum/enterprise/proc/get_next_cooking(datum/enterprise_hand/cook)
@@ -281,16 +287,38 @@
 		var/datum/enterprise_hand/other = cooking.cook_ref?.resolve()
 		if(!other || other == cook || !other.on_duty)
 			return cooking
-	for(var/goal in list(ENTERPRISE_PATRON_GOAL_BAR, ENTERPRISE_PATRON_GOAL_ORDER))
-		for(var/datum/enterprise_order/order as anything in get_waiting_orders(goal))
-			if(!order.dish_type || world.time < order.retry_at || order.find_served(FALSE) || find_ready_dish(order.dish_type) || is_being_cooked(order))
-				continue
-			var/datum/enterprise_cooking/cooking = new
-			cooking.dish_type = order.dish_type
-			cooking.order_ref = WEAKREF(order)
-			cook_queue += cooking
-			return cooking
+	var/list/datum/enterprise_order/hungry = list()
+	for(var/datum/enterprise_order/order as anything in get_waiting_orders(ENTERPRISE_PATRON_GOAL_BAR) + get_waiting_orders(ENTERPRISE_PATRON_GOAL_ORDER))
+		if(order.dish_type && !order.find_served(FALSE) && !order.is_on_the_way())
+			hungry += order
+	var/alist/ready = count_ready_dishes()
+	while(length(hungry))
+		var/datum/enterprise_order/next = get_most_urgent(hungry)
+		hungry -= next
+		if(ready[next.dish_type] > 0)
+			ready[next.dish_type]--
+			continue
+		if(world.time < next.retry_at || is_being_cooked(next))
+			continue
+		var/datum/enterprise_cooking/cooking = new
+		cooking.dish_type = next.dish_type
+		cooking.order_ref = WEAKREF(next)
+		cook_queue += cooking
+		return cooking
 	return null
+
+/datum/enterprise_order/proc/is_on_the_way()
+	var/datum/enterprise_hand/carrier = hand_ref?.resolve()
+	var/datum/enterprise_chore/carry/chore = carrier?.body?.chore
+	return istype(chore) && chore.order == src && length(chore.gathered)
+
+/datum/enterprise/proc/count_ready_dishes()
+	var/alist/ready = alist()
+	for(var/turf/spot as anything in get_pass_turfs())
+		for(var/obj/item/reagent_containers/food/dish in spot)
+			if(!HAS_TRAIT(dish, TRAIT_ENTERPRISE_RESERVED))
+				ready[dish.type] = (ready[dish.type] || 0) + 1
+	return ready
 
 /datum/enterprise/proc/is_being_cooked(datum/enterprise_order/order)
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue)

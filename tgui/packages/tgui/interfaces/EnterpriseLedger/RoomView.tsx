@@ -201,17 +201,21 @@ const InfoPage = (props: RoomPageProps) => {
           {locale.room.parts}: {(data.parts || []).join(', ')}
         </div>
       )}
-      <div className="RmhTavern__effect">
-        <div className="RmhTavern__overline">{locale.room.effect}</div>
-        <div>{data.effect || locale.room.effectNone}</div>
-      </div>
-      <Section title={locale.room.tenant}>
-        {data.tenant ? (
-          <TenantDetails locale={locale} tenant={data.tenant} />
-        ) : (
-          <Box color="label">{locale.room.tenantNone}</Box>
-        )}
-      </Section>
+      {!!data.effect && (
+        <div className="RmhTavern__effect">
+          <div className="RmhTavern__overline">{locale.room.effect}</div>
+          <div>{data.effect}</div>
+        </div>
+      )}
+      {(data.kind === 'guest' || !!data.tenant) && (
+        <Section title={locale.room.tenant}>
+          {data.tenant ? (
+            <TenantDetails locale={locale} tenant={data.tenant} />
+          ) : (
+            <Box color="label">{locale.room.tenantNone}</Box>
+          )}
+        </Section>
+      )}
       <Section title={locale.room.contents}>
         {!contents.length && (
           <Box color="label">{locale.room.contentsNone}</Box>

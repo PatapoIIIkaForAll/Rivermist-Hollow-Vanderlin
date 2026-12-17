@@ -8,6 +8,7 @@
 	var/datum/enterprise/enterprise
 	var/list/looks = list()
 	var/list/remarks = list()
+	var/slipping = FALSE
 
 /mob/living/simple_animal/enterprise_folk/Initialize(mapload)
 	. = ..()
@@ -24,7 +25,40 @@
 
 /mob/living/simple_animal/enterprise_folk/proc/wear_look(obj/effect/mob_spawn/enterprise_guest/look, variant = 1)
 	gender = initial(look.gender)
-	apply_dynamic_human_appearance(src, null, initial(look.mob_species), look, variant)
+	INVOKE_ASYNC(src, PROC_REF(put_on), look, variant)
+
+/mob/living/simple_animal/enterprise_folk/proc/put_on(look_type, variant)
+	var/dressed = enterprise_dressed_look(look_type, variant)
+	if(QDELETED(src) || !dressed)
+		return
+	icon_state = ""
+	appearance_flags |= KEEP_TOGETHER
+	copy_overlays(dressed, cut_old = TRUE)
+
+/mob/living/carbon/human/dummy/enterprise
+	defer_body_parts_update = TRUE
+
+/proc/enterprise_dressed_look(look_type, variant)
+	var/static/list/dressed = list()
+	var/key = "[look_type] [variant]"
+	if(dressed[key])
+		return dressed[key]
+	var/mob/living/carbon/human/dummy/enterprise/dummy = new
+	dummy.stat = DEAD
+	dummy.cmode = TRUE
+	var/obj/effect/mob_spawn/enterprise_guest/spawner = new look_type(null, TRUE)
+	spawner.special(dummy, dummy, preview_only = TRUE)
+	spawner.equip(dummy)
+	qdel(spawner)
+	for(var/obj/item/held in dummy.held_items)
+		var/datum/component/two_handed/grip = held.GetComponent(/datum/component/two_handed)
+		grip?.wield(dummy)
+	dummy.defer_body_parts_update = FALSE
+	dummy.regenerate_icons()
+	dummy.update_inv_hands()
+	dressed[key] = dummy.appearance
+	qdel(dummy)
+	return dressed[key]
 
 /mob/living/simple_animal/enterprise_folk/proc/get_line_key()
 	return null
@@ -100,6 +134,17 @@
 		walk.finish_action(controller, FALSE, BB_ENTERPRISE_PATRON_TARGET)
 	controller.movement_path = null
 	controller.clear_blackboard_key(BB_FUTURE_MOVEMENT_PATH)
+
+/mob/living/simple_animal/enterprise_folk/proc/start_slipping()
+	slipping = TRUE
+	pass_flags |= PASSMOB
+
+/mob/living/simple_animal/enterprise_folk/proc/stop_slipping()
+	if(!slipping)
+		return
+	slipping = FALSE
+	if(!(initial(pass_flags) & PASSMOB))
+		pass_flags &= ~PASSMOB
 
 /mob/living/simple_animal/enterprise_folk/proc/close_in(atom/foe)
 	var/turf/step_to_take = get_step_towards(src, foe)

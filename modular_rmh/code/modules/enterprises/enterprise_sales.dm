@@ -89,7 +89,7 @@
 		enterprise_refund(buyer, price)
 		body.remark(ENTERPRISE_WORK_LINE_EMPTY, item["name"])
 		return FALSE
-	enterprise.earn(price)
+	enterprise.take_payment(buyer, price)
 	spend_energy(1)
 	enterprise.note_chronicle("sold", list("who" = buyer.real_name, "dish" = item["name"], "dish_ru" = item["name_ru"], "paid" = price))
 	if(bought)

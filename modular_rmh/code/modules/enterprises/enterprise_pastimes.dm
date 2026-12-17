@@ -159,7 +159,8 @@
 	patron.visible_message(span_notice("[patron] and [player] lock hands over the table."))
 
 /datum/enterprise_pastime/wrestling/contest(mob/living/simple_animal/enterprise_patron/patron, mob/living/carbon/human/player)
-	var/result = SIGN(GET_MOB_ATTRIBUTE_VALUE(player, STAT_STRENGTH) + rand(1, 10) - patron.might - rand(1, 10))
+	var/edge = GET_MOB_ATTRIBUTE_VALUE(player, STAT_STRENGTH) + rand(1, 10) - patron.might - rand(1, 10)
+	var/result = SIGN(edge)
 	if(result > 0)
 		patron.visible_message(span_notice("[player] slams the hand of [patron] onto the table!"))
 	else if(result < 0)

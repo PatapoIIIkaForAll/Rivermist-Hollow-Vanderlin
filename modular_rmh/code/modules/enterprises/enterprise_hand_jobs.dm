@@ -210,7 +210,7 @@
 	var/list/call_words = list("waitress", "waiter", "официант")
 
 /datum/enterprise_hand/waitress/find_post()
-	return enterprise.find_hall_spot(enterprise.find_note_table(), 2)
+	return enterprise.find_hall_spot(enterprise.find_note_table(), 2, body)
 
 /datum/enterprise_hand/waitress/find_chore()
 	. = ..()
@@ -230,12 +230,15 @@
 	return find_cleaning(list(ENTERPRISE_PURPOSE_SERVICE_HALL, ENTERPRISE_PURPOSE_TERRACE))
 
 /datum/enterprise_hand/waitress/on_hear(mob/living/carbon/human/speaker, text)
+	var/static/regex/gaps = regex(@"[\s.,!?;:()\x22]+", "g")
 	var/lowered = LOWER_TEXT(text)
-	var/list/names = splittext(LOWER_TEXT(name), " ")
-	for(var/word in call_words + names[1])
+	var/own_name = splittext(LOWER_TEXT(name), " ")[1]
+	var/called = (own_name in splittext(lowered, gaps))
+	for(var/word in call_words)
 		if(findtext(lowered, word))
-			come_to(speaker)
-			return
+			called = TRUE
+	if(called)
+		come_to(speaker)
 
 /datum/enterprise_hand/waitress/proc/come_to(mob/living/carbon/human/summoner)
 	if(!on_duty || resting || !body || !enterprise.contains(summoner) || get_dist(body, summoner) > ENTERPRISE_HAND_HEARING)
@@ -299,8 +302,7 @@
 /datum/enterprise_chore/carry/take()
 	var/datum/enterprise/enterprise = hand.enterprise
 	var/obj/item/dish = (order.dish_type && !order.find_served(FALSE)) ? enterprise.find_ready_dish(order.dish_type) : null
-	var/turf/source = dish ? get_turf(dish) : enterprise.find_note_table()
-	spot = source ? enterprise.get_note_stand(source, worker) : null
+	spot = dish ? enterprise.get_note_stand(get_turf(dish), worker) : enterprise.find_bar_stand(worker)
 	var/turf/table = order.get_nearest_spot()
 	table_stand = table ? enterprise.get_note_stand(table, worker) : null
 	if(!spot || !table_stand)
@@ -353,7 +355,7 @@
 	return known[instrument_type]
 
 /datum/enterprise_hand/bard/find_post()
-	return enterprise.find_hall_spot(enterprise.find_note_table(), 5)
+	return enterprise.find_hall_spot(enterprise.find_note_table(), 5, body)
 
 /datum/enterprise_hand/bard/find_chore()
 	. = ..()
@@ -430,7 +432,7 @@
 	var/route_step = 0
 
 /datum/enterprise_hand/bouncer/find_post()
-	return enterprise.find_hall_spot(enterprise.get_entrance_turf(), 2)
+	return enterprise.find_hall_spot(enterprise.get_entrance_turf(), 2, body)
 
 /datum/enterprise_hand/bouncer/proc/hurry()
 	if(!on_duty || resting || !body || istype(body.chore, /datum/enterprise_chore/chase))
@@ -519,7 +521,7 @@
 	var/static/list/chances = list(50, 75, 95)
 	var/mob/living/simple_animal/enterprise_patron/patron = spot
 	if(!prob(chances[hand.grade]))
-		patron.warned_until = world.time + ENTERPRISE_PRANK_MIN
+		patron.warned_until = world.time + ENTERPRISE_HAND_WARN_TIME
 		patron.remark(ENTERPRISE_PATRON_LINE_REFUSE)
 		return TRUE
 	patron.remark(ENTERPRISE_PATRON_LINE_YIELD)

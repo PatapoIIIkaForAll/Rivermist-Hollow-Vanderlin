@@ -3,7 +3,6 @@
 	var/list/zones = list()
 	var/list/closed_zones = list()
 	var/list/tax_percents = list(5, 8, 12, 16, 20)
-	var/withdrawn = 0
 	var/day_count = 0
 
 /datum/enterprise/proc/is_zone_open(zone)
@@ -102,6 +101,9 @@
 		counted++
 	return get_level_entry(tax_percents, counted ? round(total / counted, 1) : ENTERPRISE_LEVEL_BARE)
 
+/datum/enterprise/proc/get_time_to_dawn()
+	return daytimeDiff(station_time(), SSnightshift.nightshift_dawn_start)
+
 /datum/enterprise/proc/settle_day()
 	day_count++
 	var/percent = get_tax_percent()
@@ -113,15 +115,26 @@
 	log_game("[name]: the day is settled, [tax] of [earned_today] went to the town as tax.")
 	pay_hands()
 
-/datum/enterprise/proc/pay_in(mob/user, amount)
-	var/returned = min(amount, withdrawn)
-	withdrawn -= returned
-	book_balance += returned
-	if(amount > returned)
-		earn(amount - returned)
-	else
-		funds_changed()
-	log_game("[key_name(user)] put [amount] into the [name] ledger.")
+/datum/enterprise/proc/take_payment(mob/living/payer, amount)
+	if(!is_staff(payer))
+		return earn(amount)
+	amount = round(amount)
+	if(amount <= 0)
+		return FALSE
+	book_balance += amount
+	funds_changed()
+	return TRUE
+
+/datum/enterprise/proc/return_payment(mob/living/carbon/human/payer, amount)
+	if(!spend_from_book(amount))
+		return FALSE
+	if(!is_staff(payer))
+		earned_round = max(earned_round - amount, 0)
+		earned_today = max(earned_today - amount, 0)
+		write_journal()
+	enterprise_refund(payer, amount)
+	funds_changed()
+	return TRUE
 
 /datum/enterprise/proc/withdraw(mob/living/user, amount)
 	if(!is_owner(user) || !isnum(amount))
@@ -130,7 +143,6 @@
 	if(!amount || !press(user, "withdraw"))
 		return FALSE
 	book_balance -= amount
-	withdrawn += amount
 	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, get_turf(user)))
 		user.put_in_hands(coin)
 	playsound(user, 'sound/misc/coindispense.ogg', 60, TRUE, -1)

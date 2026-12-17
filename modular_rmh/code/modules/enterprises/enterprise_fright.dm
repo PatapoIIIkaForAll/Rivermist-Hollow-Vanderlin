@@ -12,9 +12,14 @@
 	var/datum/enterprise/enterprise = get_enterprise_at(victim)
 	enterprise?.witness_fight(victim, attacker)
 
+/mob/living/enter_defeat(reason = DEFEAT_REASON_DAMAGE, severity = DEFEAT_SEVERITY_NORMAL, mob/living/source)
+	. = ..()
+	if(. && reason != DEFEAT_REASON_HORNY)
+		SSenterprises.on_mob_death(null, src)
+
 /datum/controller/subsystem/enterprises/proc/on_mob_death(datum/source, mob/living/victim, gibbed)
 	SIGNAL_HANDLER
-	if(!enterprise_is_person(victim))
+	if(!initialized || !enterprise_is_person(victim))
 		return
 	var/datum/enterprise/enterprise = get_enterprise_at(victim)
 	enterprise?.witness_death(victim)

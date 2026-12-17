@@ -176,7 +176,7 @@ const locale: Locale = {
     tired: 'Сделать меня уставшим',
     moodWorse: 'Настроение всех хуже',
     moodBetter: 'Настроение всех лучше',
-    shiftRest: 'Сбросить перерыв смен',
+    shiftRest: 'Открыть смены ещё раз за день',
     trouble: 'Неприятности: все гости сразу',
     troubleKinds: {
       drunk: 'Напоить',
@@ -480,7 +480,7 @@ const locale: Locale = {
     wait: 'Ждут',
     urgent: 'Спешащие ждут',
   },
-  formatShiftRest: (clock) => `Перерыв: ещё ${clock}`,
+  formatShiftRest: (clock) => `До рассвета ${clock}`,
   formatShiftMenu: (departments) =>
     `Сначала составьте меню: ${departments.join(' и ').toLowerCase()}.`,
   formatShiftResults: (results) =>

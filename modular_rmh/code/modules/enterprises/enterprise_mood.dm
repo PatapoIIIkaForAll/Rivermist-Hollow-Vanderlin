@@ -14,7 +14,7 @@
 	var/list/mood_payments = list(50, 75, 100, 110, 125)
 	var/list/another_chances = list(0, 0, 0, 30, 60)
 	var/list/tip_chances = list(0, 0, 10, 40, 80)
-	var/list/tip_sizes = list(0, 0, 10, 20, 35)
+	var/list/tip_sizes = list(0, 0, 20, 40, 70)
 	var/list/tip_shares = list(50, 100, 125, 150)
 
 /datum/enterprise/proc/get_mood_entry(list/table, mood)

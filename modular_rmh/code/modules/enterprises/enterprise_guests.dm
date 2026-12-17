@@ -6,11 +6,25 @@
 	mob_species = /datum/species/human/northern
 	randomise_dna = TRUE
 	gender = MALE
+	var/greying = FALSE
 
 /obj/effect/mob_spawn/enterprise_guest/special(mob/living/spawned_mob, mob/mob_possessor, apply_prefs, preview_only = FALSE)
 	if(ishuman(spawned_mob))
 		spawned_mob.gender = gender
-	return ..()
+	. = ..()
+	tint_hair(spawned_mob)
+
+/obj/effect/mob_spawn/enterprise_guest/proc/tint_hair(mob/living/carbon/human/guest)
+	var/datum/species/species = guest.dna?.species
+	var/list/tones = (greying || prob(ENTERPRISE_LOOK_GREY_CHANCE)) ? species?.get_oldhc_list() : species?.get_hairc_list()
+	if(!length(tones))
+		return
+	var/tone = sanitize_hexcolor(tones[pick(tones)], 6, TRUE)
+	for(var/slot in list(BODYPART_FEATURE_HAIR, BODYPART_FEATURE_FACIAL_HAIR))
+		var/datum/bodypart_feature/hair/hair = guest.get_bodypart_feature_of_slot(slot)
+		if(istype(hair))
+			hair.hair_color = tone
+			hair.accessory_colors = tone
 
 /obj/effect/mob_spawn/enterprise_guest/equip(mob/living/spawned_mob)
 	var/mob/living/carbon/human/guest = spawned_mob
@@ -146,7 +160,7 @@
 		/obj/effect/mob_spawn/enterprise_guest/commoner/female,
 	)
 
-/mob/living/simple_animal/enterprise_patron/proc/get_guest_data()
+/mob/living/simple_animal/enterprise_patron/proc/get_guest_data(russian)
 	var/datum/enterprise_room/place
 	switch(get_goal())
 		if(ENTERPRISE_PATRON_GOAL_ROOM)
@@ -162,7 +176,7 @@
 		"kind" = guest_kind,
 		"goal" = get_goal(),
 		"stage" = goal_stage,
-		"place" = place?.name,
+		"place" = place?.get_title(russian),
 		"status" = guest_status,
 		"mood" = has_mood() ? guest_mood : null,
 		"cause" = mood_cause,
@@ -287,8 +301,9 @@
 
 /datum/enterprise/proc/get_guests_data(mob/user)
 	var/list/present = list()
+	var/russian = get_preferred_ui_language(user) == "ru"
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
-		present += list(patron.get_guest_data())
+		present += list(patron.get_guest_data(russian))
 	return list(
 		"calls_left" = guest_calls_left,
 		"calls_max" = ENTERPRISE_GUEST_CALLS,

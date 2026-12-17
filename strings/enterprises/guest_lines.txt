@@ -479,6 +479,8 @@ Peace! Peace, I beg you!
 [theft_seen]
 Stop, thief!
 Thief! Somebody catch that thief!
+Hey! That one is making off with something!
+Grab the rat, quick!
 
 [kill_seen]
 Murder! Murder!!
@@ -503,10 +505,13 @@ I saw nothing! I was never here!!
 [death_seen]
 Is... is that one dead?!
 Somebody fetch a healer! Quickly!
+Gods, they are not breathing!
+Down like a sack of grain... Do something!
 
 [work_fight_seen]
 Take it outside! Outside, I said!
 Mind the furniture!
+Not in here, you two!
 
 [work_fight_seen/gruff]
 Break a chair and you pay for it!
@@ -516,10 +521,15 @@ Friends, friends! Have a drink instead!
 
 [work_theft_seen]
 Thief! Stop that thief!
+That belongs to the house! Catch them!
+Off the shelf and out the door? Stop them!
 
 [work_kill_seen]
 Murder! Somebody call the guard!!
 Murderer!! Get out of this house!!
+Blood on my floor! Guards! Guards!!
 
 [work_death_seen]
 Gods, somebody help them!
+Clear the way, let them have air!
+A healer! Is there a healer in the house?
