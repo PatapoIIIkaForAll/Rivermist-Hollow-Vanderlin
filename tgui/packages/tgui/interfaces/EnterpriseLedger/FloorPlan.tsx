@@ -164,7 +164,6 @@ export const FloorPlan = (props: FloorPlanProps) => {
   } = props;
   const { ref, size } = useSize();
   const [chosenView, setChosenView] = useState<View | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [anchor, setAnchor] = useState<number | null>(null);
   const drag = useRef<Drag | null>(null);
   const shapes = useMemo(() => getRoomShapes(plan, rooms), [plan, rooms]);
@@ -240,7 +239,6 @@ export const FloorPlan = (props: FloorPlanProps) => {
     }
     if (!held.moved) {
       held.moved = true;
-      setDragging(true);
       onHover(null);
     }
     setChosenView(
@@ -255,7 +253,6 @@ export const FloorPlan = (props: FloorPlanProps) => {
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const held = drag.current;
     drag.current = null;
-    setDragging(false);
     if (held && !held.moved) {
       const room = findRoom(event);
       setAnchor(room?.id ?? null);
@@ -265,7 +262,6 @@ export const FloorPlan = (props: FloorPlanProps) => {
 
   const onPointerCancel = () => {
     drag.current = null;
-    setDragging(false);
   };
 
   const pickedShape = shapes.find((shape) => shape.group === picked);
@@ -276,11 +272,7 @@ export const FloorPlan = (props: FloorPlanProps) => {
   return (
     <div
       ref={ref}
-      className={classes([
-        'RmhTavern__plan',
-        dragging && 'RmhTavern__plan--dragged',
-        !dragging && hovered !== null && 'RmhTavern__plan--pointed',
-      ])}
+      className="RmhTavern__plan"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
