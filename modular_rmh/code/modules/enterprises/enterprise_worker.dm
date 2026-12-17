@@ -36,8 +36,9 @@
 		worker.halt()
 		worker.walk_goal = goal
 		worker.walk_until = world.time + ENTERPRISE_HAND_WALK_TIME
+		worker.moved_at = world.time
 		controller.set_blackboard_key(BB_ENTERPRISE_PATRON_TARGET, goal)
-	else if(world.time >= worker.walk_until)
+	else if(world.time >= worker.walk_until || worker.is_stuck())
 		worker.walk_ended(FALSE)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.queue_behavior(worker.near ? /datum/ai_behavior/enterprise_patron_walk/worker/near : /datum/ai_behavior/enterprise_patron_walk/worker, BB_ENTERPRISE_PATRON_TARGET)

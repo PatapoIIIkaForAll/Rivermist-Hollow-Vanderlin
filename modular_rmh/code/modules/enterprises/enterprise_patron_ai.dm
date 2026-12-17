@@ -30,10 +30,11 @@
 				return SUBTREE_RETURN_FINISH_PLANNING
 			controller.set_blackboard_key(BB_ENTERPRISE_PATRON_TARGET, target)
 			patron.goal_stage = ENTERPRISE_PATRON_STAGE_WALK
+			patron.moved_at = world.time
 			if(!patron.walk_until)
 				patron.walk_until = world.time + patron.walk_time
 		if(ENTERPRISE_PATRON_STAGE_WALK)
-			if(world.time >= patron.walk_until)
+			if(world.time >= patron.walk_until || patron.is_stuck())
 				patron.give_up()
 				return SUBTREE_RETURN_FINISH_PLANNING
 			if(patron.seat_lost())

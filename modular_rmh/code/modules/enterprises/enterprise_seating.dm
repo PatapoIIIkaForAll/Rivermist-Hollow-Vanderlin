@@ -226,7 +226,9 @@
 	var/best_rank = INFINITY
 	for(var/turf/piece as anything in pieces)
 		for(var/turf/spot as anything in RANGE_TURFS(ENTERPRISE_ORDER_NOTE_SPAN, piece))
-			if(isnull(ways[spot]) || (spot in taken))
+			if(isnull(ways[spot]) || (spot in taken) || !contains(spot) || (locate(/obj/structure/door) in spot))
+				continue
+			if(get_dist(spot, piece) > 1 && isnull(ways[get_step_towards(spot, piece)]))
 				continue
 			var/rank = ways[spot] + (get_dist(spot, piece) - 1) * ENTERPRISE_ORDER_FAR_PENALTY + ((locate(/obj/structure/chair) in spot) ? ENTERPRISE_ORDER_CHAIR_PENALTY : 0)
 			if(rank < best_rank && !spot.is_blocked_turf(FALSE, null, list(walker)))

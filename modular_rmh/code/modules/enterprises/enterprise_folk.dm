@@ -9,6 +9,7 @@
 	var/list/looks = list()
 	var/list/remarks = list()
 	var/slipping = FALSE
+	var/moved_at = 0
 
 /mob/living/simple_animal/enterprise_folk/Initialize(mapload)
 	. = ..()
@@ -83,6 +84,7 @@
 
 /mob/living/simple_animal/enterprise_folk/Moved(atom/old_loc, movement_dir, forced)
 	. = ..()
+	moved_at = world.time
 	var/turf/here = loc
 	if(!isturf(here))
 		return
@@ -135,6 +137,9 @@
 		walk.finish_action(controller, FALSE, BB_ENTERPRISE_PATRON_TARGET)
 	controller.movement_path = null
 	controller.clear_blackboard_key(BB_FUTURE_MOVEMENT_PATH)
+
+/mob/living/simple_animal/enterprise_folk/proc/is_stuck()
+	return world.time >= moved_at + ENTERPRISE_STUCK_TIME
 
 /mob/living/simple_animal/enterprise_folk/proc/start_slipping()
 	slipping = TRUE
