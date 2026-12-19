@@ -1,0 +1,258 @@
+/datum/enterprise_check/tenants
+	owner_level = 2
+	name = "Tenants, keys and eviction"
+	name_ru = "Жильцы, ключи и выселение"
+	needs_purposes = list(ENTERPRISE_PURPOSE_GUEST_ROOM)
+
+/datum/enterprise_check/tenants/proc/take_key(datum/enterprise_room/room)
+	for(var/obj/structure/fake_machine/vendor/vendor as anything in enterprise.get_key_vendors())
+		for(var/obj/item/key/key in vendor.held_items)
+			if(room.lock_id in key.get_access())
+				vendor.held_items -= key
+				return key
+	return null
+
+/datum/enterprise_check/tenants/conduct()
+	var/datum/enterprise_room/room = get_room(ENTERPRISE_PURPOSE_GUEST_ROOM)
+	var/mob/living/carbon/human/guest = stage.hire(null, stage.get_free_turf(room))
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), guest)
+	var/obj/item/key/key = take_key(room)
+	CHECK_NEEDED(key, "There is no key to [room.name]")
+	key.forceMove(get_turf(guest))
+	guest.put_in_hands(key)
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant of a room whose key was taken")
+	CHECK_SAME(room.get_occupant_name(), guest.real_name, "The name on the map")
+	var/list/tenant = room.get_tenant_data()
+	CHECK_THAT(tenant && !tenant["patron"], "The room does not show its tenant")
+	var/mob/living/simple_animal/enterprise_patron/intruder = invite()
+	CHECK_THAT(!intruder.take_room(room), "A guest has moved in with the tenant")
+	intruder.leave()
+	guest.dropItemToGround(key, TRUE)
+	worker.put_in_hands(key)
+	CHECK_THAT(isnull(room.tenant_name), "The staff took the key and the room is still let")
+	worker.dropItemToGround(key, TRUE)
+	guest.put_in_hands(key)
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who came back")
+	check_away_rent(room, guest)
+	check_eviction(room, guest, key)
+
+/datum/enterprise_check/tenants/proc/check_away_rent(datum/enterprise_room/room, mob/living/carbon/human/guest)
+	room.set_level(ENTERPRISE_LEVEL_GOLD)
+	set_bank(guest, 1000)
+	enterprise.collect_rent()
+	CHECK_SAME(get_bank(guest), 1000, "The account of a tenant who is here")
+	stage.audience.present -= guest
+	guest.last_client_interact = world.time - ENTERPRISE_TENANT_AWAY_TIME * 2
+	var/due = round(enterprise.get_rest_price(room) * ENTERPRISE_TENANT_AWAY_SHARE / 100)
+	var/book = enterprise.book_balance
+	enterprise.collect_rent()
+	CHECK_SAME(get_bank(guest), 1000 - due, "The account of a tenant who is away")
+	CHECK_SAME(enterprise.book_balance, book + due, "The book after the rent of a tenant who is away")
+	CHECK_THAT(has_chronicle("rent"), "The rent is not in the chronicle")
+
+/datum/enterprise_check/tenants/proc/check_eviction(datum/enterprise_room/room, mob/living/carbon/human/guest, obj/item/key/key)
+	var/obj/item/candle/left_behind = new(stage.get_free_turf(room))
+	var/obj/structure/closet/closet = room.get_interior(/obj/structure/closet)[1]
+	var/obj/item/candle/hidden = new(closet)
+	enterprise.check_tenants()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant before the time is up")
+	room.tenant_seen = world.time - enterprise.get_eviction_time() - 1 SECONDS
+	enterprise.check_tenants()
+	CHECK_THAT(isnull(room.tenant_name), "A tenant who was away too long is still there")
+	CHECK_THAT(QDELETED(key), "The evicted tenant keeps the key")
+	CHECK_THAT(enterprise.get_room(guest) != room, "The evicted tenant still sleeps in the room")
+	for(var/obj/item/thing as anything in list(left_behind, hidden))
+		CHECK_THAT(!QDELETED(thing) && isturf(thing.loc) && enterprise.get_room(thing) != room, "The things of the evicted tenant were not put out")
+	enterprise.check_rooms(room.get_members())
+	CHECK_THAT(room.is_in_order(), "The eviction took the furniture as well: [room.describe_damage()]")
+
+/datum/enterprise_check/lodgers
+	name = "Guests who stay for the night"
+	name_ru = "Гости, снявшие комнату"
+	needs = list("guest_kinds")
+	needs_purposes = list(ENTERPRISE_PURPOSE_GUEST_ROOM)
+
+/datum/enterprise_check/lodgers/conduct()
+	var/list/lodging = enterprise.get_lodging_data()
+	CHECK_THAT(lodging["rooms"] > 1 && lodging["cap"] == round(lodging["rooms"] / 2), "The guests may take [lodging["cap"]] rooms of [lodging["rooms"]]")
+	var/list/mob/living/simple_animal/enterprise_patron/guests = list()
+	for(var/index in 1 to lodging["cap"])
+		var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(ENTERPRISE_PATRON_GOAL_ROOM))
+		CHECK_THAT(settle(guest), "The lodger [index] has not settled in")
+		CHECK_THAT(guest.lodging && istype(guest.buckled, /obj/structure/bed), "The lodger [index] has no bed")
+		CHECK_THAT(guest.room_key?.loc == guest, "The lodger [index] took no key")
+		for(var/datum/weakref/door_ref as anything in guest.lodging?.doors)
+			var/obj/structure/door/door = door_ref.resolve()
+			CHECK_THAT(door?.locked(), "The door of the lodger [index] is not locked")
+			CHECK_THAT(guest.has_key_for(door), "The key of the lodger [index] does not fit")
+		guests += guest
+	var/mob/living/simple_animal/enterprise_patron/late = invite(goals = list(ENTERPRISE_PATRON_GOAL_ROOM))
+	CHECK_THAT(!settle(late) && !late.lodging, "The guests have taken more than half of the rooms")
+	late.leave()
+	lodging = enterprise.get_lodging_data()
+	CHECK_SAME(lodging["taken"], lodging["cap"], "The rooms taken by guests")
+	var/due = 0
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in guests)
+		due += enterprise.get_patron_rent(guest.lodging)
+	var/book = enterprise.book_balance
+	CHECK_THAT(due > 0, "The lodgers owe nothing")
+	enterprise.collect_rent()
+	CHECK_SAME(enterprise.book_balance, book + due, "The book after the evening rent")
+	var/mob/living/simple_animal/enterprise_patron/first = guests[1]
+	var/datum/enterprise_room/room = first.lodging
+	var/obj/item/key/key = first.room_key
+	first.leaves_at = world.time
+	enterprise.check_patrons()
+	CHECK_THAT(first.leaving, "A lodger whose time is up does not leave")
+	first.leave()
+	CHECK_THAT(!room.get_patron(), "The room still belongs to a lodger who left")
+	var/returned = FALSE
+	for(var/obj/structure/fake_machine/vendor/vendor as anything in enterprise.get_key_vendors())
+		if(!QDELETED(key) && key.loc == vendor && (key in vendor.held_items))
+			returned = TRUE
+	CHECK_THAT(returned, "The key has not come back to the vendor")
+
+/datum/enterprise_check/rest
+	name = "Sleep of guests and staff"
+	name_ru = "Сон гостей и персонала"
+	needs_purposes = list(ENTERPRISE_PURPOSE_GUEST_ROOM)
+
+/datum/enterprise_check/rest/proc/rest(mob/living/carbon/human/sleeper)
+	sleeper.SetSleeping(30 SECONDS)
+	sleeper.apply_status_effect(/datum/status_effect/debuff/sleepytime)
+	sleeper.remove_status_effect(/datum/status_effect/debuff/sleepytime)
+	sleeper.SetSleeping(0)
+
+/datum/enterprise_check/rest/proc/take_buff(mob/living/carbon/human/sleeper)
+	. = sleeper.has_status_effect(/datum/status_effect/buff/enterprise_rest)?.type
+	sleeper.remove_status_effect(/datum/status_effect/buff/enterprise_rest)
+
+/datum/enterprise_check/rest/conduct()
+	var/datum/enterprise_room/room = get_room(ENTERPRISE_PURPOSE_GUEST_ROOM)
+	var/mob/living/carbon/human/guest = stage.hire(null, stage.get_free_turf(room))
+	for(var/level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
+		enterprise.new_day()
+		room.set_level(level)
+		set_bank(guest, 1000)
+		var/price = enterprise.get_rest_price(room)
+		var/book = enterprise.book_balance
+		rest(guest)
+		CHECK_SAME(get_bank(guest), 1000 - price, "The account after a night on the level [level]")
+		CHECK_SAME(enterprise.book_balance, book + price, "The book after a night on the level [level]")
+		CHECK_SAME(take_buff(guest), enterprise.get_level_value(enterprise.rest_buffs, level), "The buff after a night on the level [level]")
+		rest(guest)
+		CHECK_SAME(get_bank(guest), 1000 - price, "The account after a second nap on the level [level]")
+		if(level)
+			CHECK_THAT(isnull(take_buff(guest)), "A second nap on the level [level] gives the buff again")
+	enterprise.new_day()
+	set_bank(guest, 0)
+	rest(guest)
+	CHECK_THAT(isnull(take_buff(guest)), "A guest without money rested like one who paid")
+	enterprise.new_day()
+	set_bank(guest, 1000)
+	var/obj/structure/bed/bed = room.get_interior(/obj/structure/bed)[1]
+	qdel(bed)
+	rest(guest)
+	CHECK_THAT(isnull(take_buff(guest)), "A room without a bed gives the buff")
+	check_staff()
+
+/datum/enterprise_check/rest/proc/check_staff()
+	var/datum/enterprise_room/quarters = get_room(ENTERPRISE_PURPOSE_STAFF_QUARTERS)
+	CHECK_NEEDED(quarters, "There are no staff quarters")
+	quarters.set_level(ENTERPRISE_LEVEL_SILVER)
+	enterprise.new_day()
+	enterprise.earned_today = 500
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), stage.get_free_turf(quarters))
+	var/share = enterprise.get_staff_bonus()
+	CHECK_THAT(share >= ENTERPRISE_STAFF_BONUS_MIN && share <= ENTERPRISE_STAFF_BONUS_MAX, "The share of a worker is [share]")
+	rest(worker)
+	CHECK_SAME(get_bank(worker), share, "The account of a worker after the night")
+	CHECK_SAME(take_buff(worker), enterprise.get_level_value(enterprise.rest_buffs, ENTERPRISE_LEVEL_SILVER), "The buff of a worker")
+	rest(worker)
+	CHECK_SAME(get_bank(worker), share, "The account of a worker after a second nap")
+	var/mob/living/carbon/human/stranger = stage.hire(null, stage.get_free_turf(quarters))
+	rest(stranger)
+	CHECK_THAT(isnull(take_buff(stranger)) && !get_bank(stranger), "A stranger rested as one of the staff")
+
+/datum/enterprise_check/meals
+	name = "Meals at the table"
+	name_ru = "Еда за столом"
+	needs_purposes = list(ENTERPRISE_PURPOSE_KITCHEN, ENTERPRISE_PURPOSE_SERVICE_HALL)
+
+/datum/enterprise_check/meals/proc/eat(mob/living/carbon/human/eater, bites = 1)
+	enterprise.get_menu_items()
+	var/dish_type
+	for(var/menu_type in enterprise.menu_types)
+		if(ispath(menu_type, /obj/item/reagent_containers/food/snacks))
+			dish_type = menu_type
+			break
+	var/obj/item/reagent_containers/food/snacks/dish = new dish_type(get_turf(eater))
+	dish.bitecount = bites
+	dish.on_consume(eater)
+	if(!QDELETED(dish))
+		qdel(dish)
+
+/datum/enterprise_check/meals/proc/take_mood(mob/living/carbon/human/eater)
+	for(var/datum/stress_event/enterprise_meal/mood in eater.stressors)
+		. = mood.type
+		eater.remove_stress(mood.type)
+
+/datum/enterprise_check/meals/proc/take_buff(mob/living/carbon/human/eater)
+	. = eater.has_status_effect(/datum/status_effect/buff/enterprise_kitchen)?.type
+	eater.remove_status_effect(/datum/status_effect/buff/enterprise_kitchen)
+
+/datum/enterprise_check/meals/conduct()
+	var/datum/enterprise_room/hall = get_room(ENTERPRISE_PURPOSE_SERVICE_HALL)
+	var/datum/enterprise_room/kitchen = get_room(ENTERPRISE_PURPOSE_KITCHEN)
+	CHECK_NEEDED(hall && kitchen, "There is no hall or no kitchen")
+	var/datum/enterprise_seating/seating = enterprise.find_seating(FALSE, list())
+	CHECK_NEEDED(seating, "There is no free table")
+	var/obj/structure/chair/seat = seating.get_free_chair(list())
+	var/mob/living/carbon/human/eater = stage.hire(null, seat)
+	eat(eater)
+	CHECK_THAT(isnull(take_mood(eater)) && isnull(take_buff(eater)), "A meal on foot counts as a meal at the table")
+	CHECK_NEEDED(seat.buckle_mob(eater, TRUE), "Nobody can sit on [seat]")
+	for(var/level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
+		hall.set_level(ENTERPRISE_LEVEL_BARE)
+		kitchen.set_level(level)
+		seat = eater.buckled || seating.get_free_chair(list())
+		if(!eater.buckled)
+			seat.buckle_mob(eater, TRUE)
+		eat(eater)
+		CHECK_SAME(take_buff(eater), enterprise.get_level_value(enterprise.kitchen_buffs, level), "The buff of a kitchen of the level [level]")
+		CHECK_THAT(isnull(take_mood(eater)), "A bare hall lifts the mood")
+	for(var/level in ENTERPRISE_LEVEL_WOOD to ENTERPRISE_MAX_LEVEL)
+		eater.buckled?.unbuckle_mob(eater, TRUE)
+		hall.set_level(level)
+		seat = seating.get_free_chair(list())
+		eater.forceMove(get_turf(seat))
+		seat.buckle_mob(eater, TRUE)
+		eat(eater, 2)
+		CHECK_THAT(isnull(take_mood(eater)), "The second bite lifts the mood again")
+		eat(eater)
+		CHECK_SAME(take_mood(eater), enterprise.get_level_value(enterprise.meal_moods, level), "The mood after a meal in a hall of the level [level]")
+		take_buff(eater)
+	eater.buckled?.unbuckle_mob(eater, TRUE)
+	check_taken_table(eater)
+
+/datum/enterprise_check/meals/proc/check_taken_table(mob/living/carbon/human/eater)
+	var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(ENTERPRISE_PATRON_GOAL_TABLE))
+	var/datum/enterprise_seating/seating
+	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		if(!room.template?.seats_patrons)
+			continue
+		for(var/datum/enterprise_seating/candidate as anything in room.seatings)
+			if(length(candidate.chairs) >= 2 && !candidate.is_bar() && candidate.welcomes(FALSE) && candidate.is_free())
+				seating = candidate
+	CHECK_NEEDED(seating, "There is no table for two")
+	eater.forceMove(stage.get_free_turf(seating.room))
+	guest.take_seat(seating)
+	CHECK_NEEDED(settle(guest), "The guest has not sat down")
+	var/obj/structure/chair/seat = seating.get_free_chair(list(guest.buckled))
+	CHECK_NEEDED(seat, "There is no second chair at the table")
+	eater.forceMove(get_turf(seat))
+	seat.buckle_mob(eater, TRUE)
+	eat(eater)
+	CHECK_THAT(guest.leaving && guest.guest_mood == ENTERPRISE_MOOD_AGGRESSIVE, "The guest does not mind a stranger eating at the same table")
+	CHECK_THAT(has_chronicle("guest_offended"), "The offence is not in the chronicle")
+	eater.buckled?.unbuckle_mob(eater, TRUE)

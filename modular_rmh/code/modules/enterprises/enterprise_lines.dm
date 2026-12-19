@@ -36,11 +36,13 @@ GLOBAL_LIST_INIT(enterprise_names_ru, enterprise_read_names("strings/enterprises
 	return species.random_name(initial(look.gender), TRUE)
 
 /proc/enterprise_translates(mob/user)
+	if(get_preferred_ui_language(user) == "ru")
+		return TRUE
 	var/client/reader = user?.client
 	if(!reader)
 		return FALSE
 	var/target = isnull(reader.autotranslate_target) ? reader.read_autotranslate_target() : reader.autotranslate_target
-	return get_preferred_ui_language(user) == "ru" || target == AUTOTRANSLATE_LANG_RU
+	return target == AUTOTRANSLATE_LANG_RU
 
 /proc/enterprise_window_data(mob/user)
 	return list(

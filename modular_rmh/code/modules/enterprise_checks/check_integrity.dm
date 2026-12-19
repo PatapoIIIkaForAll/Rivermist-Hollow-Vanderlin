@@ -1,0 +1,116 @@
+/datum/enterprise_check/proc/check_integrity()
+	if(QDELETED(enterprise) || !length(enterprise.rooms))
+		return
+	check_guest_ties()
+	check_room_ties()
+	check_shift_ties()
+	check_book_limits()
+
+/datum/enterprise_check/proc/check_guest_ties()
+	var/static/list/order_states = list(
+		ENTERPRISE_ORDER_STATE_NOTE,
+		ENTERPRISE_ORDER_STATE_WAIT,
+		ENTERPRISE_ORDER_STATE_MEAL,
+	)
+	var/list/seats = list()
+	for(var/mob/living/simple_animal/enterprise_patron/guest as anything in enterprise.patrons)
+		if(!CHECK_THAT(!QDELETED(guest), "A deleted guest is still listed in the house"))
+			continue
+		var/who = "The guest [guest.name]"
+		CHECK_THAT(guest.enterprise == enterprise, "[who] is listed here but belongs elsewhere")
+		CHECK_THAT(guest.stat != DEAD, "[who] is dead and still listed")
+		CHECK_THAT(guest.guest_mood >= ENTERPRISE_MOOD_AGGRESSIVE && guest.guest_mood <= ENTERPRISE_MOOD_GREAT, "[who] has the mood [guest.guest_mood]")
+		CHECK_THAT(guest.purse >= 0, "[who] has the purse [guest.purse]")
+		CHECK_THAT(guest.drunkenness >= 0 && guest.drunkenness <= ENTERPRISE_DRUNK_MAX, "[who] has the drunkenness [guest.drunkenness]")
+		if(guest.lodging)
+			CHECK_THAT(guest.lodging in enterprise.rooms, "[who] lodges in a room that is gone")
+			CHECK_THAT(guest.lodging.get_patron() == guest, "[who] lodges in a room that does not know it")
+		if(guest.room_key)
+			CHECK_THAT(guest.room_key.loc == guest, "[who] does not carry its own key")
+		if(guest.table_set)
+			CHECK_THAT(guest.table_set.get_patron() == guest, "[who] holds a table that does not know it")
+			CHECK_THAT(guest.table_set in guest.table_set.room?.seatings, "[who] holds a table that is gone")
+		if(guest.meal_order)
+			CHECK_THAT(!QDELETED(guest.meal_order) && guest.meal_order.patron == guest && guest.meal_order.enterprise == enterprise, "[who] has an order with broken ties")
+			CHECK_THAT(guest.meal_order.state in order_states, "[who] has an order in the state [guest.meal_order.state]")
+		if(guest.shift)
+			CHECK_THAT(guest in guest.shift.guests, "[who] is on a shift that does not know it")
+		if(guest.brawl)
+			CHECK_THAT(guest.brawl == enterprise.brawl && (guest in guest.brawl.members), "[who] fights in a brawl that is over")
+		if(guest.proposal)
+			CHECK_THAT(!QDELETED(guest.proposal) && guest.proposal.patron == guest, "[who] has a proposal with broken ties")
+		for(var/obj/item/thing as anything in guest.swag)
+			CHECK_THAT(!QDELETED(thing) && thing.loc == guest, "[who] has lost its loot without dropping it")
+		var/obj/structure/seat = guest.seat?.resolve()
+		if(seat)
+			CHECK_THAT(!seats[seat], "[who] and [seats[seat]] have claimed the same seat")
+			seats[seat] = guest.name
+
+/datum/enterprise_check/proc/check_room_ties()
+	var/list/uids = list()
+	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		if(!CHECK_THAT(!QDELETED(room), "A deleted room is still listed in the house"))
+			continue
+		var/what = "The room [room.name]"
+		CHECK_THAT(room.enterprise == enterprise, "[what] belongs elsewhere")
+		CHECK_THAT(room.uid && !uids["[room.uid]"], "[what] has no number of its own")
+		uids["[room.uid]"] = TRUE
+		CHECK_THAT(room.level >= ENTERPRISE_LEVEL_BARE && room.level <= ENTERPRISE_MAX_LEVEL, "[what] has the level [room.level]")
+		CHECK_THAT(length(room.turfs) && enterprise.get_room(room.turfs[1]) == room, "[what] is not where its tiles are")
+		var/datum/enterprise_room/head = room.get_leader()
+		CHECK_THAT(head in enterprise.rooms, "[what] is led by a room that is gone")
+		CHECK_THAT(room in room.get_members(), "[what] is not in its own group")
+		CHECK_THAT(room.level == head.level, "[what] has the level [room.level] in a group of the level [head.level]")
+		CHECK_THAT(room.damaged >= 0 && room.damage >= 0, "[what] has negative damage")
+		var/mob/living/simple_animal/enterprise_patron/lodger = room.get_patron()
+		if(lodger)
+			CHECK_THAT(lodger.lodging == room, "[what] keeps a lodger who lives elsewhere")
+			CHECK_THAT(!room.tenant_name, "[what] is let twice")
+		for(var/datum/enterprise_seating/seating as anything in room.seatings)
+			var/mob/living/simple_animal/enterprise_patron/sitter = seating.get_patron()
+			if(sitter)
+				CHECK_THAT(sitter.table_set == seating, "[what] has a table taken by a guest who left it")
+		check_stock_limits(room.stock, what)
+	for(var/datum/enterprise_fixture/item as anything in enterprise.fixtures)
+		if(item.thing)
+			CHECK_THAT(enterprise.fixture_refs[item.thing] == item, "The record of [item.fixture_type] has lost its thing")
+	var/list/lodging = enterprise.get_lodging_data()
+	CHECK_THAT(lodging["taken"] <= lodging["cap"], "The guests have taken [lodging["taken"]] rooms of [lodging["cap"]] allowed")
+
+/datum/enterprise_check/proc/check_stock_limits(datum/enterprise_stock/stock, what)
+	if(!stock)
+		return
+	CHECK_THAT(!enterprise.has_feature(ENTERPRISE_FEATURE_STORES) || (stock.post && stock.post.stock == stock), "[what] has a store without a post")
+	CHECK_THAT(stock.storage in enterprise.rooms, "[what] has a store of a room that is gone")
+	for(var/item_type in stock.entries)
+		var/datum/enterprise_stock_entry/entry = stock.entries[item_type]
+		CHECK_THAT(entry.amount >= 0 && entry.price > 0, "[what] holds [entry.amount] of [entry.name] for [entry.price]")
+	if(stock.kegs)
+		CHECK_THAT(stock.kegs.drinks.total_volume <= stock.kegs.drinks.maximum_volume + 0.1, "[what] holds more drink than it can")
+		CHECK_THAT(stock.kegs.water.total_volume <= stock.kegs.water.maximum_volume + 0.1, "[what] holds more water than it can")
+
+/datum/enterprise_check/proc/check_shift_ties()
+	for(var/id in enterprise.shifts)
+		var/datum/enterprise_shift/shift = enterprise.shifts[id]
+		CHECK_THAT(shift.active || !length(shift.guests), "The [id] shift is over but keeps guests")
+		CHECK_THAT(shift.served >= 0 && shift.missed >= 0 && shift.earned >= 0 && shift.tips >= 0, "The [id] shift has negative results")
+		for(var/mob/living/simple_animal/enterprise_patron/guest as anything in shift.guests)
+			CHECK_THAT(!QDELETED(guest) && guest.shift == shift, "The [id] shift keeps a guest who is gone")
+	var/datum/enterprise_brawl/brawl = enterprise.brawl
+	if(!brawl)
+		return
+	CHECK_THAT(!QDELETED(brawl) && length(brawl.members) > 1, "A brawl goes on without fighters")
+	for(var/mob/living/simple_animal/enterprise_patron/fighter as anything in brawl.members)
+		CHECK_THAT(!QDELETED(fighter) && fighter.brawl == brawl, "A brawl keeps a fighter who is gone")
+
+/datum/enterprise_check/proc/check_book_limits()
+	CHECK_THAT(enterprise.book_balance >= 0, "The book holds [enterprise.book_balance]")
+	CHECK_THAT(enterprise.earned_today >= 0 && enterprise.earned_round >= 0, "The takings are negative")
+	CHECK_THAT(enterprise.guest_calls_left >= 0, "There are [enterprise.guest_calls_left] guest calls left")
+	CHECK_THAT(length(enterprise.chronicle) <= ENTERPRISE_CHRONICLE_MAX, "The chronicle holds [length(enterprise.chronicle)] entries")
+	CHECK_THAT(length(enterprise.order_log) <= ENTERPRISE_ORDER_LOG_MAX, "The order log holds [length(enterprise.order_log)] entries")
+	var/list/items = enterprise.get_menu_items()
+	for(var/department in enterprise.menu)
+		for(var/id in enterprise.menu[department])
+			var/list/item = (id >= 1 && id <= length(items)) ? items[id] : null
+			CHECK_THAT(item && item["department"] == department, "The [department] menu lists the item [id]")

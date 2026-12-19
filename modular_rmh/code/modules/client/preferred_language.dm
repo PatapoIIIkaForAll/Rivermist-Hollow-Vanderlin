@@ -7,7 +7,15 @@
 		return "en"
 	return selected_language
 
+#ifdef UNIT_TESTS
+GLOBAL_VAR(forced_ui_language)
+#endif
+
 /proc/get_preferred_ui_language(mob/user)
+#ifdef UNIT_TESTS
+	if(GLOB.forced_ui_language)
+		return GLOB.forced_ui_language
+#endif
 	var/client/user_client = user?.client
 	return sanitize_preferred_ui_language(user_client?.preferred_ui_language)
 
