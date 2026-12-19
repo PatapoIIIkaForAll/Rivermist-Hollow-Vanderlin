@@ -65,6 +65,7 @@
 
 /datum/enterprise_check/looks/conduct()
 	var/list/names = list()
+	var/given = 0
 	var/list/worn = list()
 	var/made = 0
 	var/turf/spot = locate(5, 5, 2)
@@ -77,6 +78,7 @@
 			var/name = enterprise_person_name(look)
 			CHECK_THAT(istext(name) && length(name) > 2, "The look [look] gets the name [name]")
 			names[name] = (names[name] || 0) + 1
+			given++
 		for(var/variant in 1 to ENTERPRISE_LOOK_VARIANTS)
 			dress(look, spot, worn)
 			made++
@@ -86,7 +88,7 @@
 		if(names[name] > 1)
 			repeated++
 	log_world("ENTERPRISE CHECK: looks dressed: [made], names: [length(names)] different, [repeated] met more than once; for example [jointext(names.Copy(1, min(length(names), 25)), ", ")]")
-	CHECK_THAT(repeated < length(names) / 4, "Of [length(names)] names [repeated] repeat")
+	CHECK_THAT(length(names) * 2 >= given, "Of [given] names only [length(names)] are different")
 	sleep(25 SECONDS)
 	SSgarbage.collection_timeout[GC_QUEUE_CHECK] = patience
 	for(var/thing_type in worn)

@@ -138,6 +138,6 @@
 	var/datum/save_manager/manager = GLOB.player_save_managers[owner_key]
 	if(manager)
 		GLOB.player_save_managers -= owner_key
-		qdel(manager)
+		manager.auto_save = FALSE
 	fdel("data/player_saves/[copytext(owner_key, 1, 2)]/[owner_key]/")
 	fdel(enterprise.get_journal_path())

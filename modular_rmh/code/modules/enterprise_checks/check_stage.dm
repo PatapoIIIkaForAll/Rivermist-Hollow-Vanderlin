@@ -67,6 +67,7 @@
 	bots -= bot
 	audience?.present -= bot
 	SStreasury.bank_accounts -= bot
+	SStreasury.untaxed_deposits -= bot
 	GLOB.player_list -= bot
 	if(QDELETED(bot))
 		return
