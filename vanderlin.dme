@@ -5340,6 +5340,7 @@
 #include "modular_rmh\modular\tattoo\tattoo.dm"
 #include "modular_rmh\modular\tattoo\tattoo_creator.dm"
 #include "modular_rmh\modular\wildtongue\wildtongue.dm"
+#include "modular_rmh\code\modules\enterprises\enterprise.dm"
 #include "modular_twilightaxis\code\modules\clothing\armor\blacksteel.dm"
 #include "modular_twilightaxis\code\modules\clothing\armor\brigandine.dm"
 #include "modular_twilightaxis\code\modules\clothing\armor\chainmail.dm"
