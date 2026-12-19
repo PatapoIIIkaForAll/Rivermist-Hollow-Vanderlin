@@ -213,6 +213,7 @@
 	icon_state = "fur"
 	density = FALSE
 	anchored = TRUE
+	plane = FLOOR_PLANE
 	layer = ABOVE_OPEN_TURF_LAYER
 	// Offsets centre each fur's drawn part, not its 96 px canvas, on the tile.
 	base_pixel_x = -29

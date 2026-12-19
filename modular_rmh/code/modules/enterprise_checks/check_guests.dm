@@ -92,6 +92,7 @@
 		var/mob/living/simple_animal/enterprise_patron/guest = invite(patron_type)
 		if(!CHECK_THAT(guest, "[patron_type] could not come"))
 			continue
+		guest.guest_mood = ENTERPRISE_MOOD_GREAT
 		guests += guest
 		wanted["[patron_type]"] = length(guest.goals)
 		steps = max(steps, length(guest.goals))

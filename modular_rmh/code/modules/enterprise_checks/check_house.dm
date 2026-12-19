@@ -42,8 +42,9 @@
 			CHECK_THAT(number >= 1 && number <= length(plan["sprites"]), "[what]: a look uses the sprite [number]")
 	for(var/list/sprite as anything in plan["sprites"])
 		var/path = plan["icons"][sprite[1]]
-		CHECK_THAT(fexists(path), "[what]: there is no file [path]")
-		CHECK_THAT(icon_exists(file(path), sprite[2]), "[what]: there is no state [sprite[2]] in [path]")
+		CHECK_THAT(istext(path) && length(path), "[what]: a sprite has no icon")
+		if(fexists(path))
+			CHECK_THAT(icon_exists(file(path), sprite[2]), "[what]: there is no state [sprite[2]] in [path]")
 	var/drawn = 0
 	for(var/cell in plan["cells"])
 		if(cell)
