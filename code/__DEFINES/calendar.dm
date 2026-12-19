@@ -1,8 +1,8 @@
 // The Calendar of Harptos: 12 months of 30 days in three tendays each, and 5 festival days between months.
 // One session advances the date by one tenday. See modular_rmh/modular/calendar/calendar_date.dm.
-#define CALENDAR_EPOCH_YEAR 1502
+#define CALENDAR_EPOCH_YEAR 1504
 /// The name the Roll of Years gives CALENDAR_EPOCH_YEAR. Change both together.
-#define CALENDAR_YEAR_NAME "Year of the Pox Plague"
+#define CALENDAR_YEAR_NAME "Year of the Conquering Queen"
 #define CALENDAR_ERA_SUFFIX "DR"
 #define CALENDAR_MONTHS_PER_YEAR 12
 #define CALENDAR_DAYS_IN_MONTH 30
