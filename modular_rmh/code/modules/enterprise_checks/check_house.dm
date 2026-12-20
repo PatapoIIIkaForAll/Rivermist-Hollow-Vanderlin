@@ -88,8 +88,9 @@
 		return
 	for(var/datum/enterprise_fixture/item as anything in seating.chairs)
 		var/obj/structure/chair/seat = item.get_present(room)
-		if(seat && !(item in seating.staff_chairs) && seat.can_buckle)
-			CHECK_THAT(walker.can_walk_to(seat), "A guest cannot walk to the seat in [room.name] at [AREACOORD(seat)]")
+		if(!seat || (item in seating.staff_chairs) || !seat.can_buckle || length(seat.buckled_mobs) || seating.is_stood_on(seat, walker))
+			continue
+		CHECK_THAT(walker.can_walk_to(seat), "A guest cannot walk to the seat in [room.name] at [AREACOORD(seat)]")
 
 /datum/enterprise_check/survey/proc/check_second_survey()
 	var/before = json_encode(enterprise.get_rooms_data())

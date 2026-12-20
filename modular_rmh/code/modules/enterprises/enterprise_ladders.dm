@@ -135,19 +135,6 @@
 /datum/enterprise_furnishing/large_table
 	kinds = list(
 		/obj/structure/table/wood/large,
-		/obj/structure/table/wood/large_alt,
-		/obj/structure/table/wood/large_blue,
-		/obj/structure/table/wood/large_new,
-	)
-	tiers = list(
-		/obj/structure/table/wood/large_new,
-		/obj/structure/table/wood/large,
-		/obj/structure/table/wood/large_blue,
-		/obj/structure/table/wood/large_alt,
-	)
-
-/datum/enterprise_furnishing/large_table_edge
-	kinds = list(
 		/obj/structure/table/wood/large/corner,
 		/obj/structure/table/wood/large/corner/middle,
 		/obj/structure/table/wood/large/corner/middle_east,
@@ -160,12 +147,15 @@
 		/obj/structure/table/wood/large/corner_alt,
 		/obj/structure/table/wood/large/corner_blue,
 		/obj/structure/table/wood/large/corner_new,
+		/obj/structure/table/wood/large_alt,
+		/obj/structure/table/wood/large_blue,
+		/obj/structure/table/wood/large_new,
 	)
 	tiers = list(
-		/obj/structure/table/wood/large/corner_new,
-		/obj/structure/table/wood/large/corner,
-		/obj/structure/table/wood/large/corner_blue,
-		/obj/structure/table/wood/large/corner_alt,
+		/obj/structure/table/wood/large_joined,
+		/obj/structure/table/wood/large_joined/iron,
+		/obj/structure/table/wood/large_joined/silver,
+		/obj/structure/table/wood/large_joined/gold,
 	)
 
 /obj/structure/chair/stool/cushioned

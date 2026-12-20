@@ -44,6 +44,7 @@
 #include "enterprise_supply.dm"
 #include "enterprise_survey.dm"
 #include "enterprise_survey_rooms.dm"
+#include "enterprise_tables.dm"
 #include "enterprise_theft.dm"
 #include "enterprise_trouble.dm"
 #include "enterprise_unlocks.dm"

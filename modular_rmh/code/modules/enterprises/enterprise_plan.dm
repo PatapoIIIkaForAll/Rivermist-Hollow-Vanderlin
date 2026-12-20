@@ -61,11 +61,17 @@
 
 /datum/enterprise_sketch/proc/add_cell(turf/place)
 	var/list/drawn = list()
+	settle(place)
 	add_look(drawn, place)
 	for(var/obj/thing in place)
 		if(is_shown(thing))
+			settle(thing)
 			add_look(drawn, thing)
 	cells += list(drawn)
+
+/datum/enterprise_sketch/proc/settle(atom/source)
+	if(SSicon_smooth.initialized && (source.smoothing_flags & SMOOTH_QUEUED) && (source.flags_1 & INITIALIZED_1))
+		source.smooth_icon()
 
 /datum/enterprise_sketch/proc/add_look(list/drawn, atom/source)
 	var/key = text_ref(source.appearance)
