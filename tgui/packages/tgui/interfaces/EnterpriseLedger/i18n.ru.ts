@@ -1,4 +1,5 @@
 import guide from './guide.ru';
+import reviews from './reviews.ru';
 import type { Locale } from './types';
 
 const locale: Locale = {
@@ -156,7 +157,27 @@ const locale: Locale = {
     roomWalk: 'Идёт в комнату',
     leaving: 'Уходит',
     idle: 'Осматривается',
+    regular: 'постоянный гость',
   },
+  regulars: {
+    title: 'Постоянные гости',
+    missing: 'нет в меню',
+    states: {
+      here: 'в таверне',
+      gone: 'уже был сегодня',
+      due: 'ещё может зайти',
+    },
+  },
+  formatRegulars: (count, max) => `${count} из ${max}`,
+  formatVisits: (visits) => `посещений: ${visits}`,
+  formatTrust: (trust, max) => `Привязанность: ${trust} из ${max}`,
+  reviews: {
+    title: 'Отзывы',
+    none: 'Отзывов пока нет.',
+    lines: reviews,
+  },
+  formatRating: (rating) =>
+    `Оценка заведения: ${rating.toFixed(1).replace('.', ',')} из 5`,
   debug: {
     title: 'Дебаг',
     note: 'Деньги и уровни здесь настоящие: заработанное за раунд уйдёт в престиж.',
@@ -293,6 +314,7 @@ const locale: Locale = {
     remove: 'Убрать из меню',
     clear: 'Убрать всё',
     clearConfirm: 'Убрать всё?',
+    ready: 'Вписать то, что уже готово',
     taskTitle: 'Меню не составлено',
     markup: 'Наценка',
     markupAll: 'Наценка на всё сразу',
@@ -327,6 +349,8 @@ const locale: Locale = {
     tips: 'чаевые',
     workers: 'На смене',
     last: 'Прошлая смена',
+    best: 'рекорд',
+    record: 'лучшая смена',
     annexTitle: 'К таверне примыкает заведение для взрослых',
     annexAllowed: 'Гости могут заигрывать с вами на смене.',
     annexBarred: 'У вас выключено: «Tavern Advances» в настройках ERP.',
@@ -508,6 +532,7 @@ const locale: Locale = {
     crowd: 'Гостей сразу',
     wait: 'Ждут',
     urgent: 'Спешащие ждут',
+    best: 'Рекорд',
   },
   formatShiftRest: (clock) => `До рассвета ${clock}`,
   formatShiftMenu: (departments) =>
@@ -672,6 +697,16 @@ const locale: Locale = {
         return `${entry.who} не даёт проходу (${entry.hand}): позвали вышибалу`;
       case 'indecency':
         return `Непристойность на людях: ${entry.who} и ${entry.hand}`;
+      case 'level_up':
+        return `Уровень владельца вырос до ${locale.roman[entry.count || 0] || entry.count}`;
+      case 'regular_new':
+        return `${entry.who}: теперь постоянный гость`;
+      case 'regular_came':
+        return `Снова пришёл постоянный гость: ${entry.who}`;
+      case 'regular_gift':
+        return `${entry.who}: мешок продуктов в подарок таверне`;
+      case 'regular_lost':
+        return `${entry.who}: этот постоянный гость больше не придёт`;
       default:
         return entry.kind;
     }

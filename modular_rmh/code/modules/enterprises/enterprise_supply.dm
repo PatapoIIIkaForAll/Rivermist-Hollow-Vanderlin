@@ -20,15 +20,15 @@
 		dish = enterprise.find_ready_dish(dish_type)
 		if(!dish)
 			return null
-		dish.forceMove(worker)
-		gathered += dish
 	if(drink_type && !find_served(TRUE))
 		var/obj/item/cup = enterprise.pour_drink(drink_types, get_portion(), worker)
 		if(cup)
 			gathered += cup
 		else if(!wish)
-			dish?.forceMove(get_turf(worker))
 			return null
+	if(dish)
+		dish.forceMove(worker)
+		gathered += dish
 	if(needs_cutlery && !has_cutlery())
 		var/obj/item/kitchen/fork/fork = new(worker)
 		ADD_TRAIT(fork, TRAIT_ENTERPRISE_HOUSEWARE, "house")
@@ -268,6 +268,7 @@
 	guests_changed()
 
 /datum/enterprise/proc/return_advances()
+	drop_deliveries()
 	if(!length(cook_queue) || count_on_duty("cook"))
 		return
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())

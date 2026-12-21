@@ -165,6 +165,7 @@ const CardSection = (props: {
   onToggle: Toggle;
   onMarkup: SetMarkup;
   onClear: (department: MenuDepartment) => void;
+  onReady: (department: MenuDepartment) => void;
 }) => {
   const {
     locale,
@@ -175,6 +176,7 @@ const CardSection = (props: {
     onToggle,
     onMarkup,
     onClear,
+    onReady,
   } = props;
   const [opened, setOpened] = useState<number | MenuDepartment | null>(null);
   const listed = items
@@ -193,17 +195,26 @@ const CardSection = (props: {
     <section className="RmhTavern__course">
       <div className="RmhTavern__courseHead">
         <h2>{locale.menu.departments[department]}</h2>
-        {!!listed.length && (
-          <span>
-            {canPrice && (
-              <Button
-                className="RmhTavern__dishRemove"
-                color="transparent"
-                icon="percent"
-                tooltip={locale.menu.markupAll}
-                onClick={() => toggleOpened(department)}
-              />
-            )}
+        <span>
+          <Button
+            className="RmhTavern__dishRemove"
+            color="transparent"
+            icon="clipboard-check"
+            tooltip={locale.menu.ready}
+            data-guide="ready"
+            onClick={() => onReady(department)}
+          />
+          {!!listed.length && canPrice && (
+            <Button
+              className="RmhTavern__dishRemove"
+              color="transparent"
+              icon="percent"
+              tooltip={locale.menu.markupAll}
+              data-guide="markup"
+              onClick={() => toggleOpened(department)}
+            />
+          )}
+          {!!listed.length && (
             <Button.Confirm
               className="RmhTavern__dishRemove"
               color="transparent"
@@ -212,8 +223,8 @@ const CardSection = (props: {
               confirmContent={locale.menu.clearConfirm}
               onClick={() => onClear(department)}
             />
-          </span>
-        )}
+          )}
+        </span>
       </div>
       {opened === department && canPrice && (
         <MarkupSlider
@@ -326,6 +337,8 @@ export const MenuPage = (props: PageProps) => {
     );
   const onClear = (cleared: MenuDepartment) =>
     act('menu_clear', { department: cleared });
+  const onReady = (filled: MenuDepartment) =>
+    act('menu_ready', { department: filled });
   const wanted = search.trim().toLowerCase();
   const offered = items.filter(
     (item) =>
@@ -353,6 +366,7 @@ export const MenuPage = (props: PageProps) => {
             onToggle={onToggle}
             onMarkup={onMarkup}
             onClear={onClear}
+            onReady={onReady}
           />
         ))}
       </aside>

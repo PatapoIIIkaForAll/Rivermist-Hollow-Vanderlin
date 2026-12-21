@@ -25,6 +25,7 @@
 			break
 	check_lines()
 	check_fight(scene)
+	check_peacekeeper(scene)
 	check_kill(scene)
 	check_death(scene)
 	check_workers(scene)
@@ -59,6 +60,19 @@
 
 /datum/enterprise_check/fright/proc/is_upset(mob/living/simple_animal/enterprise_patron/guest)
 	return guest.guest_mood < ENTERPRISE_MOOD_NEUTRAL
+
+/datum/enterprise_check/fright/proc/check_peacekeeper(turf/scene)
+	calm_down()
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), scene)
+	var/mob/living/simple_animal/enterprise_patron/brute = bring_onlooker(worker)
+	var/mob/living/simple_animal/enterprise_patron/quiet = bring_onlooker(worker)
+	bring_onlooker(worker)
+	brute.rowdy = TRUE
+	brute.exposed = TRUE
+	CHECK_SAME(enterprise.witness_fight(brute, worker), 0, "The guests who mind a worker keeping order")
+	CHECK_THAT(enterprise.witness_fight(quiet, worker) > 0, "Nobody minds a worker who strikes a quiet guest")
+	clear_guests()
+	stage.dismiss(worker)
 
 /datum/enterprise_check/fright/proc/check_kill(turf/scene)
 	calm_down()

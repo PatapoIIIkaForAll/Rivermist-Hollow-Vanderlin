@@ -116,6 +116,7 @@
 	var/earned = 0
 	var/tips = 0
 	var/strain = 0
+	var/next_ring = 0
 	var/list/results
 
 /datum/enterprise_shift/New(datum/enterprise/enterprise)
@@ -178,6 +179,7 @@
 		"earned" = earned,
 		"tips" = tips,
 		"results" = results,
+		"best" = enterprise.shift_records[id] || 0,
 	)
 
 /datum/enterprise_shift/proc/is_worker(mob/user)
@@ -195,11 +197,21 @@
 		if(enterprise.audience.is_here(worker))
 			to_chat(worker, span_notice(get_preferred_ui_language(worker) == "ru" ? russian : english))
 
+/datum/enterprise_shift/proc/can_miss_guest(mob/worker)
+	if(!enterprise.audience.is_here(worker))
+		return FALSE
+	var/datum/enterprise_room/place = enterprise.get_room(worker)
+	return !place?.template?.seats_patrons
+
 /datum/enterprise_shift/proc/ring()
+	if(world.time < next_ring)
+		return
 	for(var/datum/weakref/worker_ref as anything in workers)
 		var/mob/worker = worker_ref.resolve()
-		if(enterprise.audience.is_here(worker))
-			worker.playsound_local(worker, 'sound/items/servant_bell.ogg', 30, FALSE)
+		if(!can_miss_guest(worker))
+			continue
+		next_ring = world.time + ENTERPRISE_RING_TIME
+		worker.playsound_local(worker, 'sound/items/servant_bell.ogg', 30, FALSE)
 
 /datum/enterprise_shift/proc/start(mob/living/user)
 	if(active || !enterprise.has_feature(feature) || !enterprise.is_staff(user) || get_block())
@@ -219,6 +231,7 @@
 	earned = 0
 	tips = 0
 	strain = 0
+	next_ring = 0
 	results = null
 	workers = list()
 	joined_at = list()
@@ -310,7 +323,7 @@
 		door_warned = TRUE
 		return FALSE
 	door_warned = FALSE
-	var/mob/living/simple_animal/enterprise_patron/guest = enterprise.summon_patron(enterprise.pick_guest_type(), entrance, TRUE)
+	var/mob/living/simple_animal/enterprise_patron/guest = enterprise.welcome_guest(entrance, TRUE, departments)
 	if(!guest)
 		return FALSE
 	guest.join_shift(src)
@@ -366,18 +379,20 @@
 	for(var/mark in list(50, 70, 90))
 		if(total && share >= mark)
 			stars++
+	var/record = enterprise.note_record(id, earned + tips)
 	results = list(
 		"served" = served,
 		"missed" = missed,
 		"earned" = earned,
 		"tips" = tips,
 		"stars" = stars,
+		"record" = record,
 	)
 	active = FALSE
 	closing = FALSE
 	if(!total)
 		worked_day = -1
-	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned][tips ? ", чаевые [tips]" : ""].", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned][tips ? ", tips [tips]" : ""].")
+	tell("Смена окончена. Подано заказов: [served], упущено: [missed]. Выручка [earned][tips ? ", чаевые [tips]" : ""].[record ? " Лучшая смена за всё время!" : ""]", "The shift is over. Orders served: [served], missed: [missed]. Takings [earned][tips ? ", tips [tips]" : ""].[record ? " The best shift so far!" : ""]")
 	log_game("The [id] shift in the [enterprise.name] is over: [served] served, [missed] missed, [earned] earned, [tips] in tips.")
 	enterprise.note_chronicle("shift_done", list("shift" = id, "count" = served, "missed" = missed, "paid" = earned, "tip" = tips))
 	var/wages = 0

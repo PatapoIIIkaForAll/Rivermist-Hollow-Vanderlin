@@ -19,6 +19,17 @@ Those who mean to stay the night take a key themselves and pay at dusk.
 
 Fights scare the guests. If someone is killed before their eyes, they run off screaming.
 
+# Regulars
+
+A guest who liked it here may become a regular. They come once a day under the same name and ask for their favourite while it is on the menu.
+
+On every third visit with the favourite dish or drink they bring a sack of products.
+
+Leave them without their order or let them go angry, and one day they will not come. @mood
+Leave them without their order, and one day they will not come. @!mood
+
+Who comes and what they like is written in the ledger, on the page of guests. They will remember you next round.
+
 # Serving an order
 
 Put the dish on the table in front of the guest or hand it over. Food tastes better from a clean plate, with a fork or a spoon by it. From a dirty one it tastes worse. @kitchen
@@ -48,9 +59,13 @@ They hate:
 
 The poor are easy to please. The rich will come once the hall, the rooms and your owner level get better.
 
+On the way out a guest leaves a review: one to five stars and the reason. The higher the rating, the richer the crowd.
+
 # Menu and prices
 
-The menu is written anew every round, and anyone on the staff may change it. Guests order only from it, and more often what is already poured or cooked.
+The menu is written anew every round, and anyone on the staff may change it. One button writes in everything already poured and cooked.
+
+Guests order only from the menu, and more often what is ready.
 
 A price is what the drink or the products cost on the market today, times one and a half.
 
@@ -60,13 +75,15 @@ A manager may set it anywhere from {low} to {high}%. Above {dear}% guests grumbl
 
 A shift lasts {shift} minutes. Anyone on the staff may take it, in any role. Each role has one shift a day, and the next one opens after dawn.
 
-The barman pours at the bar. The waitress carries food and drinks to the tables and lays out the cutlery. The cook feeds those who sat down at the bar hungry, and all of them are in a hurry. @kitchen
+The barman pours at the bar. The waitress carries food and drinks to the tables and lays out the cutlery. The cook feeds those who sat down at the bar hungry: all of them are in a hurry, and some ask for what is not on the menu. @kitchen
 The barman pours at the bar. The waitress carries drinks to the tables. @!kitchen
 
 As many guests come as there are hands on the shift. One person in three roles will not get three times as many. Fall behind, and they come less often.
 
 The takings go to the till, and the tip goes to whoever served. At the end everyone who worked is paid. @mood
 The takings go to the till. At the end everyone who worked is paid. @!mood
+
+The ledger remembers the best takings of each role. Beat them if you can.
 
 # Supplies @stores
 
@@ -99,6 +116,8 @@ Every morning the ledger also lists people looking for work, and you may write i
 - The bard plays in the hall.
 - The bouncer shows rowdy guests out and catches thieves. @trouble
 
+Anyone may buy food and drinks from them. The dish is brought to whoever paid for it. @kitchen
+
 Hired hands get tired and go to sleep. Leave them unpaid for {patience} days, and they will quit.
 
 # Commissions @commissions
@@ -129,7 +148,9 @@ You can close the tavern with the button at the top of the ledger. No new guests
 
 # Owner level
 
-The tavern remembers what it has earned with you over all rounds, and your level grows with it. Each level adds something new to the ledger, makes guests wait longer and has the rooms furnished before you arrive.
+The tavern remembers what it has earned with you over all rounds, and your level grows with it. Once there is enough, the new level comes right in the middle of the evening.
+
+Each level adds something new to the ledger, makes guests wait longer and has the rooms furnished before you arrive.
 
 # Pastimes
 

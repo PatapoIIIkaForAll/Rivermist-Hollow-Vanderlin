@@ -182,6 +182,7 @@
 		"cause" = mood_cause,
 		"drunk" = get_drunk_step(),
 		"trouble" = get_trouble(),
+		"regular" = !!regular,
 		"order" = get_order_data(),
 	)
 
@@ -261,7 +262,7 @@
 	var/locked_out = isnull(entrance)
 	if(locked_out)
 		entrance = get_entrance_turf()
-	var/mob/living/simple_animal/enterprise_patron/guest = summon_patron(pick_guest_type(), entrance)
+	var/mob/living/simple_animal/enterprise_patron/guest = welcome_guest(entrance)
 	if(!guest)
 		return null
 	morning_guest_due = FALSE
@@ -291,7 +292,7 @@
 			? "Все входы заперты: гостю не войти." \
 			: "Every way in is locked: no guest could come in."))
 		return FALSE
-	var/mob/living/simple_animal/enterprise_patron/guest = summon_patron(pick_guest_type(), entrance)
+	var/mob/living/simple_animal/enterprise_patron/guest = welcome_guest(entrance)
 	if(!guest)
 		return FALSE
 	guest_calls_left--
@@ -315,8 +316,11 @@
 		"morning_kind" = morning_guest_kind,
 		"morning_locked" = morning_guest_locked,
 		"present" = present,
+		"regulars" = get_regulars_data(),
+		"regulars_max" = get_regulars_cap(),
 		"lodging" = get_lodging_data(),
 		"renown" = get_renown(),
 		"renown_max" = ENTERPRISE_RENOWN_MAX,
 		"kinds" = get_guest_kinds_data(),
+		"reviews" = get_reviews_data(),
 	)

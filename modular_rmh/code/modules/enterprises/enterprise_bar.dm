@@ -21,16 +21,15 @@
 	if(world.time < next_reminder)
 		return
 	next_reminder = world.time + ENTERPRISE_ORDER_REMIND_TIME
-	if(!check_served())
+	if(!check_served() && world.time >= next_wish)
 		show_wish()
 
 /datum/enterprise_order/proc/announce()
 	if(!request_line)
 		return
 	var/what = (dish_name && drink_name) ? "[dish_name] and the [drink_name]" : get_title()
-	patron.remark(request_line, what)
-	if(urgent)
-		patron.remark(ENTERPRISE_PATRON_LINE_HURRY)
+	var/usual = !patron.had_usual && asks_for(patron.regular?.favourite)
+	patron.remark(usual ? ENTERPRISE_PATRON_LINE_USUAL : request_line, what, urgent ? ENTERPRISE_PATRON_LINE_HURRY : null)
 	log_game("[enterprise.name]: [patron.name] asked for [what].")
 
 /datum/enterprise_order/proc/get_wants()
@@ -44,8 +43,11 @@
 
 /datum/enterprise_order/proc/show_wish()
 	var/list/wants = get_wants()
-	if(length(wants))
-		patron.create_point_bubble(wants[wish_step++ % length(wants) + 1])
+	if(!length(wants))
+		return
+	patron.create_point_bubble(wants[wish_step++ % length(wants) + 1])
+	if(wish_step >= length(wants))
+		next_wish = world.time + (urgent ? ENTERPRISE_WISH_HURRY_TIME : ENTERPRISE_WISH_TIME)
 
 /datum/enterprise_order/proc/get_wish_text(mob/reader)
 	if(state != ENTERPRISE_ORDER_STATE_WAIT)

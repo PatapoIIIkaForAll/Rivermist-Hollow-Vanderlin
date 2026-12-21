@@ -657,3 +657,40 @@ Ha! Shameless, the pair of them!
 
 [indecency/merchant]
 Indecent! I shall take my trade elsewhere.
+
+[usual]
+The usual, keeper. The %WHAT.
+You know what I take. The %WHAT.
+The %WHAT, same as last time.
+
+[usual/noble]
+The %WHAT, as always.
+
+[usual/drunkard]
+You know me. The %WHAT. The usual.
+
+[usual/veteran]
+The %WHAT. Some habits are worth keeping.
+
+[regular]
+I think I have found my tavern.
+Keep a seat for me, keeper. I shall be back.
+
+[regular/noble]
+This house will see me again. Often.
+
+[regular/labourer]
+That is where my wages go from now on.
+
+[regular/minstrel]
+A house worth coming back to. I shall.
+
+[regular_gift]
+I have brought you something, keeper. For all the good evenings.
+A little something from my road. It is yours.
+
+[regular_gift/labourer]
+Fresh from the field. Take it, you have earned it.
+
+[regular_gift/noble]
+A trifle from my stores. Do not thank me.

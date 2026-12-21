@@ -28,8 +28,11 @@
 	var/next_fight_fright = 0
 	var/next_death_fright = 0
 
+/datum/enterprise/proc/is_keeping_order(mob/living/simple_animal/enterprise_patron/victim, mob/living/attacker)
+	return istype(victim) && victim.get_trouble() && is_staff(attacker)
+
 /datum/enterprise/proc/witness_fight(mob/living/victim, mob/living/attacker)
-	if(world.time < next_fight_fright)
+	if(world.time < next_fight_fright || is_keeping_order(victim, attacker))
 		return 0
 	next_fight_fright = world.time + ENTERPRISE_FRIGHT_COOLDOWN
 	return startle(victim, ENTERPRISE_FRIGHT_FIGHT, list(victim, attacker))

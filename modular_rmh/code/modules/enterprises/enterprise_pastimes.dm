@@ -122,6 +122,8 @@
 		patron.change_mood(1, ENTERPRISE_MOOD_CAUSE_GAME)
 
 /datum/enterprise_pastime/proc/pay_coins(mob/living/carbon/human/player, amount)
+	if(QDELETED(player) || amount <= 0)
+		return
 	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, get_turf(player)))
 		player.put_in_hands(coin)
 

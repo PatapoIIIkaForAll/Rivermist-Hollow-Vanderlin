@@ -257,9 +257,18 @@
 		"earned_round",
 		"earned_today",
 		"exit_doors",
+		"grows_at_once",
 		"guest_calls_left",
 		"morning_guest_due",
+		"next_chatter",
 		"order_log",
+		"regular_seq",
+		"regulars",
+		"review_marks",
+		"review_seq",
+		"reviews",
+		"shift_records",
+		"sneak_calm_until",
 	)
 
 /datum/enterprise_stage/premises/open(enterprise_type, list/extras)
@@ -284,6 +293,7 @@
 		menu_copy[department] = listing.Copy()
 	kept["menu"] = menu_copy
 	enterprise.morning_guest_due = FALSE
+	enterprise.grows_at_once = FALSE
 	return TRUE
 
 /datum/enterprise_stage/premises/close()

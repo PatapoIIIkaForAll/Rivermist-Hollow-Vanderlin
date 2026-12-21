@@ -12,7 +12,7 @@ import { classes } from 'tgui-core/react';
 import { useBackend } from '../../backend';
 import { ItemName } from './ItemName';
 import { capitalize } from './names';
-import { Chip, Empty, Meter, type Tone } from './parts';
+import { Chip, Empty, Marks, Meter, type Tone } from './parts';
 import type {
   CookingInfo,
   Data,
@@ -43,21 +43,6 @@ const STATE_TONES: Record<string, Tone> = {
   chase: 'bad',
   show_out: 'warn',
 };
-
-const Stars = (props: { grade: number }) => (
-  <span className="RmhTavern__stars">
-    {GRADES.map((grade) => (
-      <Icon
-        key={grade}
-        name="star"
-        className={classes([
-          'RmhTavern__star',
-          grade <= props.grade && 'RmhTavern__star--won',
-        ])}
-      />
-    ))}
-  </span>
-);
 
 const Portrait = (props: { hand: HandInfo }) => {
   const { hand } = props;
@@ -244,7 +229,7 @@ const HandCard = (props: {
             {text.roles[hand.role]} ·{' '}
             {text.formatTemper(text.tempers[hand.temper])}
           </div>
-          <Stars grade={hand.grade} />
+          <Marks value={hand.grade} max={GRADES.length} />
         </div>
         <div className="RmhTavern__handSide">
           <Chip tone={STATE_TONES[hand.state] || 'plum'}>
@@ -321,7 +306,7 @@ const ApplicantRow = (props: { locale: Locale; hand: HandInfo }) => {
           <span className="RmhTavern__guestStatus">
             {text.roles[hand.role]}
           </span>
-          <Stars grade={hand.grade} />
+          <Marks value={hand.grade} max={GRADES.length} />
         </div>
         <div className="RmhTavern__guestDoing">
           {text.looks[hand.look]} ·{' '}

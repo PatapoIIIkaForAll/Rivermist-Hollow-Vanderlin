@@ -116,7 +116,7 @@ const RequestForm = (props: {
         <NumberInput
           width="5em"
           minValue={least}
-          maxValue={limits.reward}
+          maxValue={Math.max(limits.reward, least)}
           step={REWARD_STEP}
           value={pay}
           onChange={setReward}

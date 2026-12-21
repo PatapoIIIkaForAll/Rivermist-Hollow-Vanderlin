@@ -255,8 +255,16 @@
 	CHECK_THAT(!guest.find_sneaker(), "The guest is afraid of someone who walks")
 	sneaker.m_intent = MOVE_INTENT_SNEAK
 	CHECK_SAME(guest.find_sneaker(), sneaker, "The sneaker the guest sees")
+	sneaker.m_intent = MOVE_INTENT_WALK
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), stage.get_spot_by(guest))
+	GLOB.player_list |= worker
+	worker.m_intent = MOVE_INTENT_SNEAK
+	CHECK_THAT(!guest.find_sneaker(), "The guest is afraid of a worker of the house")
+	stage.dismiss(worker)
+	enterprise.sneak_calm_until = 0
 	guest.take_fright(sneaker)
 	CHECK_THAT(guest.leaving, "A frightened guest stays")
+	CHECK_THAT(enterprise.sneak_calm_until > world.time, "One sneaker empties the whole hall")
 	CHECK_THAT(has_chronicle("guest_scared"), "The fright is not in the chronicle")
 	GLOB.player_list -= sneaker
 	guest.leave()

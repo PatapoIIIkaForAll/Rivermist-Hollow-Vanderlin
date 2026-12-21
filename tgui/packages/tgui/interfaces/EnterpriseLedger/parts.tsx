@@ -182,6 +182,26 @@ export const Mood = (props: {
   );
 };
 
+export const Marks = (props: {
+  icon?: string;
+  value: number;
+  max: number;
+  title?: string;
+}) => (
+  <span className="RmhTavern__stars" title={props.title}>
+    {Array.from({ length: props.max }, (_, index) => index + 1).map((mark) => (
+      <Icon
+        key={mark}
+        name={props.icon || 'star'}
+        className={classes([
+          'RmhTavern__star',
+          mark <= props.value && 'RmhTavern__star--won',
+        ])}
+      />
+    ))}
+  </span>
+);
+
 export const Empty = (props: { icon: string; children: ReactNode }) => (
   <div className="RmhTavern__empty">
     <Icon name={props.icon} />

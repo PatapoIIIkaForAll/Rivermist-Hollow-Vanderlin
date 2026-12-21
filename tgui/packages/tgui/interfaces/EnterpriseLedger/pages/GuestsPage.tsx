@@ -15,6 +15,7 @@ import {
   Mood,
   TimerMeter,
 } from '../parts';
+import { Regulars, Reviews } from '../regulars';
 import { isUrgent, isWaiting } from '../tasks';
 import type {
   Data,
@@ -103,6 +104,7 @@ export const GuestRow = (props: { locale: Locale; guest: GuestInfo }) => {
           <span className="RmhTavern__guestStatus">
             {getGuestKind(locale, guest)}
           </span>
+          {!!guest.regular && <Chip tone="gold">{locale.guests.regular}</Chip>}
           {!!guest.drunk && (
             <Chip tone="warn" icon="wine-bottle">
               {locale.drunkSteps[guest.drunk]}
@@ -411,6 +413,31 @@ export const GuestsPage = (props: PageProps) => {
           )}
         </Section>
       </div>
+      {(!!guests.regulars?.length || !!guests.reviews) && (
+        <div className="RmhTavern__cols">
+          {!!guests.regulars?.length && (
+            <Section
+              title={locale.regulars.title}
+              data-guide="regulars"
+              buttons={
+                <span className="RmhTavern__hint">
+                  {locale.formatRegulars(
+                    guests.regulars.length,
+                    guests.regulars_max,
+                  )}
+                </span>
+              }
+            >
+              <Regulars locale={locale} regulars={guests.regulars} />
+            </Section>
+          )}
+          {!!guests.reviews && (
+            <Section title={locale.reviews.title} data-guide="reviews">
+              <Reviews locale={locale} reviews={guests.reviews} />
+            </Section>
+          )}
+        </div>
+      )}
       <Zones locale={locale} />
       <div className="RmhTavern__cols">
         {!!guests.lodging && (

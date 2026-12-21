@@ -28,7 +28,7 @@
 			hall = max(hall, room.level)
 		if(room.template?.lodges_patrons)
 			bedroom = max(bedroom, room.level)
-	return clamp(round((owner_level + hall + bedroom) / 3, 1), 0, ENTERPRISE_RENOWN_MAX)
+	return clamp(round((owner_level + hall + bedroom) / 3 + get_rating_bonus(), 1), 0, ENTERPRISE_RENOWN_MAX)
 
 /datum/enterprise/proc/get_guest_weight(mob/living/simple_animal/enterprise_patron/patron_type, renown)
 	var/list/shares = status_shares[initial(patron_type.guest_status) + 1]
@@ -36,6 +36,8 @@
 
 /datum/enterprise/proc/roll_tip(mob/living/simple_animal/enterprise_patron/patron, paid)
 	var/chance = get_mood_entry(tip_chances, patron.guest_mood) * tip_shares[patron.guest_status + 1] / 100
+	if(chance > 0 && patron.regular)
+		chance += patron.regular.trust * ENTERPRISE_REGULAR_TIP
 	if(paid <= 0 || !has_feature(ENTERPRISE_FEATURE_MOOD) || !prob(chance))
 		return 0
 	return CEILING(paid * get_mood_entry(tip_sizes, patron.guest_mood) / 100, 1)
@@ -113,7 +115,7 @@
 	if(amount > 0 && reached == guest_mood)
 		return FALSE
 	guest_mood = reached
-	mood_cause = cause
+	note_feeling(amount, cause)
 	show_mood_change(amount > 0)
 	if(wanted < ENTERPRISE_MOOD_AGGRESSIVE)
 		remark(ENTERPRISE_PATRON_LINE_FED_UP)
@@ -155,7 +157,7 @@
 	if(!COOLDOWN_FINISHED(src, throw_cooldown) || (!spilled && meal_order?.forgives_throws))
 		return
 	COOLDOWN_START(src, throw_cooldown, ENTERPRISE_MOOD_THROW_COOLDOWN)
-	remark(spilled ? ENTERPRISE_PATRON_LINE_SPILLED : ENTERPRISE_PATRON_LINE_THROWN)
+	mutter(spilled ? ENTERPRISE_PATRON_LINE_SPILLED : ENTERPRISE_PATRON_LINE_THROWN)
 	enterprise?.note_chronicle("guest_upset", list("guest" = guest_kind, "spilled" = !!spilled))
 	change_mood(spilled ? -2 : -1, spilled ? ENTERPRISE_MOOD_CAUSE_SPILLED : ENTERPRISE_MOOD_CAUSE_THROWN)
 
@@ -239,8 +241,7 @@
 		patron.remark(ENTERPRISE_PATRON_LINE_TIP)
 		patron.visible_message(span_notice("[patron] tips [servant]."))
 		return
-	if(receiver && (receiver.stat != CONSCIOUS || receiver.z != patron.z || get_dist(receiver, patron) > ENTERPRISE_TIP_REACH))
-		receiver = null
+	receiver = find_server()
 	var/list/coins = enterprise_make_coins(amount, served_at || get_turf(patron))
 	var/handed = receiver && prob(ENTERPRISE_TUCK_CHANCE) && patron.may_court(receiver) && patron.tuck_coins(receiver, coins)
 	for(var/obj/item/coin/coin as anything in coins)

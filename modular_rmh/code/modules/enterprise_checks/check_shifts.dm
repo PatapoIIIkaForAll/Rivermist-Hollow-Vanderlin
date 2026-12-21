@@ -100,6 +100,12 @@
 			stars++
 	CHECK_SAME(shift.results?["stars"], stars, "[what]: the stars for [share]%")
 	CHECK_THAT(has_chronicle("shift_done"), "[what] is not in the chronicle")
+	var/best = shift.earned + shift.tips
+	CHECK_SAME(enterprise.shift_records[shift.id], best, "[what]: the best takings")
+	CHECK_SAME(shift.get_data(worker)["best"], best, "[what]: the best takings in the book")
+	CHECK_THAT(!shift.results["record"], "[what]: the first evening is called the best one")
+	CHECK_THAT(!enterprise.note_record(shift.id, best), "[what]: the same takings are a record")
+	CHECK_THAT(enterprise.note_record(shift.id, best + 1), "[what]: better takings are not a record")
 	CHECK_SAME(shift.get_block(), "rest", "[what] right after the end")
 	shift.worked_day = -1
 

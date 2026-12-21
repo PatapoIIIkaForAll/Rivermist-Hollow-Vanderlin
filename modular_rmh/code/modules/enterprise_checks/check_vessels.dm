@@ -26,6 +26,7 @@
 	check_cup(beer)
 	check_bottle(beer)
 	check_last_served(beer)
+	check_late_drink(beer)
 	check_tastes(beer, ale)
 
 /datum/enterprise_check/vessels/proc/check_cup(drink_type)
@@ -72,6 +73,26 @@
 	CHECK_SAME(round(bottle.reagents.total_volume, 0.1), round(full - ENTERPRISE_ORDER_DRINK_PORTION, 0.1), "The bottle that was handed over")
 	CHECK_SAME(stray.reagents.total_volume, 20, "The cup that stood there before")
 	qdel(stray)
+	qdel(bottle)
+	guest.leave()
+
+/datum/enterprise_check/vessels/proc/check_late_drink(drink_type)
+	var/mob/living/simple_animal/enterprise_patron/guest = invite(/mob/living/simple_animal/enterprise_patron/noble, list(ENTERPRISE_PATRON_GOAL_ORDER))
+	CHECK_NEEDED(seat_to_wait(guest), "The noble at the table asks for nothing")
+	var/datum/enterprise_order/order = guest.meal_order
+	order.set_drink(drink_type)
+	order.wish = TRUE
+	var/turf/spot = order.get_nearest_spot()
+	new order.dish_type(spot)
+	CHECK_NEEDED(order.check_served() && !order.drunk, "The noble does not start the meal without the drink")
+	guest.guest_mood = ENTERPRISE_MOOD_GREAT
+	guest.praise = null
+	guest.grudge = null
+	var/obj/item/reagent_containers/glass/bottle/bottle = fill(new /obj/item/reagent_containers/glass/bottle(spot), drink_type, 50)
+	CHECK_THAT(order.check_served() && order.drunk, "The noble does not take the drink during the meal")
+	CHECK_THAT(guest.guest_mood < ENTERPRISE_MOOD_GREAT, "The noble is happy with a poor drink from a bottle")
+	CHECK_SAME(guest.grudge, ENTERPRISE_MOOD_CAUSE_ORDER_BAD, "What the noble grumbles about")
+	CHECK_THAT(isnull(guest.praise), "The noble praises a poor drink from a bottle")
 	qdel(bottle)
 	guest.leave()
 

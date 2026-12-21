@@ -106,9 +106,14 @@
 	CHECK_NEEDED(fluid_type, "[what]: no drink would do")
 	make_cup(spot, fluid_type, ENTERPRISE_SPECIAL_PORTION)
 	CHECK_THAT(order.check_served(), "[what]: the guest does not see the special drink")
+	guest.purse = CHECK_PURSE
 	var/money = enterprise.book_balance
+	var/tips = guest.shift.tips
+	var/fee = guest.get_favour_fee(100)
 	finish_meal(guest)
-	CHECK_THAT(enterprise.book_balance > money, "[what]: the special drink was not paid for")
+	CHECK_SAME(CHECK_PURSE - guest.purse, fee, "[what]: the payment")
+	CHECK_SAME(enterprise.book_balance, money, "[what]: the till after the special drink")
+	CHECK_SAME(guest.shift.tips - tips, fee, "[what]: the tips of the shift")
 
 /datum/enterprise_check/advances/proc/check_without_neighbour(mob/living/carbon/human/worker)
 	allow(worker, HORNY_MOBS_TAG_MALES | HORNY_MOBS_TAG_FEMALES)

@@ -241,6 +241,7 @@
 	for(var/index in 1 to minimum)
 		CHECK_THAT(!enterprise.is_menu_set(ENTERPRISE_MENU_KITCHEN), "The menu is ready too early")
 		CHECK_THAT(use(enterprise, worker, "menu_set", list("id" = allowed[index]["id"], "listed" = TRUE)), "The dish [allowed[index]["name"]] cannot be listed")
+		CHECK_SAME(length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)), index, "The dishes guests choose from with [index] on the menu")
 	CHECK_THAT(enterprise.is_menu_set(ENTERPRISE_MENU_KITCHEN), "The menu is not ready with [minimum] dishes")
 	CHECK_SAME(length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)), minimum, "The dishes guests choose from")
 	CHECK_THAT(!use(enterprise, worker, "menu_set", list("id" = allowed[1]["id"], "listed" = TRUE)), "The same dish is listed twice")
@@ -251,6 +252,7 @@
 	CHECK_THAT(use(enterprise, worker, "menu_clear", list("department" = ENTERPRISE_MENU_KITCHEN)), "The menu cannot be cleared")
 	CHECK_SAME(length(enterprise.menu[ENTERPRISE_MENU_KITCHEN]), 0, "The menu after clearing it")
 	use(enterprise, worker, "menu_clear", list("department" = "nonsense"))
+	check_ready_items(worker)
 	var/mob/living/simple_animal/enterprise_patron/poor = invite()
 	var/list/offer = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
 	CHECK_THAT(isnull(enterprise.pick_from_offer(offer, poor, 0)), "A guest without money picks a dish")
@@ -258,3 +260,21 @@
 	var/picked = enterprise.pick_from_offer(offer, poor, cheapest)
 	CHECK_THAT(picked && enterprise.get_serving_price(picked) <= cheapest, "A guest picks a dish above the purse")
 	poor.leave()
+
+/datum/enterprise_check/menu_rules/proc/check_ready_items(mob/living/carbon/human/worker)
+	var/list/listing = enterprise.menu[ENTERPRISE_MENU_KITCHEN]
+	CHECK_THAT(!use(enterprise, worker, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "Dishes are listed although nothing is ready")
+	var/list/turf/spots = enterprise.get_pass_turfs() | enterprise.get_bar_turfs()
+	CHECK_NEEDED(length(spots), "There is no table for ready dishes")
+	var/list/wanted = enterprise.get_department_items(ENTERPRISE_MENU_KITCHEN)[1]
+	var/dish_type = enterprise.menu_types[wanted["id"]]
+	var/obj/item/dish = new dish_type(spots[1])
+	CHECK_THAT(use(enterprise, worker, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "A ready dish cannot be listed")
+	CHECK_THAT((wanted["id"] in listing) && length(listing) == 1, "The menu after listing what is ready: [json_encode(listing)]")
+	CHECK_THAT(!use(enterprise, worker, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "The same dish is listed twice")
+	CHECK_THAT(!use(enterprise, worker, "menu_ready", list("department" = "nonsense")), "A department that is not there has a menu")
+	var/mob/living/carbon/human/stranger = stage.hire(null, worker)
+	listing.Cut()
+	CHECK_THAT(!use(enterprise, stranger, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "A stranger writes the menu")
+	stage.dismiss(stranger)
+	qdel(dish)

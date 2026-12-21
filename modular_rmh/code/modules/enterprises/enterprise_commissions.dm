@@ -262,7 +262,7 @@
 		to_chat(user, span_warning(russian ? "Больше заказов сейчас не принимают: один от каждого и не больше [ENTERPRISE_REQUESTS_MAX] на доске." : "No more orders are taken now: one from each, and no more than [ENTERPRISE_REQUESTS_MAX] on the board."))
 		return FALSE
 	count = clamp(round(count), 1, ENTERPRISE_REQUEST_COUNT_MAX)
-	reward = clamp(round(reward), item["price"] * count, ENTERPRISE_REQUEST_PAY_MAX)
+	reward = max(min(round(reward), ENTERPRISE_REQUEST_PAY_MAX), item["price"] * count)
 	if(!enterprise_take_money(user, reward, "an order at the [name]"))
 		to_chat(user, span_warning(russian ? "Не хватает денег: за заказ платят вперёд, [reward]." : "Not enough money: the order is paid for in advance, [reward]."))
 		return FALSE
@@ -305,8 +305,8 @@
 		return
 	expire()
 
-/datum/enterprise/proc/give_products(mob/living/carbon/human/user, tier)
-	var/turf/here = get_turf(user)
+/datum/enterprise/proc/give_products(mob/living/user, tier, turf/spot)
+	var/turf/here = spot || get_turf(user)
 	var/obj/item/storage/sack/bag = new(here)
 	var/list/choices = list()
 	for(var/rank in 1 to clamp(round(tier / 2) + 1, 1, length(products)))
@@ -315,7 +315,7 @@
 		var/product_type = pick(choices)
 		var/obj/item/product = new product_type(here)
 		SEND_SIGNAL(bag, COMSIG_TRY_STORAGE_INSERT, product, null, TRUE, TRUE)
-	user.put_in_hands(bag)
+	user?.put_in_hands(bag)
 
 /datum/enterprise/proc/note_export(datum/enterprise_commission/commission)
 	exports.Insert(1, list(list(

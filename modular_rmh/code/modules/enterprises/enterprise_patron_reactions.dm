@@ -102,14 +102,15 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 		if(sneaker.rogue_sneaking || sneaker.alpha <= ENTERPRISE_PATRON_VISIBLE_ALPHA || get_dist(here, sneaker) > ENTERPRISE_PATRON_SIGHT_RANGE)
 			continue
 		var/datum/enterprise_room/place = enterprise.get_room(sneaker)
-		if(place?.template?.seats_patrons && (src in viewers(ENTERPRISE_PATRON_SIGHT_RANGE, sneaker)))
+		if(place?.template?.seats_patrons && !enterprise.is_staff(sneaker) && (src in viewers(ENTERPRISE_PATRON_SIGHT_RANGE, sneaker)))
 			return sneaker
 	return null
 
 /mob/living/simple_animal/enterprise_patron/proc/take_fright(mob/living/sneaker)
 	remark(ENTERPRISE_PATRON_LINE_SCARED)
 	enterprise.note_chronicle("guest_scared", list("guest" = guest_kind))
-	end_order()
+	enterprise.sneak_calm_until = world.time + ENTERPRISE_SNEAK_CALM_TIME
+	abandon_order()
 	stop_slipping()
 	if(lodging || (ENTERPRISE_PATRON_GOAL_ROOM in goals))
 		goals = list(ENTERPRISE_PATRON_GOAL_ROOM)
@@ -120,7 +121,7 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 
 /datum/ai_planning_subtree/enterprise_patron_watch/SelectBehaviors(datum/ai_controller/controller, seconds_per_tick)
 	var/mob/living/simple_animal/enterprise_patron/patron = controller.pawn
-	if(!istype(patron) || !patron.enterprise || world.time < patron.next_look || !patron.can_take_fright())
+	if(!istype(patron) || !patron.enterprise || world.time < patron.next_look || world.time < patron.enterprise.sneak_calm_until || !patron.can_take_fright())
 		return
 	patron.next_look = world.time + ENTERPRISE_PATRON_LOOK_TIME
 	var/mob/living/sneaker = patron.find_sneaker()
@@ -134,6 +135,8 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 	if(enterprise && stat == CONSCIOUS && isliving(user) && user != src)
 		var/russian = get_preferred_ui_language(user) == "ru"
 		. += span_info(get_standing_text(russian))
+		if(regular)
+			. += span_info(regular.get_text(user))
 		var/temper = get_temper_text(russian)
 		if(temper)
 			. += span_warning(temper)
@@ -167,6 +170,7 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 
 /datum/enterprise
 	var/alist/aside_asked = alist()
+	var/sneak_calm_until = 0
 
 /datum/enterprise/proc/ask_aside(mob/living/simple_animal/enterprise_patron/patron, mob/living/asker)
 	var/key = asker.ckey

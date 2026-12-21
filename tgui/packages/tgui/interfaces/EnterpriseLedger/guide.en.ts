@@ -69,6 +69,17 @@ const guide: Record<string, GuideStep[]> = {
       since: 'mood',
     },
     {
+      target: "[data-guide='regulars']",
+      title: 'Regulars',
+      text: 'A pleased guest may come back. They drop in once a day under the same name and ask for their favourite. Serve it, and the hearts grow; every third time they bring products. Leave them without their order, and the hearts shrink. When none are left, they will not come again.',
+    },
+    {
+      target: "[data-guide='reviews']",
+      title: 'Reviews',
+      text: 'What guests say as they leave. The last twenty make up the rating, and it nudges the renown of the house up or down.',
+      since: 'mood',
+    },
+    {
       target: "[data-guide='zones']",
       title: 'Where they may go',
       text: 'Close the bar, the tables, the terrace or the rooms, and guests will keep out. A shift cannot start in a closed part.',
@@ -82,13 +93,20 @@ const guide: Record<string, GuideStep[]> = {
       target: "[data-guide='kinds']",
       title: 'Who comes',
       text: 'Renown comes from your owner level, the best hall and the best room. The higher it is, the more often people with money drop in.',
+      until: 'mood',
+    },
+    {
+      target: "[data-guide='kinds']",
+      title: 'Who comes',
+      text: 'Renown comes from your owner level, the best hall, the best room and the reviews. The higher it is, the more often people with money drop in.',
+      since: 'mood',
     },
   ],
   menu: [
     {
       target: '.RmhTavern__menuCard',
       title: 'Menu',
-      text: 'Guests order only from here, and more often what is already cooked or poured. With too few lines in a section they ask for anything.',
+      text: 'Guests order only from here, and more often what is already cooked or poured. While a section is empty, they ask for anything.',
     },
     {
       target: '.RmhTavern__dishPrice',
@@ -96,7 +114,12 @@ const guide: Record<string, GuideStep[]> = {
       text: 'What the products cost on the market today, times one and a half, plus your markup. Click the price to change it. Above 120% guests grumble, below the usual they are glad.',
     },
     {
-      target: '.RmhTavern__courseHead .Button',
+      target: "[data-guide='ready']",
+      title: 'What is ready',
+      text: 'Lists everything that is cooked or poured right now.',
+    },
+    {
+      target: "[data-guide='markup']",
       title: 'Markup for everything',
       text: 'Changes the markup of the whole section at once.',
       since: 'mood',
@@ -223,7 +246,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='level']",
       title: 'Owner level',
-      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends. Every new level adds something new to the ledger.',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops. Once there is enough, the new level comes, and something new appears in the ledger.',
     },
     {
       target: "[data-guide='grades']",

@@ -7,6 +7,8 @@
 	cmode = FALSE
 	var/datum/enterprise/enterprise
 	var/list/looks = list()
+	var/look_type
+	var/look_variant = 1
 	var/list/remarks = list()
 	var/slipping = FALSE
 	var/moved_at = 0
@@ -25,12 +27,14 @@
 	return look
 
 /mob/living/simple_animal/enterprise_folk/proc/wear_look(obj/effect/mob_spawn/enterprise_guest/look, variant = 1)
+	look_type = look
+	look_variant = variant
 	gender = initial(look.gender)
 	INVOKE_ASYNC(src, PROC_REF(put_on), look, variant)
 
-/mob/living/simple_animal/enterprise_folk/proc/put_on(look_type, variant)
-	var/dressed = enterprise_dressed_look(look_type, variant)
-	if(QDELETED(src) || !dressed)
+/mob/living/simple_animal/enterprise_folk/proc/put_on(worn_type, variant)
+	var/dressed = enterprise_dressed_look(worn_type, variant)
+	if(QDELETED(src) || !dressed || look_type != worn_type || look_variant != variant)
 		return
 	icon_state = ""
 	appearance_flags |= KEEP_TOGETHER
@@ -70,10 +74,29 @@
 	var/list/common = GLOB.enterprise_folk_lines[kind]
 	return (length(own) && (!length(common) || prob(ENTERPRISE_OWN_LINE_CHANCE))) ? own : common
 
-/mob/living/simple_animal/enterprise_folk/proc/remark(kind, what)
+/mob/living/simple_animal/enterprise_folk/proc/pick_line(kind, what)
 	var/list/choices = get_lines(kind)
-	if(length(choices))
-		remarks += replacetext(pick(choices), "%WHAT", what)
+	return length(choices) ? replacetext(pick(choices), "%WHAT", what) : null
+
+/mob/living/simple_animal/enterprise_folk/proc/remark(kind, what, tail)
+	var/line = pick_line(kind, what)
+	if(!line)
+		return FALSE
+	var/more = tail ? pick_line(tail) : null
+	remarks += more ? "[line] [more]" : line
+	return TRUE
+
+/mob/living/simple_animal/enterprise_folk/proc/mutter(kind, what)
+	return enterprise?.allow_chatter() ? remark(kind, what) : FALSE
+
+/datum/enterprise
+	var/next_chatter = 0
+
+/datum/enterprise/proc/allow_chatter()
+	if(world.time < next_chatter)
+		return FALSE
+	next_chatter = world.time + ENTERPRISE_CHATTER_TIME
+	return TRUE
 
 /mob/living/simple_animal/enterprise_folk/proc/pronounce(line)
 	return line

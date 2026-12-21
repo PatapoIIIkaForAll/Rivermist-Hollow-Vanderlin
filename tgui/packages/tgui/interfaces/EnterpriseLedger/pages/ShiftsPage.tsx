@@ -3,7 +3,7 @@ import { Button, Icon, NoticeBox } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
-import { Chip, Countdown, TimerMeter } from '../parts';
+import { Chip, Countdown, Marks, TimerMeter } from '../parts';
 import type {
   Data,
   Locale,
@@ -13,7 +13,7 @@ import type {
   ShiftRules,
 } from '../types';
 
-const STARS = [1, 2, 3];
+const STARS_MAX = 3;
 const DECISECONDS_IN_SECOND = 10;
 const SECONDS_IN_MINUTE = 60;
 const EVERYONE = 100;
@@ -32,12 +32,18 @@ const Rule = (props: { icon: string; label: string; children: ReactNode }) => (
   </div>
 );
 
-const Stat = (props: { label: string; value: number; bad?: boolean }) => (
+const Stat = (props: {
+  label: string;
+  value: number;
+  bad?: boolean;
+  won?: boolean;
+}) => (
   <div className="RmhTavern__shiftStat">
     <div
       className={classes([
         'RmhTavern__shiftNumber',
         !!props.bad && 'RmhTavern__shiftNumber--bad',
+        !!props.won && 'RmhTavern__shiftNumber--won',
       ])}
     >
       {props.value}
@@ -52,16 +58,12 @@ const Results = (props: { locale: Locale; results: ShiftResults }) => {
     <div className="RmhTavern__shiftResults">
       <div className="RmhTavern__overline">{locale.shifts.last}</div>
       <div>
-        {STARS.map((star) => (
-          <Icon
-            key={star}
-            name="star"
-            className={classes([
-              'RmhTavern__star',
-              star <= results.stars && 'RmhTavern__star--won',
-            ])}
-          />
-        ))}
+        <Marks value={results.stars} max={STARS_MAX} />
+        {!!results.record && (
+          <Chip tone="gold" icon="trophy">
+            {locale.shifts.record}
+          </Chip>
+        )}
       </div>
       <div>{locale.formatShiftResults(results)}</div>
     </div>
@@ -104,6 +106,11 @@ const ShiftOffer = (props: {
         <Rule icon="bolt" label={locale.shiftRules.urgent}>
           {span(rules.urgent_wait)}
         </Rule>
+        {!!shift.best && (
+          <Rule icon="trophy" label={locale.shiftRules.best}>
+            {shift.best}
+          </Rule>
+        )}
       </div>
       <div className="RmhTavern__shiftFoot">
         {!!block && (
@@ -179,6 +186,13 @@ const ShiftLive = (props: {
         <Stat label={locale.shifts.earned} value={shift.earned} />
         {(!!shift.tips || data.features?.includes('mood')) && (
           <Stat label={locale.shifts.tips} value={shift.tips} />
+        )}
+        {!!shift.best && (
+          <Stat
+            label={locale.shifts.best}
+            value={shift.best}
+            won={shift.earned + shift.tips > shift.best}
+          />
         )}
       </div>
       <div className="RmhTavern__shiftFoot">

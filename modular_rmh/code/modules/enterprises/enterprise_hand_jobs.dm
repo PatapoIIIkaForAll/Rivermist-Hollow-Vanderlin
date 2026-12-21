@@ -10,7 +10,7 @@
 			ready += order
 		else if(!order.dish_type)
 			order.retry_at = world.time + ENTERPRISE_HAND_CLEAN_TIME
-			body.remark(ENTERPRISE_WORK_LINE_EMPTY, order.drink_name)
+			body.mutter(ENTERPRISE_WORK_LINE_EMPTY, order.drink_name)
 	return enterprise.get_most_urgent(ready)
 
 /datum/enterprise_hand/proc/find_cleaning(list/purposes, list/turf/only)
@@ -50,7 +50,8 @@
 
 /datum/enterprise_chore/clean/begin()
 	worker.setDir(get_dir(worker, spot))
-	worker.manual_emote("starts tidying up.")
+	if(hand.enterprise.allow_chatter())
+		worker.manual_emote("starts tidying up.")
 	return TRUE
 
 /datum/enterprise_chore/clean/finish()
@@ -110,7 +111,6 @@
 
 /datum/enterprise_chore/bar_order/begin()
 	worker.setDir(get_dir(worker, order.patron))
-	worker.manual_emote("reaches for a clean mug.")
 	return TRUE
 
 /datum/enterprise_chore/bar_order/finish()
@@ -120,7 +120,6 @@
 		return TRUE
 	order.receive(worker, gathered)
 	worker.visible_message(span_notice("[worker] slides the order along the counter to [order.patron]."))
-	worker.remark(ENTERPRISE_WORK_LINE_SERVED)
 	return TRUE
 
 /datum/enterprise_hand/cook
@@ -146,6 +145,9 @@
 	. = ..()
 	if(.)
 		return
+	var/datum/enterprise_delivery/delivery = enterprise.has_carrier() ? null : enterprise.get_next_delivery(src)
+	if(delivery)
+		return new /datum/enterprise_chore/deliver(src, delivery)
 	var/datum/enterprise_cooking/cooking = enterprise.get_next_cooking(src)
 	if(cooking)
 		return new /datum/enterprise_chore/cook(src, cooking)
@@ -178,11 +180,10 @@
 		if(!cooking.paid)
 			enterprise.cook_queue -= cooking
 		worker.next_search = world.time + ENTERPRISE_HAND_CLEAN_TIME
-		worker.remark(ENTERPRISE_WORK_LINE_EMPTY, enterprise_name_of(cooking.dish_type))
+		worker.mutter(ENTERPRISE_WORK_LINE_EMPTY, enterprise_name_of(cooking.dish_type))
 		return FALSE
 	cooking.stocked = TRUE
 	enterprise.funds_changed()
-	worker.manual_emote("starts cooking.")
 	return TRUE
 
 /datum/enterprise_chore/cook/finish()
@@ -192,10 +193,9 @@
 	enterprise.mark_houseware(dish)
 	enterprise.cook_queue -= cooking
 	cooking = null
-	worker.remark(ENTERPRISE_WORK_LINE_COOKED, dish.name)
 	if(customer)
-		ADD_TRAIT(dish, TRAIT_ENTERPRISE_RESERVED, "house")
-		to_chat(customer, span_notice("[get_preferred_ui_language(customer) == "ru" ? "Моё блюдо готово и ждёт на столе в кухне:" : "My dish is ready and waits on the kitchen table:"] [enterprise_shown_name(dish.type, customer)]."))
+		worker.remark(ENTERPRISE_WORK_LINE_COOKED, dish.name)
+		enterprise.order_delivery(dish, customer)
 	enterprise.guests_changed()
 	return TRUE
 
@@ -222,6 +222,9 @@
 		calls.Cut(1, 2)
 		if(summoner && enterprise.contains(summoner))
 			return new /datum/enterprise_chore/answer(src, summoner)
+	var/datum/enterprise_delivery/delivery = enterprise.get_next_delivery(src)
+	if(delivery)
+		return new /datum/enterprise_chore/deliver(src, delivery)
 	var/datum/enterprise_order/order = pick_order(ENTERPRISE_PATRON_GOAL_ORDER)
 	if(!order && !enterprise.count_on_duty("barman"))
 		order = pick_order(ENTERPRISE_PATRON_GOAL_BAR)
@@ -310,8 +313,7 @@
 
 /datum/enterprise_chore/carry/Destroy()
 	for(var/obj/item/thing as anything in gathered)
-		if(!QDELETED(thing) && thing.loc == worker)
-			thing.forceMove(get_turf(worker))
+		return_thing(thing)
 	gathered = null
 	if(order)
 		order.hand_ref = null
@@ -327,7 +329,6 @@
 		worker.setDir(get_dir(worker, order.patron))
 		order.receive(worker, gathered)
 		worker.visible_message(span_notice("[worker] serves [order.patron]."))
-		worker.remark(ENTERPRISE_WORK_LINE_SERVED)
 		return TRUE
 	gathered = order.gather(worker)
 	if(!length(gathered))

@@ -165,13 +165,13 @@
 	if(world.time < next_chat)
 		return
 	var/quiet = !next_chat
-	next_chat = world.time + rand(2 MINUTES, 5 MINUTES)
+	next_chat = world.time + rand(5 MINUTES, 10 MINUTES)
 	if(quiet)
 		return
 	for(var/mob/living/carbon/human/listener in view(ENTERPRISE_HIRE_REACH, src))
 		if(enterprise.audience.is_here(listener))
 			setDir(get_dir(src, listener))
-			remark(ENTERPRISE_WORK_LINE_IDLE)
+			mutter(ENTERPRISE_WORK_LINE_IDLE)
 			return
 
 /mob/living/simple_animal/enterprise_folk/worker/proc/go_off()

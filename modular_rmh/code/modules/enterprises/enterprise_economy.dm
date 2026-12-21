@@ -51,6 +51,7 @@
 
 /datum/enterprise/proc/new_day()
 	settle_day()
+	save_regulars()
 	earned_today = 0
 	rested_today = list()
 	night_fees = list()
@@ -103,6 +104,17 @@
 		return load_prestige(ckey)
 	return list("earned" = 0, "grades" = list())
 
+/datum/enterprise/proc/read_saved(ckey, key)
+	var/datum/save_manager/manager = get_save_manager(ckey)
+	return manager ? manager.get_data(ENTERPRISE_SAVE_NAME, "[name]_[key]", null) : null
+
+/datum/enterprise/proc/write_saved(ckey, key, value)
+	var/datum/save_manager/manager = get_save_manager(ckey)
+	if(!manager)
+		return FALSE
+	manager.set_data(ENTERPRISE_SAVE_NAME, "[name]_[key]", value)
+	return TRUE
+
 /datum/enterprise/proc/get_journal_path()
 	return "data/enterprises/[name]_journal.json"
 
@@ -117,6 +129,7 @@
 	var/path = get_journal_path()
 	fdel(path)
 	text2file(json_encode(list("ckey" = owner_ckey, "earned" = earned_round)), path)
+	check_growth()
 	return TRUE
 
 /datum/enterprise/proc/recover_journal()
@@ -144,12 +157,14 @@
 		return FALSE
 	if(owner_ckey && owner_ckey != ckey && !bank_experience())
 		earned_round = 0
+	change_regulars(ckey)
+	change_records(ckey)
 	owner_ckey = ckey
 	owner_ref = WEAKREF(owner)
 	var/list/saved = load_prestige(ckey)
 	owner_earned = saved["earned"]
 	owner_grades = saved["grades"]
-	set_owner_level(get_prestige_level(owner_earned))
+	set_owner_level(get_prestige_level(get_live_earned()))
 	if(!welcomed[ckey])
 		welcomed[ckey] = TRUE
 		if(grant_owner_rooms(owner_level))
@@ -202,7 +217,7 @@
 	return list(
 		"level" = owner_level,
 		"max_level" = length(prestige_thresholds),
-		"earned" = owner_earned,
+		"earned" = get_live_earned(),
 		"next" = get_level_value(prestige_thresholds, owner_level + 1),
 		"grades" = grades,
 	)

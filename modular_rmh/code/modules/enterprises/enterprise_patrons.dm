@@ -37,11 +37,13 @@
 	vacate()
 	seat = null
 	origin = null
+	regular = null
 	forget_enterprise()
 	return ..()
 
 /mob/living/simple_animal/enterprise_patron/death(gibbed)
 	enterprise?.report_death(src)
+	QDEL_NULL(regular)
 	release_worker()
 	drop_swag()
 	if(brawl)
@@ -185,21 +187,24 @@
 	enterprise?.guests_changed()
 
 /mob/living/simple_animal/enterprise_patron/proc/complain(kind)
-	remark(kind)
 	change_mood(-1, ENTERPRISE_MOOD_CAUSE_SEAT)
+	if(!leaving)
+		mutter(kind)
 
 /mob/living/simple_animal/enterprise_patron/proc/depart()
 	if(leaving)
 		return
-	if(guest_mood > ENTERPRISE_MOOD_NEUTRAL)
-		remark(ENTERPRISE_PATRON_LINE_FAREWELL)
-	else
-		remark(guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_FAREWELL_BITTER : ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN)
+	if(!judge_visit())
+		if(guest_mood > ENTERPRISE_MOOD_NEUTRAL)
+			mutter(ENTERPRISE_PATRON_LINE_FAREWELL)
+		else
+			mutter(guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_FAREWELL_BITTER : ENTERPRISE_PATRON_LINE_FAREWELL_PLAIN)
 	start_leaving()
 
 /mob/living/simple_animal/enterprise_patron/proc/start_leaving()
 	if(leaving)
 		return
+	judge_visit()
 	leaving = TRUE
 	goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
 	stay_until = 0
@@ -216,7 +221,7 @@
 	remark(ENTERPRISE_PATRON_LINE_OFFENDED)
 	if(has_mood())
 		guest_mood = ENTERPRISE_MOOD_AGGRESSIVE
-		mood_cause = ENTERPRISE_MOOD_CAUSE_TABLE
+		note_feeling(-1, ENTERPRISE_MOOD_CAUSE_TABLE)
 		show_mood_change(FALSE)
 	enterprise?.note_chronicle("guest_offended", list("guest" = guest_kind))
 	start_leaving()
@@ -242,7 +247,7 @@
 	switch(goal)
 		if(ENTERPRISE_PATRON_GOAL_BAR)
 			if(!(shift ? shift.make_order(src) : enterprise?.make_bar_order(src)))
-				remark(ENTERPRISE_PATRON_LINE_TOO_DEAR)
+				mutter(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 			stay_until = world.time + bar_time
 		if(ENTERPRISE_PATRON_GOAL_TABLE)
 			stay_until = world.time + (slip_stay || table_time)

@@ -53,6 +53,7 @@
 	var/late_line = ENTERPRISE_PATRON_LINE_ORDER_LATE
 	var/next_reminder = 0
 	var/wish_step = 0
+	var/next_wish = 0
 	var/wait_time = 0
 	var/urgent = FALSE
 	var/settled = FALSE
@@ -235,7 +236,8 @@
 		var/obj/item/reagent_containers/late_drink = find_served(TRUE)
 		if(!late_drink)
 			return FALSE
-		patron.change_mood(judge_drink(late_drink), ENTERPRISE_MOOD_CAUSE_ORDER_GOOD)
+		var/verdict = judge_drink(late_drink)
+		patron.change_mood(verdict, verdict > 0 ? ENTERPRISE_MOOD_CAUSE_ORDER_GOOD : ENTERPRISE_MOOD_CAUSE_ORDER_BAD)
 		drink_from(late_drink)
 		unwatch()
 		return TRUE
@@ -302,21 +304,23 @@
 	patron?.vis_contents -= bar
 	QDEL_NULL(bar)
 
+/datum/enterprise_order/proc/get_reward(paid)
+	return enterprise.roll_tip(patron, paid)
+
 /datum/enterprise_order/proc/finish()
 	var/mob/living/simple_animal/enterprise_patron/eater = patron
 	var/datum/enterprise/house = enterprise
-	var/paid = eater.spend(max(round(bill * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100, 1), 1))
-	var/tip = eater.spend(house.roll_tip(eater, paid))
+	var/paid = bill > 0 ? eater.spend(max(round(bill * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100, 1), 1)) : 0
+	var/tip = eater.spend(get_reward(paid))
 	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
-	house.log_order(src, TRUE, paid, tip)
+	house.log_order(src, TRUE, paid || tip, tip)
 	if(eater.robbed && paid < bill)
 		eater.miss_purse()
-	else if(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL)
-		eater.remark(ENTERPRISE_PATRON_LINE_SHORT_PAY)
-	else
-		eater.remark(thanks_line)
+	else if(!tip)
+		eater.mutter(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_SHORT_PAY : thanks_line)
 	if(tip)
 		give_tip(tip)
+	eater.note_meal(src)
 	house.earn(paid)
 	settled = TRUE
 	eater.shift?.note_result(TRUE, paid, tip)
@@ -334,14 +338,16 @@
 	var/datum/enterprise/house = enterprise
 	var/stays = prob(get_stay_chance())
 	var/forgiving = morning
+	var/complaint = late_line
 	log_game("[house.name]: [waiter.name] waited in vain for [get_title()] and [stays ? "stayed on" : "left"].")
 	house.log_order(src, FALSE, 0)
-	waiter.remark(late_line)
+	waiter.meals_missed++
 	waiter.end_order()
 	if(!forgiving)
 		waiter.change_mood(-1, ENTERPRISE_MOOD_CAUSE_LATE)
 	if(waiter.leaving)
 		return
+	waiter.mutter(complaint)
 	if(stays)
 		waiter.next_goal()
 	else
@@ -460,7 +466,7 @@
 /datum/ai_planning_subtree/enterprise_patron/find_table/order/nothing_found(mob/living/simple_animal/enterprise_patron/patron)
 	if(!patron.morning_order)
 		return ..()
-	patron.remark(ENTERPRISE_PATRON_LINE_NO_TABLE)
+	patron.mutter(ENTERPRISE_PATRON_LINE_NO_TABLE)
 	patron.next_goal()
 
 /datum/ai_behavior/enterprise_patron_walk/order/finish_action(datum/ai_controller/controller, succeeded, target_key)
@@ -495,7 +501,7 @@
 	var/dish = pick_from_offer(dishes, patron, patron.purse - get_cheapest_price(drinks))
 	var/drink = (dish || !length(dishes)) ? pick_from_offer(drinks, patron, patron.purse - (dish ? get_serving_price(dish) : 0)) : null
 	if(!drink)
-		patron.remark(ENTERPRISE_PATRON_LINE_TOO_DEAR)
+		patron.mutter(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 		return null
 	var/datum/enterprise_order/order = new(patron, src)
 	order.morning = morning

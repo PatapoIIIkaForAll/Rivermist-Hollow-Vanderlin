@@ -46,6 +46,11 @@ const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
   guest_robbed: 'bad',
   hand_harassed: 'warn',
   indecency: 'bad',
+  level_up: 'gold',
+  regular_new: 'plum',
+  regular_came: 'info',
+  regular_gift: 'good',
+  regular_lost: 'warn',
 };
 
 type ChronicleProps = {

@@ -72,6 +72,38 @@ export type GuestInfo = {
   drunk: number;
   trouble: GuestTrouble | null;
   order: GuestOrder | null;
+  regular: BooleanLike;
+};
+
+export type RegularState = 'here' | 'gone' | 'due';
+
+export type RegularInfo = {
+  id: number;
+  name: string;
+  kind: string;
+  status: number;
+  favourite: string;
+  favourite_ru: string | null;
+  offered: BooleanLike;
+  visits: number;
+  trust: number;
+  state: RegularState;
+};
+
+export type ReviewInfo = {
+  id: number;
+  name: string;
+  kind: string;
+  regular: BooleanLike;
+  mark: number;
+  praise: string | null;
+  grudge: string | null;
+  time: string;
+};
+
+export type ReviewsData = {
+  rating: number | null;
+  entries: ReviewInfo[];
 };
 
 export type GuestOrder = {
@@ -108,6 +140,9 @@ export type GuestsData = {
   renown: number;
   renown_max: number;
   kinds: GuestKindWeight[];
+  regulars: RegularInfo[];
+  regulars_max: number;
+  reviews: ReviewsData | null;
 };
 
 export type ChronicleKind =
@@ -149,7 +184,12 @@ export type ChronicleKind =
   | 'pickpocket'
   | 'guest_robbed'
   | 'hand_harassed'
-  | 'indecency';
+  | 'indecency'
+  | 'level_up'
+  | 'regular_new'
+  | 'regular_came'
+  | 'regular_gift'
+  | 'regular_lost';
 
 export type ChronicleEntry = {
   id: number;
@@ -248,6 +288,7 @@ export type ShiftResults = {
   earned: number;
   tips: number;
   stars: number;
+  record: BooleanLike;
 };
 
 export type ShiftBlock =
@@ -272,6 +313,7 @@ export type ShiftData = {
   missed: number;
   earned: number;
   tips: number;
+  best: number;
   results: ShiftResults | null;
 };
 
@@ -741,7 +783,22 @@ export type Locale = {
     roomWalk: string;
     leaving: string;
     idle: string;
+    regular: string;
   };
+  regulars: {
+    title: string;
+    missing: string;
+    states: Record<RegularState, string>;
+  };
+  formatRegulars: (count: number, max: number) => string;
+  formatVisits: (visits: number) => string;
+  formatTrust: (trust: number, max: number) => string;
+  reviews: {
+    title: string;
+    none: string;
+    lines: Record<string, string[]>;
+  };
+  formatRating: (rating: number) => string;
   debug: {
     title: string;
     note: string;
@@ -832,6 +889,7 @@ export type Locale = {
     remove: string;
     clear: string;
     clearConfirm: string;
+    ready: string;
     taskTitle: string;
     markup: string;
     markupAll: string;
@@ -861,6 +919,8 @@ export type Locale = {
     tips: string;
     workers: string;
     last: string;
+    best: string;
+    record: string;
     annexTitle: string;
     annexAllowed: string;
     annexBarred: string;
@@ -987,6 +1047,7 @@ export type Locale = {
     crowd: string;
     wait: string;
     urgent: string;
+    best: string;
   };
   formatShiftRest: (clock: string) => string;
   formatShiftMenu: (departments: string[]) => string;

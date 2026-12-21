@@ -44,6 +44,7 @@
 	for(var/hand_type in enterprise.hand_types)
 		check_post(hand_type, owner)
 	check_rest(owner)
+	check_home(owner)
 	check_blow(owner)
 
 /datum/enterprise_check/hands/proc/check_wages(mob/living/carbon/human/owner)
@@ -122,6 +123,15 @@
 /datum/enterprise_check/hands/proc/is_up(datum/enterprise_hand/hand)
 	return !hand.body?.buckled && hand.body?.chore?.id != "rest"
 
+/datum/enterprise_check/hands/proc/check_home(mob/living/carbon/human/owner)
+	var/datum/enterprise_hand/hand = hire_hand(/datum/enterprise_hand/barman, 1, owner)
+	CHECK_NEEDED(hand, "The barman has not come for a day at home")
+	hand.energy = 10
+	hand.stop_work()
+	hand.energy_at -= 3 MINUTES
+	CHECK_SAME(hand.settle_energy(), 10 + 3 * ENTERPRISE_HAND_REST, "The energy after three minutes at home")
+	qdel(hand)
+
 /datum/enterprise_check/hands/proc/check_blow(mob/living/carbon/human/owner)
 	var/datum/enterprise_hand/hand = hire_hand(/datum/enterprise_hand/barman, 1, owner)
 	CHECK_NEEDED(hand, "The barman has not come")
@@ -153,6 +163,7 @@
 	check_bard(owner)
 	check_bouncer(owner)
 	check_call(owner)
+	check_delivery(owner)
 
 /datum/enterprise_check/proc/stock_up(drink_type, amount = 300)
 	RETURN_TYPE(/obj/structure/fermentation_keg)
@@ -282,6 +293,39 @@
 	enterprise.return_advances()
 	CHECK_SAME(get_bank(buyer), price * 3, "The account after the cook was gone and the money came back")
 	CHECK_SAME(length(enterprise.cook_queue), 0, "The queue without a cook")
+
+/datum/enterprise_check/hand_work/proc/check_delivery(mob/living/carbon/human/owner)
+	var/datum/enterprise_hand/waitress = hire_hand(/datum/enterprise_hand/waitress, 3, owner)
+	CHECK_NEEDED(waitress, "The waitress has not come to bring dishes")
+	var/dish_type = enterprise.menu_types[enterprise.menu[ENTERPRISE_MENU_KITCHEN][1]]
+	for(var/turf/spot as anything in enterprise.get_pass_turfs())
+		for(var/obj/item/reagent_containers/food/old in spot)
+			qdel(old)
+	var/mob/living/carbon/human/buyer = stage.hire(null, stage.get_spot_by(enterprise.ledgers[1]))
+	var/obj/item/dish = new dish_type(enterprise.get_pass_turf())
+	enterprise.order_delivery(dish, buyer)
+	CHECK_THAT(!enterprise.find_ready_dish(dish_type), "A dish that was paid for may be given to someone else")
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(is_handed), dish, buyer), 90 SECONDS), "The waitress has not brought the dish to its buyer: [waitress.get_state()] at [AREACOORD(waitress.body)], the dish is at [AREACOORD(dish)]")
+	CHECK_SAME(length(enterprise.deliveries), 0, "The dishes to bring after one was handed over")
+	CHECK_THAT(!HAS_TRAIT(dish, TRAIT_ENTERPRISE_RESERVED), "The dish is still kept after it was handed over")
+	buyer.dropItemToGround(dish, TRUE)
+	dish.forceMove(enterprise.get_pass_turf())
+	var/datum/enterprise_delivery/delivery = enterprise.order_delivery(dish, buyer)
+	delivery.tries = 1
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(is_on_counter), dish), 90 SECONDS), "The dish of a buyer who cannot be reached is not on the counter but at [AREACOORD(dish)]: [waitress.get_state()]")
+	CHECK_THAT(HAS_TRAIT(dish, TRAIT_ENTERPRISE_RESERVED), "The dish on the counter is not kept for its buyer")
+	dish.forceMove(enterprise.get_pass_turf())
+	enterprise.order_delivery(dish, buyer)
+	stage.dismiss(buyer)
+	CHECK_THAT(!enterprise.get_next_delivery(waitress) && !length(enterprise.deliveries), "The dish waits for a buyer who is gone")
+	CHECK_SAME(enterprise.find_ready_dish(dish_type), dish, "The dish of a buyer who is gone")
+	qdel(waitress)
+
+/datum/enterprise_check/hand_work/proc/is_handed(obj/item/dish, mob/living/carbon/human/buyer)
+	return QDELETED(dish) || (dish in buyer.held_items)
+
+/datum/enterprise_check/hand_work/proc/is_on_counter(obj/item/dish)
+	return QDELETED(dish) || (dish.loc in enterprise.get_bar_turfs())
 
 /datum/enterprise_check/hand_work/proc/check_bard(mob/living/carbon/human/owner)
 	var/datum/enterprise_hand/bard = hire_hand(/datum/enterprise_hand/bard, 3, owner)

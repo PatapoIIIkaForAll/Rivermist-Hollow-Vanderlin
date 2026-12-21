@@ -27,10 +27,12 @@
 	QDEL_LIST_ASSOC_VAL(annexes)
 	QDEL_LIST_ASSOC_VAL(shifts)
 	QDEL_LIST(patrons)
+	QDEL_LIST(regulars)
 	QDEL_LIST(hands)
 	QDEL_LIST(commissions)
 	employees = null
 	cook_queue = null
+	deliveries = null
 	furnishing_by_type = null
 	rested_today = null
 	night_fees = null
@@ -163,6 +165,8 @@
 			return press(ui.user, action) && call_guest(ui.user)
 		if("menu_set")
 			return set_menu_item(ui.user, params["id"], params["listed"])
+		if("menu_ready")
+			return press(ui.user, action) && list_ready_items(ui.user, params["department"])
 		if("menu_clear")
 			return press(ui.user, action) && clear_menu(ui.user, params["department"])
 		if("menu_markup")
@@ -381,6 +385,7 @@ SUBSYSTEM_DEF(enterprises)
 	for(var/enterprise_type in enterprises)
 		var/datum/enterprise/enterprise = enterprises[enterprise_type]
 		enterprise.bank_experience()
+		enterprise.save_regulars()
 
 /datum/controller/subsystem/enterprises/proc/note_key(obj/item/key/key)
 	if(!keys_ready)

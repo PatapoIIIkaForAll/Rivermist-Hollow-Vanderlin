@@ -319,9 +319,11 @@
 		var/amount = min(left, held.volume)
 		cup.reagents.remove_reagent(held.type, amount)
 		left -= amount
-	bill += patron.get_favour_fee(100)
 	patron.manual_emote(meal_emote)
 	drunk = TRUE
+
+/datum/enterprise_order/special_drink/get_reward(paid)
+	return patron.get_favour_fee(100)
 
 /datum/enterprise_shift/proc/make_next_order(mob/living/simple_animal/enterprise_patron/patron)
 	if(!patron.special_wish)

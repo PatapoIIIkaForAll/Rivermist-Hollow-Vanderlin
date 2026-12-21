@@ -61,7 +61,7 @@
 
 /mob/living/simple_animal/enterprise_patron/proc/roll_temper()
 	var/rank = guest_status + 1
-	if(enterprise.has_feature(ENTERPRISE_FEATURE_TROUBLE))
+	if(!regular && enterprise.has_feature(ENTERPRISE_FEATURE_TROUBLE))
 		rowdy = prob(enterprise.rowdy_chances[rank] * rowdy_share)
 		light_fingered = prob(enterprise.thief_chances[rank] * thief_share)
 	if(prob(enterprise.tipsy_chances[rank] * tipsy_share))
@@ -179,7 +179,7 @@
 	var/mob/living/held = held_worker?.resolve()
 	held_worker = null
 	if(held)
-		held.SetImmobilized(0)
+		REMOVE_TRAIT(held, TRAIT_IMMOBILIZED, REF(src))
 
 /mob/living/simple_animal/enterprise_patron/proc/fall_down()
 	if(floored_until)
@@ -376,7 +376,7 @@
 		return FALSE
 	patron.held_worker = WEAKREF(worker)
 	worker.visible_message(span_warning("[patron] catches [worker] by the sleeve and will not let go!"), span_userdanger(get_preferred_ui_language(worker) == "ru" ? "Гость хватает меня за рукав и не пускает! Толчок или удар его образумит." : "[patron] has me by the sleeve! A shove would cure that."))
-	worker.Immobilize(ENTERPRISE_HOLD_TIME)
+	ADD_TRAIT(worker, TRAIT_IMMOBILIZED, REF(patron))
 	addtimer(CALLBACK(patron, TYPE_PROC_REF(/mob/living/simple_animal/enterprise_patron, release_worker)), ENTERPRISE_HOLD_TIME)
 	return TRUE
 
@@ -402,8 +402,11 @@
 /datum/enterprise_prank/theft/proc/find_loot(mob/living/simple_animal/enterprise_patron/patron)
 	return null
 
+/datum/enterprise_prank/theft/proc/pick_loot(mob/living/simple_animal/enterprise_patron/patron)
+	return find_loot(patron)
+
 /datum/enterprise_prank/theft/perform(mob/living/simple_animal/enterprise_patron/patron)
-	if(!patron.take_loot(find_loot(patron)))
+	if(!patron.take_loot(pick_loot(patron)))
 		return FALSE
 	patron.take_flight()
 	return TRUE
@@ -413,7 +416,22 @@
 
 /datum/enterprise_prank/theft/purse/find_loot(mob/living/simple_animal/enterprise_patron/patron)
 	var/mob/living/carbon/human/worker = patron.find_worker(1)
-	return worker ? (locate(/obj/item/coin) in worker.get_all_gear()) : null
+	var/obj/item/coin/cheapest
+	for(var/obj/item/coin/coin in worker?.get_all_gear())
+		if(!cheapest || coin.sellprice < cheapest.sellprice)
+			cheapest = coin
+	return cheapest
+
+/datum/enterprise_prank/theft/purse/pick_loot(mob/living/simple_animal/enterprise_patron/patron)
+	var/obj/item/coin/stack = find_loot(patron)
+	if(!stack)
+		return null
+	var/amount = max(round(ENTERPRISE_PURSE_LOOT_MAX / max(stack.sellprice, 1)), 1)
+	if(amount >= stack.quantity)
+		return stack
+	stack.set_quantity(stack.quantity - amount)
+	var/coin_type = stack.type
+	return new coin_type(get_turf(patron), amount)
 
 /datum/enterprise_prank/theft/purse/perform(mob/living/simple_animal/enterprise_patron/patron)
 	var/mob/living/carbon/human/worker = patron.find_worker(1)

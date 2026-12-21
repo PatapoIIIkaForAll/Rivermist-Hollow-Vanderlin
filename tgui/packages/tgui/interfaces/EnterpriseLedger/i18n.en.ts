@@ -1,4 +1,5 @@
 import guide from './guide.en';
+import reviews from './reviews.en';
 import type { Locale } from './types';
 
 const locale: Locale = {
@@ -156,7 +157,26 @@ const locale: Locale = {
     roomWalk: 'On the way to a room',
     leaving: 'Leaving',
     idle: 'Looking around',
+    regular: 'regular',
   },
+  regulars: {
+    title: 'Regulars',
+    missing: 'not on the menu',
+    states: {
+      here: 'in the house',
+      gone: 'came today',
+      due: 'may drop in',
+    },
+  },
+  formatRegulars: (count, max) => `${count} of ${max}`,
+  formatVisits: (visits) => `visits: ${visits}`,
+  formatTrust: (trust, max) => `Fondness: ${trust} of ${max}`,
+  reviews: {
+    title: 'Reviews',
+    none: 'No reviews yet.',
+    lines: reviews,
+  },
+  formatRating: (rating) => `Rating of the house: ${rating.toFixed(1)} of 5`,
   debug: {
     title: 'Debug',
     note: 'Money and levels are real here: what you earn this round goes into prestige.',
@@ -293,6 +313,7 @@ const locale: Locale = {
     remove: 'Take off the menu',
     clear: 'Take everything off',
     clearConfirm: 'Take it all off?',
+    ready: 'List what is ready now',
     taskTitle: 'The menu is not set',
     markup: 'Markup',
     markupAll: 'Markup for everything',
@@ -327,6 +348,8 @@ const locale: Locale = {
     tips: 'tips',
     workers: 'On the shift',
     last: 'The last shift',
+    best: 'record',
+    record: 'best shift yet',
     annexTitle: 'A house for adults adjoins the tavern',
     annexAllowed: 'Guests may make advances to you during a shift.',
     annexBarred: 'Off for you: Tavern Advances in your ERP preferences.',
@@ -509,6 +532,7 @@ const locale: Locale = {
     crowd: 'Guests at once',
     wait: 'They wait',
     urgent: 'In a hurry',
+    best: 'Record',
   },
   formatShiftRest: (clock) => `${clock} until dawn`,
   formatShiftMenu: (departments) =>
@@ -673,6 +697,16 @@ const locale: Locale = {
         return `${entry.who} would not leave ${entry.hand} alone: the bouncer was called`;
       case 'indecency':
         return `Indecency in public: ${entry.who} and ${entry.hand}`;
+      case 'level_up':
+        return `The owner level has risen to ${locale.roman[entry.count || 0] || entry.count}`;
+      case 'regular_new':
+        return `${entry.who} is a regular now`;
+      case 'regular_came':
+        return `A regular is back: ${entry.who}`;
+      case 'regular_gift':
+        return `${entry.who} brought the house a sack of products`;
+      case 'regular_lost':
+        return `${entry.who}, once a regular, will not come again`;
       default:
         return entry.kind;
     }

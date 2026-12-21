@@ -227,8 +227,9 @@
 /datum/enterprise_order/proc/judge_prices()
 	var/share = fair_total > 0 ? round(asked_total * 100 / fair_total, 0.1) : ENTERPRISE_MARKUP_FAIR
 	if(share > ENTERPRISE_MARKUP_DEAR)
-		patron.remark(ENTERPRISE_PATRON_LINE_DEAR)
 		patron.change_mood(-1, ENTERPRISE_MOOD_CAUSE_DEAR)
+		if(!patron.leaving)
+			patron.mutter(ENTERPRISE_PATRON_LINE_DEAR)
 	else if(share < ENTERPRISE_MARKUP_FAIR)
-		patron.remark(ENTERPRISE_PATRON_LINE_CHEAP)
 		patron.change_mood(1, ENTERPRISE_MOOD_CAUSE_CHEAP)
+		patron.mutter(ENTERPRISE_PATRON_LINE_CHEAP)

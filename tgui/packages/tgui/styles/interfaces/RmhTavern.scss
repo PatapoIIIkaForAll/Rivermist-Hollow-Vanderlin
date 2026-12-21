@@ -139,6 +139,10 @@ $tiers: (
     letter-spacing: 0.03em;
   }
 
+  .Section__buttons > .RmhTavern__hint {
+    line-height: 2;
+  }
+
   .Button {
     border: 1px solid #5c4733;
     border-radius: 2px;
@@ -1583,6 +1587,10 @@ $ink-red: #7c2417;
 
 .RmhTavern__shiftNumber--bad {
   color: $bad;
+}
+
+.RmhTavern__shiftNumber--won {
+  color: $gold-hi;
 }
 
 .RmhTavern__shiftWorkers {

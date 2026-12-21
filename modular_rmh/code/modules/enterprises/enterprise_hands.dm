@@ -160,6 +160,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	if(!settle_wage())
 		to_chat(user, span_warning(russian ? "Платят вперёд, за день: нужно [get_wage()], а в кассе [enterprise.book_balance]." : "The day is paid for in advance: it takes [get_wage()], and the till holds [enterprise.book_balance]."))
 		return FALSE
+	settle_energy()
 	on_duty = TRUE
 	energy_at = world.time
 	body = new(entrance)
@@ -212,6 +213,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		return energy
 	energy_at += minutes * (1 MINUTES)
 	if(!on_duty)
+		energy = min(energy + minutes * ENTERPRISE_HAND_REST, ENTERPRISE_HAND_ENERGY)
 		return energy
 	if(!resting)
 		energy = max(energy - minutes, 0)

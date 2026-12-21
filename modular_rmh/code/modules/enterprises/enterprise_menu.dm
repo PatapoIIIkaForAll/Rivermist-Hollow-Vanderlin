@@ -156,7 +156,8 @@
 	return length(get_department_items(department, TRUE)) >= get_menu_minimum()
 
 /datum/enterprise/proc/get_offer(department)
-	return get_department_items(department, is_menu_set(department))
+	var/list/listed = get_department_items(department, TRUE)
+	return length(listed) ? listed : get_department_items(department)
 
 /datum/enterprise/proc/get_cheapest_price(list/offer)
 	. = length(offer) ? INFINITY : 0
@@ -167,8 +168,11 @@
 	var/list/weights = list()
 	var/list/ready = get_ready_types()
 	for(var/list/item as anything in offer)
-		if(item["price"] <= budget)
-			weights["[item["id"]]"] = patron.get_appetite(item) * (is_item_ready(item, ready) ? ENTERPRISE_SHIFT_READY_WEIGHT : 1)
+		if(item["price"] > budget)
+			continue
+		if(patron.regular && menu_types[item["id"]] == patron.regular.favourite)
+			return patron.regular.favourite
+		weights["[item["id"]]"] = patron.get_appetite(item) * (is_item_ready(item, ready) ? ENTERPRISE_SHIFT_READY_WEIGHT : 1)
 	return length(weights) ? menu_types[text2num(pickweight(weights))] : null
 
 /datum/enterprise/proc/set_menu_item(mob/user, id, listed)
@@ -185,6 +189,21 @@
 	else
 		listing -= id
 	return TRUE
+
+/datum/enterprise/proc/list_ready_items(mob/user, department)
+	var/list/listing = istext(department) ? menu[department] : null
+	if(!is_staff(user) || !islist(listing))
+		return FALSE
+	var/list/ready = get_ready_types()
+	var/added = 0
+	for(var/list/item as anything in get_department_items(department))
+		if((item["id"] in listing) || !is_item_ready(item, ready))
+			continue
+		listing += item["id"]
+		added++
+	if(!added)
+		to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" ? "Готового, чего ещё нет в меню, не нашлось." : "There is nothing ready that the menu does not already have."))
+	return added > 0
 
 /datum/enterprise/proc/clear_menu(mob/user, department)
 	var/list/listing = istext(department) ? menu[department] : null
