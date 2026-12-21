@@ -94,6 +94,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 
 /datum/enterprise_hand/Destroy()
 	SStgui.close_uis(src)
+	QDEL_NULL(tryst)
 	if(body)
 		body.hand = null
 		body.go_off()

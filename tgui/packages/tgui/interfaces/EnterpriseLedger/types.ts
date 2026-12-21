@@ -147,7 +147,9 @@ export type ChronicleKind =
   | 'commission_failed'
   | 'forged'
   | 'pickpocket'
-  | 'guest_robbed';
+  | 'guest_robbed'
+  | 'hand_harassed'
+  | 'indecency';
 
 export type ChronicleEntry = {
   id: number;
@@ -169,6 +171,7 @@ export type ChronicleEntry = {
   level?: number;
   count?: number;
   who?: string | null;
+  hand?: string;
   role?: string;
   smudged?: BooleanLike;
 };
@@ -400,6 +403,25 @@ export type SaleData = {
   role: string;
   portion: number;
   items: SaleItem[];
+};
+
+export type TrystStep =
+  | 'whisper'
+  | 'kiss'
+  | 'caress'
+  | 'embrace'
+  | 'tease'
+  | 'yield';
+
+export type TrystData = {
+  language?: string;
+  partner: string;
+  mutual: BooleanLike;
+  partner_pct: number;
+  own_pct: number;
+  left: number;
+  last: TrystStep | null;
+  steps: TrystStep[];
 };
 
 export type AnnexData = {
@@ -910,6 +932,13 @@ export type Locale = {
     empty: string;
   };
   formatSeller: (name: string, role: string) => string;
+  tryst: {
+    title: string;
+    you: string;
+    leave: string;
+    left: (seconds: number) => string;
+    steps: Record<TrystStep, string>;
+  };
   shiftRules: {
     length: string;
     crowd: string;

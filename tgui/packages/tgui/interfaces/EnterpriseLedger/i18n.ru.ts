@@ -247,6 +247,7 @@ const locale: Locale = {
     refused: 'получил отказ',
     robbed: 'обокрали прямо здесь',
     game: 'хорошо сыграли',
+    indecency: 'непристойность на глазах',
   },
   statuses: ['чернь', 'простолюдины', 'уважаемый люд', 'благородные'],
   formatMood: (mood, cause) =>
@@ -470,6 +471,20 @@ const locale: Locale = {
     empty: 'Меню ещё не составили.',
   },
   formatSeller: (name, role) => `${name}, ${role.toLowerCase()}`,
+  tryst: {
+    title: 'Наедине',
+    you: 'Вы',
+    leave: 'Уйти',
+    left: (seconds) => `Осталось ${seconds} с`,
+    steps: {
+      whisper: 'Шептать',
+      kiss: 'Целовать',
+      caress: 'Ласкать',
+      embrace: 'Обнимать',
+      tease: 'Дразнить',
+      yield: 'Отдаться',
+    },
+  },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} мин`, seconds && `${seconds} с`]
       .filter(Boolean)
@@ -639,6 +654,10 @@ const locale: Locale = {
           : 'В зале видели карманника, но не разглядели';
       case 'guest_robbed':
         return `${guest}: гостя обокрали, платить нечем`;
+      case 'hand_harassed':
+        return `${entry.who} не даёт проходу (${entry.hand}): позвали вышибалу`;
+      case 'indecency':
+        return `Непристойность на людях: ${entry.who} и ${entry.hand}`;
       default:
         return entry.kind;
     }

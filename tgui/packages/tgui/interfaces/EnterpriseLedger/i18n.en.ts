@@ -247,6 +247,7 @@ const locale: Locale = {
     refused: 'was turned down',
     robbed: 'robbed right here',
     game: 'a good game',
+    indecency: 'indecency in plain sight',
   },
   statuses: ['rabble', 'commoners', 'respected folk', 'nobility'],
   formatMood: (mood, cause) =>
@@ -471,6 +472,20 @@ const locale: Locale = {
     empty: 'The menu is not written yet.',
   },
   formatSeller: (name, role) => `${name}, ${role.toLowerCase()}`,
+  tryst: {
+    title: 'Alone together',
+    you: 'You',
+    leave: 'Leave',
+    left: (seconds) => `${seconds} s left`,
+    steps: {
+      whisper: 'Whisper',
+      kiss: 'Kiss',
+      caress: 'Caress',
+      embrace: 'Embrace',
+      tease: 'Tease',
+      yield: 'Give in',
+    },
+  },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} min`, seconds && `${seconds} s`]
       .filter(Boolean)
@@ -640,6 +655,10 @@ const locale: Locale = {
           : 'A pickpocket was seen in the hall, but nobody saw the face';
       case 'guest_robbed':
         return `${guest}: robbed, with nothing to pay with`;
+      case 'hand_harassed':
+        return `${entry.who} would not leave ${entry.hand} alone: the bouncer was called`;
+      case 'indecency':
+        return `Indecency in public: ${entry.who} and ${entry.hand}`;
       default:
         return entry.kind;
     }

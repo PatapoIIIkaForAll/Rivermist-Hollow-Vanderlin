@@ -533,3 +533,127 @@ Blood on my floor! Guards! Guards!!
 Gods, somebody help them!
 Clear the way, let them have air!
 A healer! Is there a healer in the house?
+
+[court_compliment]
+That is kind of you.
+Oh, stop it. No, go on.
+You say that to everyone, I bet.
+
+[court_compliment/cheerful]
+Ha! You just made my whole shift.
+
+[court_compliment/gruff]
+Hm. Flattery buys no free drinks.
+
+[court_compliment/flirty]
+Only that? I was hoping for more.
+
+[court_flirt]
+You are a bold one. I like that.
+Careful, I might take you seriously.
+
+[court_flirt/cheerful]
+And here I thought it would be a dull evening.
+
+[court_flirt/gruff]
+Watch yourself. Though I do not mind it.
+
+[court_flirt/flirty]
+Keep talking like that and I will forget my work.
+
+[court_kiss]
+Mm. Not bad at all.
+Oh. Well, that was a surprise.
+
+[court_kiss/cheerful]
+Ha! My cheeks are burning now.
+
+[court_kiss/gruff]
+Not a word of this to anyone.
+
+[court_kiss/flirty]
+Another one, and I am all yours.
+
+[court_tryst]
+Come with me. But we were never here.
+Quietly now. The rest is ours.
+
+[court_tryst/gruff]
+Quick, before the boss sees.
+
+[court_tryst/flirty]
+Finally. Lead the way.
+
+[court_refuse]
+Not now, I have work to do.
+Let us keep it friendly, yes?
+I hardly know you.
+
+[court_refuse/cheerful]
+Ha! Nice try. Maybe another day.
+
+[court_refuse/gruff]
+No.
+
+[court_refuse/flirty]
+Earn it first, sweet.
+
+[court_not_here]
+Not here. People are watching.
+Not in front of everyone, are you mad?
+
+[court_not_here/gruff]
+Here? Are you out of your mind?
+
+[court_back_off]
+Enough! Leave me be!
+I said no. Bouncer!
+
+[court_back_off/gruff]
+Back off, or you leave through the window.
+
+[court_lead]
+Not here. Come with me.
+This way, and quietly.
+
+[court_lead/flirty]
+Follow me, and do not dawdle.
+
+[court_den_cancel]
+Never mind, then.
+Another time, perhaps.
+
+[tryst_halfway]
+Mm... do not stop.
+Yes... just like that.
+
+[tryst_halfway/gruff]
+...Hm. Go on.
+
+[tryst_done]
+That was... wonderful.
+I will be smiling all day now.
+
+[tryst_done/gruff]
+...Not bad. Not bad at all.
+
+[tryst_done/flirty]
+Come back soon, sweet.
+
+[tryst_fail]
+Another time, perhaps.
+The moment has passed.
+
+[indecency]
+Have you no shame?
+Not in front of decent folk!
+Someone call the watch!
+
+[indecency/noble]
+How vulgar. This house has fallen low.
+
+[indecency/vagrant]
+Ha! Shameless, the pair of them!
+
+[indecency/merchant]
+Indecent! I shall take my trade elsewhere.

@@ -134,6 +134,8 @@
 	return TRUE
 
 /mob/living/simple_animal/enterprise_folk/worker/proc/plan()
+	if(hand && world.time < hand.away_until)
+		return null
 	if(floored_until)
 		if(world.time < floored_until)
 			return null
@@ -229,6 +231,7 @@
 		. += span_notice(russian ? "Отдыхает." : "Resting.")
 	else if(length(hand.sells))
 		. += span_notice(russian ? "Можно подойти и сделать заказ." : "You can walk up and order.")
+	. += hand.get_court_text(user)
 
 /datum/enterprise_hand
 	var/role_ru

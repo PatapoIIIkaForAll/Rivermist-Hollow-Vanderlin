@@ -34,6 +34,7 @@
 #include "check_books.dm"
 #include "check_business.dm"
 #include "check_chaos.dm"
+#include "check_courting.dm"
 #include "check_crowd.dm"
 #include "check_dealings.dm"
 #include "check_fright.dm"
