@@ -70,7 +70,8 @@
 		hand.body = null
 		hand.on_duty = FALSE
 		hand = null
-	enterprise?.return_advances()
+	if(enterprise && !QDELETED(enterprise))
+		enterprise.return_advances()
 	walk_goal = null
 	enterprise = null
 	return ..()

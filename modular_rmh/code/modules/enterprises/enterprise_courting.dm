@@ -190,7 +190,7 @@
 	record[1] = record[1] + 1
 	rebuffs[who] = record
 	if(record[1] < ENTERPRISE_COURT_REBUFF_LIMIT)
-		body.remark(ENTERPRISE_WORK_LINE_REFUSE)
+		body.remark(ENTERPRISE_WORK_LINE_COURT_REFUSE)
 		return FALSE
 	rebuffs -= who
 	shunned[who] = world.time + ENTERPRISE_COURT_SHUN_TIME

@@ -104,7 +104,7 @@
 #define ENTERPRISE_WORK_LINE_THIEF "work_thief"
 #define ENTERPRISE_WORK_LINE_OUT "work_out"
 #define ENTERPRISE_WORK_LINE_COURT "court_"
-#define ENTERPRISE_WORK_LINE_REFUSE "court_refuse"
+#define ENTERPRISE_WORK_LINE_COURT_REFUSE "court_refuse"
 #define ENTERPRISE_WORK_LINE_NOT_HERE "court_not_here"
 #define ENTERPRISE_WORK_LINE_BACK_OFF "court_back_off"
 #define ENTERPRISE_WORK_LINE_LEAD "court_lead"

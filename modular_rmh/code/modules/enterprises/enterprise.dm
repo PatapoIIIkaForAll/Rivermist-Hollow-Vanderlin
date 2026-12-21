@@ -332,8 +332,8 @@ SUBSYSTEM_DEF(enterprises)
 		if(MC_TICK_CHECK)
 			return
 	for(var/enterprise_type in enterprises)
-		var/datum/enterprise/enterprise = enterprises[enterprise_type]
-		if(enterprise.has_active_shift())
+		var/datum/enterprise/house = enterprises[enterprise_type]
+		if(house.has_active_shift())
 			return
 	can_fire = FALSE
 

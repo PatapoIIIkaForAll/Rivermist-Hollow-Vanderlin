@@ -268,7 +268,7 @@
 	guests_changed()
 
 /datum/enterprise/proc/return_advances()
-	if(count_on_duty("cook"))
+	if(!length(cook_queue) || count_on_duty("cook"))
 		return
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())
 		var/mob/living/carbon/human/customer = cooking.customer_ref?.resolve()
