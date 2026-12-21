@@ -147,6 +147,10 @@
 		for(var/datum/enterprise_fixture/item as anything in group.items)
 			var/obj/thing = item.get_thing()
 			CHECK_THAT(thing && thing.type == fixture_type, "[room.name] lists [fixture_type] and has [thing?.type || "nothing"]")
+			var/obj/structure/table/wood/large_joined/joined = thing
+			var/datum/enterprise_furnishing/large_table/ladder = family
+			if(istype(joined) && istype(ladder))
+				CHECK_SAME(joined.trim, ladder.get_trim(level), "The binding of the large table in [room.name] on the level [level]")
 			var/obj/structure/bed/bed = thing
 			if(istype(bed))
 				CHECK_SAME(!!bed.enterprise_drapes, level >= ENTERPRISE_LEVEL_GOLD, "The drapes of the bed in [room.name] on the level [level]")

@@ -49,6 +49,7 @@
 #include "check_run.dm"
 #include "check_shifts.dm"
 #include "check_stage.dm"
+#include "check_tables.dm"
 #include "check_trouble.dm"
 #include "check_unlocks.dm"
 #include "check_vessels.dm"

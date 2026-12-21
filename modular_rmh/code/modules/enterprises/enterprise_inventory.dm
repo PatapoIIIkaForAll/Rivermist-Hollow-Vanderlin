@@ -312,6 +312,7 @@
 					restored++
 				continue
 			var/obj/replacement = item.make_new()
+			group.family?.dress(replacement, level)
 			enterprise.bind_fixture(item, replacement)
 			enterprise.mark_stock(replacement)
 			restored++
@@ -332,19 +333,22 @@
 		groups += inventory[fixture_type]
 	var/changed = FALSE
 	for(var/datum/enterprise_fixture_group/group as anything in groups)
-		var/new_type = group.family?.get_tier(new_level)
-		if(!new_type || new_type == group.fixture_type)
-			continue
-		changed = TRUE
+		var/datum/enterprise_furnishing/family = group.family
+		var/new_type = family?.get_tier(new_level)
+		if(new_type && new_type != group.fixture_type)
+			changed = TRUE
+			for(var/datum/enterprise_fixture/item as anything in group.items)
+				enterprise.bind_fixture(item, item.swap_to(new_type, src))
+			inventory -= group.fixture_type
+			var/datum/enterprise_fixture_group/same = inventory[new_type]
+			if(same)
+				same.items += group.items
+			else
+				group.set_type(new_type)
+				inventory[new_type] = group
 		for(var/datum/enterprise_fixture/item as anything in group.items)
-			enterprise.bind_fixture(item, item.swap_to(new_type, src))
-		inventory -= group.fixture_type
-		var/datum/enterprise_fixture_group/same = inventory[new_type]
-		if(same)
-			same.items += group.items
-		else
-			group.set_type(new_type)
-			inventory[new_type] = group
+			if(family?.dress(item.get_present(src), new_level))
+				changed = TRUE
 	if(changed)
 		check_inventory()
 	return changed

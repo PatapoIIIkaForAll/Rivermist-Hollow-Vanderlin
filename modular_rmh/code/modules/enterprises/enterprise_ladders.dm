@@ -8,6 +8,9 @@
 		return null
 	return tiers[clamp(level, 1, length(tiers))]
 
+/datum/enterprise_furnishing/proc/dress(obj/thing, level)
+	return FALSE
+
 /datum/enterprise_furnishing/bed
 	kinds = list(
 		/obj/structure/bed,
@@ -153,10 +156,23 @@
 	)
 	tiers = list(
 		/obj/structure/table/wood/large_joined,
-		/obj/structure/table/wood/large_joined/iron,
-		/obj/structure/table/wood/large_joined/silver,
-		/obj/structure/table/wood/large_joined/gold,
+		/obj/structure/table/wood/large_joined,
+		/obj/structure/table/wood/large_joined,
+		/obj/structure/table/wood/large_joined,
 	)
+	var/list/trims = list(
+		null,
+		ENTERPRISE_TRIM_IRON,
+		ENTERPRISE_TRIM_SILVER,
+		ENTERPRISE_TRIM_GOLD,
+	)
+
+/datum/enterprise_furnishing/large_table/proc/get_trim(level)
+	return trims[clamp(level, 1, length(trims))]
+
+/datum/enterprise_furnishing/large_table/dress(obj/thing, level)
+	var/obj/structure/table/wood/large_joined/table = thing
+	return istype(table) && table.set_level_trim(get_trim(level))
 
 /obj/structure/chair/stool/cushioned
 	name = "cushioned stool"
