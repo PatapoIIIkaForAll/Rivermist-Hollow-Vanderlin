@@ -485,6 +485,20 @@ const locale: Locale = {
       yield: 'Отдаться',
     },
   },
+  host: {
+    title: 'Престиж таверны',
+    warning:
+      'Опасно: каждая правка сразу пишется в сохранение игрока и не отменяется. Все правки уходят в лог хостов.',
+    players: 'Игроки раунда',
+    search: 'Поиск',
+    refresh: 'Обновить',
+    offline: 'Вышел из игры',
+    level: 'Уровень владельца',
+    earned: 'Заработано всего',
+    save: 'Сохранить',
+    round: 'За этот раунд',
+    grades: 'Сохранённые улучшения',
+  },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} мин`, seconds && `${seconds} с`]
       .filter(Boolean)

@@ -486,6 +486,20 @@ const locale: Locale = {
       yield: 'Give in',
     },
   },
+  host: {
+    title: 'Tavern prestige',
+    warning:
+      "Risky: every edit is written straight into the player's save and cannot be undone. Each change goes to the host log.",
+    players: 'Players of the round',
+    search: 'Search',
+    refresh: 'Refresh',
+    offline: 'Left the game',
+    level: 'Owner level',
+    earned: 'Earned in all',
+    save: 'Save',
+    round: 'This round',
+    grades: 'Saved upgrades',
+  },
   formatSpan: (minutes, seconds) =>
     [minutes && `${minutes} min`, seconds && `${seconds} s`]
       .filter(Boolean)

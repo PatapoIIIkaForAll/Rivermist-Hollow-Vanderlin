@@ -551,6 +551,10 @@ $tiers: (
   font-size: 0.88em;
 }
 
+.RmhTavern__hostList .Section__content {
+  scrollbar-gutter: stable;
+}
+
 .RmhTavern__page {
   flex: 1;
   min-height: 0;

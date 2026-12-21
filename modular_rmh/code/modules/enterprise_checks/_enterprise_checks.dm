@@ -41,6 +41,7 @@
 #include "check_goods.dm"
 #include "check_guests.dm"
 #include "check_hands.dm"
+#include "check_host.dm"
 #include "check_house.dm"
 #include "check_integrity.dm"
 #include "check_lodging.dm"

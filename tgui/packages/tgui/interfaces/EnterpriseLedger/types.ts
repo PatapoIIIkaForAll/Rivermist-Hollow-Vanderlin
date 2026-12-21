@@ -424,6 +424,36 @@ export type TrystData = {
   steps: TrystStep[];
 };
 
+export type HostHouse = {
+  id: string;
+  earned: number;
+  level: number;
+  grades: number[];
+  owner: BooleanLike;
+  round: number;
+};
+
+export type HostPlayer = {
+  ckey: string;
+  key: string;
+  online: BooleanLike;
+  name: string;
+  houses: HostHouse[];
+};
+
+export type HostHouseInfo = {
+  id: string;
+  thresholds: number[];
+};
+
+export type HostData = {
+  language?: string;
+  houses: HostHouseInfo[];
+  grades: number[];
+  earned_max: number;
+  players: HostPlayer[];
+};
+
 export type AnnexData = {
   docked: BooleanLike;
   allowed: BooleanLike;
@@ -938,6 +968,19 @@ export type Locale = {
     leave: string;
     left: (seconds: number) => string;
     steps: Record<TrystStep, string>;
+  };
+  host: {
+    title: string;
+    warning: string;
+    players: string;
+    search: string;
+    refresh: string;
+    offline: string;
+    level: string;
+    earned: string;
+    save: string;
+    round: string;
+    grades: string;
   };
   shiftRules: {
     length: string;

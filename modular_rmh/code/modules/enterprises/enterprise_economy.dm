@@ -97,6 +97,12 @@
 	manager.set_data(ENTERPRISE_SAVE_NAME, "[name]_grades", grades.Copy())
 	return TRUE
 
+/datum/enterprise/proc/peek_prestige(ckey)
+	var/datum/save_manager/manager = get_save_manager(ckey)
+	if(manager && (manager.get_save_file(ENTERPRISE_SAVE_NAME, FALSE) || fexists("[manager.base_path]/[ENTERPRISE_SAVE_NAME].sav")))
+		return load_prestige(ckey)
+	return list("earned" = 0, "grades" = list())
+
 /datum/enterprise/proc/get_journal_path()
 	return "data/enterprises/[name]_journal.json"
 

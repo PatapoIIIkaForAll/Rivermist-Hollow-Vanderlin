@@ -19,6 +19,7 @@
 #include "enterprise_guests.dm"
 #include "enterprise_hand_jobs.dm"
 #include "enterprise_hands.dm"
+#include "enterprise_host.dm"
 #include "enterprise_house.dm"
 #include "enterprise_inventory.dm"
 #include "enterprise_kegs.dm"
