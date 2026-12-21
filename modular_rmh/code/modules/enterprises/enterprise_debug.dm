@@ -98,6 +98,7 @@
 				return FALSE
 			for(var/datum/enterprise_hand/hand as anything in hands)
 				hand.energy = clamp(round(energy), 0, ENTERPRISE_HAND_ENERGY)
+				hand.energy_at = world.time
 			return TRUE
 		if("debug_clear_patrons")
 			for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons.Copy())

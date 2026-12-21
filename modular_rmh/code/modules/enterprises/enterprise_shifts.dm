@@ -18,6 +18,13 @@
 		if(shift.active)
 			shift.tick()
 
+/datum/enterprise/proc/has_active_shift()
+	for(var/id in shifts)
+		var/datum/enterprise_shift/shift = shifts[id]
+		if(shift.active)
+			return TRUE
+	return FALSE
+
 /datum/enterprise/proc/count_shift_hands()
 	. = 0
 	var/list/datum/weakref/people = list()
@@ -198,6 +205,7 @@
 	if(active || !enterprise.has_feature(feature) || !enterprise.is_staff(user) || get_block())
 		return FALSE
 	active = TRUE
+	SSenterprises.can_fire = TRUE
 	closing = FALSE
 	door_warned = FALSE
 	worked_day = enterprise.day_count

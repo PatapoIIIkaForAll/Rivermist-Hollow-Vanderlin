@@ -90,6 +90,7 @@
 	visited.patrons |= src
 	origin = get_turf(src)
 	leaves_at = world.time + ENTERPRISE_PATRON_STAY_TIME
+	addtimer(CALLBACK(src, PROC_REF(leave_when_due)), ENTERPRISE_PATRON_STAY_TIME, TIMER_UNIQUE | TIMER_OVERRIDE)
 	goals = visited.get_open_goals(goals)
 	fill_purse()
 	if(tipsy_share > 1)

@@ -1,5 +1,4 @@
 /datum/enterprise
-	COOLDOWN_DECLARE(upkeep_cooldown)
 	var/list/mob/living/simple_animal/enterprise_patron/patrons = list()
 	var/list/exit_doors
 	var/list/datum/weakref/key_vendors
@@ -82,15 +81,6 @@
 /datum/enterprise/proc/get_patron_rent(datum/enterprise_room/room)
 	return round(get_rest_price(room) * get_patron_rent_percent() / 100)
 
-/datum/enterprise/proc/upkeep()
-	check_tenants()
-	check_patrons()
-	hands_upkeep()
-	check_commissions()
-	welcome_morning_guest()
-	if(journal_pending)
-		write_journal()
-
 /datum/enterprise/proc/check_tenants()
 	var/limit = get_eviction_time()
 	for(var/lock_id in guest_rooms)
@@ -133,6 +123,19 @@
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 		if(patron.leaves_at && world.time >= patron.leaves_at)
 			patron.depart()
+
+/datum/enterprise/proc/schedule_evictions()
+	for(var/lock_id in guest_rooms)
+		var/datum/enterprise_room/room = guest_rooms[lock_id]
+		room.schedule_eviction()
+
+/mob/living/simple_animal/enterprise_patron/proc/leave_when_due()
+	if(!leaves_at || leaves_at == INFINITY || QDELETED(src))
+		return
+	if(world.time < leaves_at)
+		addtimer(CALLBACK(src, PROC_REF(leave_when_due)), leaves_at - world.time, TIMER_UNIQUE | TIMER_OVERRIDE)
+		return
+	depart()
 
 /datum/enterprise/proc/collect_rent()
 	var/total = 0
@@ -184,12 +187,44 @@
 		tenant_name = guest.real_name
 		tenant_since = world.time
 		tenant_seen = world.time
-	tenant_key = WEAKREF(key)
+	watch_tenant_key(key)
+	schedule_eviction()
 	enterprise.guests_changed()
 	SStgui.update_uis(src)
 	return TRUE
 
+/datum/enterprise_room/proc/watch_tenant_key(obj/item/key/key)
+	var/obj/item/key/old_key = tenant_key?.resolve()
+	if(old_key && old_key != key)
+		UnregisterSignal(old_key, COMSIG_PARENT_QDELETING)
+	tenant_key = key ? WEAKREF(key) : null
+	if(key)
+		RegisterSignal(key, COMSIG_PARENT_QDELETING, PROC_REF(on_tenant_key_lost), TRUE)
+
+/datum/enterprise_room/proc/on_tenant_key_lost(datum/source)
+	SIGNAL_HANDLER
+	if(tenant_name)
+		end_tenancy()
+
+/datum/enterprise_room/proc/schedule_eviction()
+	var/limit = enterprise.get_eviction_time()
+	if(!tenant_name || !limit)
+		return
+	addtimer(CALLBACK(src, PROC_REF(evict_when_due)), max(tenant_seen + limit - world.time, 1), TIMER_UNIQUE | TIMER_OVERRIDE)
+
+/datum/enterprise_room/proc/evict_when_due()
+	var/limit = enterprise?.get_eviction_time()
+	if(!tenant_name || !limit)
+		return
+	if(world.time - tenant_seen <= limit)
+		schedule_eviction()
+		return
+	enterprise.evict(src)
+
 /datum/enterprise_room/proc/end_tenancy()
+	var/obj/item/key/old_key = tenant_key?.resolve()
+	if(old_key)
+		UnregisterSignal(old_key, COMSIG_PARENT_QDELETING)
 	tenant = null
 	tenant_name = null
 	tenant_key = null
@@ -201,6 +236,7 @@
 /datum/enterprise_room/proc/note_visit(mob/living/visitor)
 	if(tenant && tenant.resolve() == visitor && !enterprise.get_time_away(visitor))
 		tenant_seen = world.time
+		schedule_eviction()
 
 /datum/enterprise_room/proc/get_tenant_data()
 	var/mob/living/simple_animal/enterprise_patron/lodger = get_patron()

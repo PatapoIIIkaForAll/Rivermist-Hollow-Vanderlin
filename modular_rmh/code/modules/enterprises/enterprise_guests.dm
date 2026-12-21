@@ -250,7 +250,9 @@
 	if(GLOB.tod != "dawn")
 		morning_guest_due = FALSE
 		return null
-	return admit_morning_guest()
+	. = admit_morning_guest()
+	if(!. && morning_guest_due)
+		addtimer(CALLBACK(src, PROC_REF(welcome_morning_guest)), ENTERPRISE_MORNING_RETRY, TIMER_UNIQUE)
 
 /datum/enterprise/proc/admit_morning_guest()
 	if(!can_receive_guests())

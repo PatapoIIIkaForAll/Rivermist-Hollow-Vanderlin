@@ -311,7 +311,10 @@
 	if(prob(20))
 		var/mob/living/simple_animal/enterprise_patron/guest = pick_guest()
 		guest?.leaves_at = world.time
-	enterprise.upkeep()
+	enterprise.check_patrons()
+	enterprise.check_tenants()
+	enterprise.check_commissions()
+	enterprise.welcome_morning_guest()
 
 /datum/enterprise_check/chaos/proc/lock_door()
 	lock_ways(prob(30))

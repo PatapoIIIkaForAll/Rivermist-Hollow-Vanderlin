@@ -158,7 +158,6 @@
 	enterprise = new enterprise_type
 	enterprise.name = "[enterprise.name] check"
 	enterprise.morning_guest_due = FALSE
-	COOLDOWN_START(enterprise, upkeep_cooldown, 1 HOURS)
 	QDEL_NULL(enterprise.audience)
 	enterprise.audience = audience
 	SSenterprises.enterprises[enterprise_type] = enterprise
@@ -261,7 +260,6 @@
 		"guest_calls_left",
 		"morning_guest_due",
 		"order_log",
-		"upkeep_cooldown",
 	)
 
 /datum/enterprise_stage/premises/open(enterprise_type, list/extras)
@@ -286,7 +284,6 @@
 		menu_copy[department] = listing.Copy()
 	kept["menu"] = menu_copy
 	enterprise.morning_guest_due = FALSE
-	COOLDOWN_START(enterprise, upkeep_cooldown, 1 HOURS)
 	return TRUE
 
 /datum/enterprise_stage/premises/close()

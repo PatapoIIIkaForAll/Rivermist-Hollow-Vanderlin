@@ -135,6 +135,7 @@
 		return
 	ready = TRUE
 	expires_at = world.time + ENTERPRISE_COMMISSION_TIME
+	schedule_expiry()
 	var/mob/living/carbon/human/waiting = customer_ref?.resolve()
 	if(waiting)
 		to_chat(waiting, span_notice(get_preferred_ui_language(waiting) == "ru" ? "Мой заказ в таверне готов: забрать его можно у доски." : "My order at the tavern is ready: I can pick it up at the board."))
@@ -249,6 +250,7 @@
 	commission.customer_ru = buyer[length(buyer)]
 	commission.expires_at = world.time + ENTERPRISE_COMMISSION_TIME
 	commissions += commission
+	commission.schedule_expiry()
 	return commission
 
 /datum/enterprise/proc/post_request(mob/living/carbon/human/user, id, count, reward)
@@ -273,6 +275,7 @@
 	commission.customer_ref = WEAKREF(user)
 	commission.expires_at = world.time + ENTERPRISE_COMMISSION_TIME
 	commissions += commission
+	commission.schedule_expiry()
 	log_game("[key_name(user)] ordered [commission.amount] of [commission.item_type] from the [name] for [reward].")
 	note_chronicle("commission_asked", list("who" = user.real_name, "dish" = item["name"], "dish_ru" = item["name_ru"], "paid" = reward))
 	to_chat(user, span_notice(russian ? "Я плачу [reward] вперёд. Когда заказ будет готов, мне скажут." : "I pay [reward] in advance. They will tell me when the order is ready."))
@@ -290,6 +293,17 @@
 	for(var/datum/enterprise_commission/commission as anything in commissions.Copy())
 		if(world.time >= commission.expires_at)
 			commission.expire()
+
+/datum/enterprise_commission/proc/schedule_expiry()
+	addtimer(CALLBACK(src, PROC_REF(expire_when_due)), max(expires_at - world.time, 1), TIMER_UNIQUE | TIMER_OVERRIDE)
+
+/datum/enterprise_commission/proc/expire_when_due()
+	if(QDELETED(src) || !(src in enterprise?.commissions))
+		return
+	if(world.time < expires_at)
+		schedule_expiry()
+		return
+	expire()
 
 /datum/enterprise/proc/give_products(mob/living/carbon/human/user, tier)
 	var/turf/here = get_turf(user)

@@ -75,6 +75,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	var/on_duty = FALSE
 	var/resting = FALSE
 	var/energy = ENTERPRISE_HAND_ENERGY
+	var/energy_at = 0
 	var/mood = ENTERPRISE_MOOD_NEUTRAL
 	var/purse = 0
 	var/debt_days = 0
@@ -101,6 +102,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		body = null
 	if(enterprise)
 		enterprise.hands -= src
+		enterprise.return_advances()
 	enterprise = null
 	post = null
 	bed = null
@@ -119,7 +121,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 
 /datum/enterprise_hand/proc/get_pace()
 	. = enterprise.grade_paces[grade] / 100 * (1 - mood * 0.1)
-	if(energy < ENTERPRISE_HAND_WEARY * 2)
+	if(settle_energy() < ENTERPRISE_HAND_WEARY * 2)
 		. *= 1.4
 
 /datum/enterprise_hand/proc/change_mood(amount)
@@ -159,6 +161,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		to_chat(user, span_warning(russian ? "Платят вперёд, за день: нужно [get_wage()], а в кассе [enterprise.book_balance]." : "The day is paid for in advance: it takes [get_wage()], and the till holds [enterprise.book_balance]."))
 		return FALSE
 	on_duty = TRUE
+	energy_at = world.time
 	body = new(entrance)
 	body.join(src)
 	log_game("[key_name(user)] put [name], the [role], to work in the [enterprise.name].")
@@ -169,9 +172,11 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 /datum/enterprise_hand/proc/stop_work()
 	if(!on_duty)
 		return FALSE
+	settle_energy()
 	on_duty = FALSE
 	resting = FALSE
 	body?.go_off()
+	enterprise.return_advances()
 	enterprise.note_chronicle("hand_off", list("who" = name, "role" = role))
 	enterprise.guests_changed()
 	return TRUE
@@ -198,18 +203,26 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 	return get_home()
 
 /datum/enterprise_hand/proc/spend_energy(amount)
+	settle_energy()
 	energy = max(energy - amount, 0)
 
-/datum/enterprise_hand/proc/pass_minute()
+/datum/enterprise_hand/proc/settle_energy()
+	var/minutes = round((world.time - energy_at) / (1 MINUTES))
+	if(minutes <= 0)
+		return energy
+	energy_at += minutes * (1 MINUTES)
+	if(!on_duty)
+		return energy
 	if(!resting)
-		spend_energy(1)
-		return
+		energy = max(energy - minutes, 0)
+		return energy
 	var/datum/enterprise_room/room = enterprise.get_room(body)
-	energy = min(energy + ENTERPRISE_HAND_REST + (room ? room.level * 2 : 0), ENTERPRISE_HAND_ENERGY)
+	energy = min(energy + minutes * (ENTERPRISE_HAND_REST + (room ? room.level * 2 : 0)), ENTERPRISE_HAND_ENERGY)
 	if(energy >= ENTERPRISE_HAND_ENERGY)
 		resting = FALSE
 		if(mood < ENTERPRISE_MOOD_NEUTRAL)
 			change_mood(1)
+	return energy
 
 /datum/enterprise
 	var/list/hand_types = list()
@@ -290,16 +303,6 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 			qdel(hand)
 	if(paid)
 		note_chronicle("hand_wages", list("paid" = total, "count" = paid))
-
-/datum/enterprise/proc/hands_upkeep()
-	var/working = FALSE
-	for(var/datum/enterprise_hand/hand as anything in hands)
-		if(hand.on_duty)
-			hand.pass_minute()
-			working = TRUE
-	return_advances()
-	if(working)
-		SStgui.update_uis(src)
 
 /proc/enterprise_clean_text(text, limit)
 	var/static/regex/marks = regex("\[<>&\"\n\]", "g")
@@ -409,7 +412,7 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		"applicant" = applicant,
 		"on_duty" = on_duty,
 		"state" = get_state(),
-		"energy" = energy,
+		"energy" = settle_energy(),
 		"mood" = mood,
 		"wage" = get_wage(),
 		"debt" = debt_days,

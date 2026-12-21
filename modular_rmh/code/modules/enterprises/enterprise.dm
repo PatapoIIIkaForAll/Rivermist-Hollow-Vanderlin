@@ -329,11 +329,13 @@ SUBSYSTEM_DEF(enterprises)
 		current_run.len--
 		if(!QDELETED(enterprise))
 			enterprise.process_shifts()
-			if(COOLDOWN_FINISHED(enterprise, upkeep_cooldown))
-				COOLDOWN_START(enterprise, upkeep_cooldown, ENTERPRISE_UPKEEP_INTERVAL)
-				enterprise.upkeep()
 		if(MC_TICK_CHECK)
 			return
+	for(var/enterprise_type in enterprises)
+		var/datum/enterprise/enterprise = enterprises[enterprise_type]
+		if(enterprise.has_active_shift())
+			return
+	can_fire = FALSE
 
 /datum/controller/subsystem/enterprises/proc/get_enterprise(enterprise_type)
 	if(!ispath(enterprise_type, /datum/enterprise))

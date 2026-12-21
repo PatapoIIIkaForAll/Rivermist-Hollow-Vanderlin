@@ -105,6 +105,7 @@
 		return FALSE
 	if(world.time < journal_age)
 		journal_pending = TRUE
+		addtimer(CALLBACK(src, PROC_REF(write_journal)), journal_age - world.time, TIMER_UNIQUE)
 		return FALSE
 	journal_pending = FALSE
 	var/path = get_journal_path()

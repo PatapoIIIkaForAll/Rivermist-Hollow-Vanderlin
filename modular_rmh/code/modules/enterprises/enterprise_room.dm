@@ -204,9 +204,10 @@
 	if(former.tenant_name && !tenant_name)
 		tenant = former.tenant
 		tenant_name = former.tenant_name
-		tenant_key = former.tenant_key
 		tenant_since = former.tenant_since
 		tenant_seen = former.tenant_seen
+		watch_tenant_key(former.tenant_key?.resolve())
+		schedule_eviction()
 	if(former.patron && !patron)
 		patron = former.patron
 		patron_until = former.patron_until

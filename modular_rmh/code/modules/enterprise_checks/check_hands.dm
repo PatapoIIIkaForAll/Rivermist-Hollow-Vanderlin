@@ -110,8 +110,8 @@
 	CHECK_NEEDED(hand, "The waitress has not come")
 	hand.energy = ENTERPRISE_HAND_WEARY - 1
 	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(is_resting), hand), 60 SECONDS), "A tired waitress does not go to bed: [hand.get_state()], at [AREACOORD(hand.body)], bed [AREACOORD(hand.get_bed())]")
-	for(var/minute in 1 to 15)
-		hand.pass_minute()
+	hand.energy_at -= 15 MINUTES
+	hand.settle_energy()
 	CHECK_THAT(hand.energy >= ENTERPRISE_HAND_ENERGY - 10 && !hand.resting, "The waitress has not slept enough: [hand.energy]")
 	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(is_up), hand), 30 SECONDS), "The waitress does not get up")
 	qdel(hand)

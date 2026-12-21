@@ -70,6 +70,7 @@
 		hand.body = null
 		hand.on_duty = FALSE
 		hand = null
+	enterprise?.return_advances()
 	walk_goal = null
 	enterprise = null
 	return ..()
@@ -340,6 +341,7 @@
 	worker.remark(ENTERPRISE_WORK_LINE_TIRED)
 
 /datum/enterprise_chore/rest/is_possible()
+	hand.settle_energy()
 	return hand.resting
 
 /datum/enterprise_chore/rest/get_spot()
@@ -360,6 +362,6 @@
 	return ..()
 
 /datum/enterprise_hand/proc/find_chore()
-	if(energy <= ENTERPRISE_HAND_WEARY)
+	if(settle_energy() <= ENTERPRISE_HAND_WEARY)
 		resting = TRUE
 	return resting ? new /datum/enterprise_chore/rest(src) : null
