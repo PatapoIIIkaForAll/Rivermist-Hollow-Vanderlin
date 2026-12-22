@@ -150,7 +150,11 @@
 		return FALSE
 	if(start == end)
 		return TRUE
-	return length(AStar(src, end, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), ENTERPRISE_PATRON_PATH_REACH, ENTERPRISE_PATRON_PATH_REACH, 0)) > 0
+	pass_flags |= PASSMOB
+	var/list/turf/path = AStar(src, end, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), ENTERPRISE_PATRON_PATH_REACH, ENTERPRISE_PATRON_PATH_REACH, 0)
+	if(!slipping && !(initial(pass_flags) & PASSMOB))
+		pass_flags &= ~PASSMOB
+	return length(path) > 0
 
 /mob/living/simple_animal/enterprise_folk/proc/stop_walking()
 	var/datum/ai_controller/controller = ai_controller

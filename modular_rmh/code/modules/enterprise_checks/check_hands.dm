@@ -256,11 +256,24 @@
 		CHECK_THAT(cooking.order_ref?.resolve() == orders[number], "The cook has taken the wrong order instead of the number [number]")
 		cooking.cook_ref = WEAKREF(other)
 	CHECK_THAT(isnull(enterprise.get_next_cooking(cook)), "The cook makes more dishes than there are guests")
+	check_served_meanwhile(cook, orders[2])
 	enterprise.cook_queue = list()
 	qdel(dish)
 	clear_guests()
 	qdel(cook)
 	qdel(other)
+
+/datum/enterprise_check/hand_work/proc/check_served_meanwhile(datum/enterprise_hand/cook, datum/enterprise_order/order)
+	var/datum/enterprise_cooking/cooking = enterprise.cook_queue[1]
+	CHECK_NEEDED(cooking.order_ref?.resolve() == order, "The first dish in the queue is for another guest")
+	cooking.cook_ref = null
+	CHECK_SAME(enterprise.get_next_cooking(cook), cooking, "The dish that the cook was called away from")
+	order.state = ENTERPRISE_ORDER_STATE_MEAL
+	CHECK_THAT(isnull(enterprise.get_next_cooking(cook)), "The cook buys products for a guest who is already eating")
+	CHECK_THAT(!(cooking in enterprise.cook_queue), "The dish nobody waits for is still in the queue")
+	cooking.stocked = TRUE
+	enterprise.cook_queue += cooking
+	CHECK_SAME(enterprise.get_next_cooking(cook), cooking, "The dish whose products are already bought")
 
 /datum/enterprise_check/hand_work/proc/is_cooked(dish_type)
 	return !!enterprise.find_ready_dish(dish_type)

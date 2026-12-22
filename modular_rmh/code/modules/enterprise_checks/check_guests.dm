@@ -40,6 +40,28 @@
 		CHECK_THAT(guest && guest.type == patron_type && length(guest.overlays), "[patron_type] comes undressed")
 		check_lines(guest)
 		guest?.leave()
+	check_crowded_door()
+
+/datum/enterprise_check/arrivals/proc/check_crowded_door()
+	var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(ENTERPRISE_PATRON_GOAL_BAR))
+	CHECK_NEEDED(guest, "Nobody has come to the crowded door")
+	var/list/mob/living/carbon/human/crowd = list()
+	for(var/direction in GLOB.cardinals)
+		var/turf/beside = get_step(guest, direction)
+		if(beside && !beside.density)
+			crowd += stage.hire(null, beside)
+	CHECK_THAT(length(crowd), "There is nobody around the guest")
+	CHECK_THAT(enterprise.find_seating(TRUE, enterprise.get_claimed_seats(guest), guest), "A guest sees no place at the bar because of the people around")
+	CHECK_THAT(!(guest.pass_flags & PASSMOB), "A guest goes through people after looking for a place")
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_settled), guest), 45 SECONDS), "A guest is still on the way through the people: [guest.goal_stage] at [AREACOORD(guest)]")
+	CHECK_THAT(!QDELETED(guest) && !guest.leaving && guest.get_goal() == ENTERPRISE_PATRON_GOAL_BAR, "A guest has given up the bar because of the people around")
+	for(var/mob/living/carbon/human/bystander as anything in crowd)
+		stage.dismiss(bystander)
+	if(!QDELETED(guest))
+		guest.leave()
+
+/datum/enterprise_check/arrivals/proc/has_settled(mob/living/simple_animal/enterprise_patron/guest)
+	return QDELETED(guest) || guest.leaving || guest.goal_stage == ENTERPRISE_PATRON_STAGE_STAY
 
 /datum/enterprise_check/arrivals/proc/check_lines(mob/living/simple_animal/enterprise_patron/guest)
 	if(!guest)

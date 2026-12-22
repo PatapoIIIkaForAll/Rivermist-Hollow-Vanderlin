@@ -252,6 +252,12 @@
 	var/static/made = 0
 	uid = ++made
 
+/datum/enterprise_cooking/proc/is_needed()
+	if(stocked || !order_ref)
+		return TRUE
+	var/datum/enterprise_order/order = order_ref.resolve()
+	return order?.state == ENTERPRISE_ORDER_STATE_WAIT && !order.find_served(FALSE)
+
 /datum/enterprise
 	var/list/datum/enterprise_cooking/cook_queue = list()
 
@@ -282,7 +288,7 @@
 
 /datum/enterprise/proc/get_next_cooking(datum/enterprise_hand/cook)
 	for(var/datum/enterprise_cooking/cooking as anything in cook_queue.Copy())
-		if(cooking.order_ref && !cooking.order_ref.resolve())
+		if(!cooking.is_needed())
 			cook_queue -= cooking
 			continue
 		var/datum/enterprise_hand/other = cooking.cook_ref?.resolve()
