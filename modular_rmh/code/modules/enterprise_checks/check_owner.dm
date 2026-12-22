@@ -137,34 +137,23 @@
 
 /datum/enterprise_check/owner_levels/proc/check_growth(mob/living/carbon/human/owner)
 	var/first = enterprise.prestige_thresholds[1]
-	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
-		room.set_level(ENTERPRISE_LEVEL_BARE)
-	enterprise.welcomed = list()
 	enterprise.owner_ckey = null
 	enterprise.earned_round = 0
 	enterprise.save_prestige(owner_key, first - 100, list())
 	enterprise.welcome_owner(owner, owner_key)
 	CHECK_SAME(enterprise.owner_level, 0, "The owner level one step below the first one")
-	enterprise.journal_age = world.time + 1 HOURS
-	enterprise.earn(60)
-	enterprise.earn(40)
-	CHECK_SAME(enterprise.owner_level, 0, "The owner level while the round is too young to count")
-	enterprise.journal_age = 0
-	enterprise.earn(1)
-	CHECK_SAME(enterprise.owner_level, 1, "The owner level right after the first step")
-	check_gift(1)
-	CHECK_THAT(has_chronicle("level_up"), "The new level is not in the chronicle")
-	CHECK_SAME(enterprise.get_prestige_data()["earned"], first + 1, "The savings shown after the first step")
-	enterprise.earned_round = 0
-	enterprise.write_journal()
-	CHECK_SAME(enterprise.owner_level, 1, "The owner level after the money was returned")
-	enterprise.earned_round = 101
-	CHECK_THAT(enterprise.bank_experience(), "The takings are not saved after the first step")
-	CHECK_SAME(enterprise.get_live_earned(), first + 1, "The savings after the end of the round")
-	enterprise.grows_at_once = FALSE
-	enterprise.earn(enterprise.prestige_thresholds[2])
-	CHECK_SAME(enterprise.owner_level, 1, "The owner level of a house that grows only between rounds")
-	enterprise.grows_at_once = TRUE
+	CHECK_THAT(!enterprise.announce_level(), "A new level is promised before it is earned")
+	enterprise.earn(100)
+	CHECK_SAME(enterprise.owner_level, 0, "The owner level in the middle of the round")
+	CHECK_SAME(enterprise.get_prestige_data()["earned"], first - 100, "The savings shown in the middle of the round")
+	enterprise.welcome_owner(owner, owner_key)
+	CHECK_SAME(enterprise.owner_level, 0, "The owner level after the owner came back in the same round")
+	CHECK_THAT(enterprise.bank_experience(), "The takings are not saved at the end of the round")
+	CHECK_SAME(enterprise.owner_level, 0, "The owner level right after the end of the round")
+	CHECK_THAT(enterprise.announce_level(), "The owner is not told about the next level")
+	enterprise.owner_ckey = null
+	enterprise.welcome_owner(owner, owner_key)
+	CHECK_SAME(enterprise.owner_level, 1, "The owner level in the next round")
 
 /datum/enterprise_check/owner_levels/proc/forget_owner()
 	forget_saves(owner_key)

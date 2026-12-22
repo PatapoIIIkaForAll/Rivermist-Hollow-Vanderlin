@@ -129,7 +129,6 @@
 	var/path = get_journal_path()
 	fdel(path)
 	text2file(json_encode(list("ckey" = owner_ckey, "earned" = earned_round)), path)
-	check_growth()
 	return TRUE
 
 /datum/enterprise/proc/recover_journal()
@@ -164,7 +163,7 @@
 	var/list/saved = load_prestige(ckey)
 	owner_earned = saved["earned"]
 	owner_grades = saved["grades"]
-	set_owner_level(get_prestige_level(get_live_earned()))
+	set_owner_level(get_prestige_level(owner_earned))
 	if(!welcomed[ckey])
 		welcomed[ckey] = TRUE
 		if(grant_owner_rooms(owner_level))
@@ -204,6 +203,15 @@
 	fdel(get_journal_path())
 	return TRUE
 
+/datum/enterprise/proc/announce_level()
+	var/reached = get_prestige_level(owner_earned)
+	var/client/player = GLOB.directory[owner_ckey]
+	var/mob/reader = player ? player.mob : get_owner()
+	if(reached <= owner_level || !reader)
+		return FALSE
+	to_chat(reader, span_boldnotice(get_preferred_ui_language(reader) == "ru" ? "Заработок таверны за этот раунд засчитан. В следующем раунде мой уровень владельца будет [reached]." : "The tavern's earnings of this round are counted. Next round my owner level will be [reached]."))
+	return TRUE
+
 /datum/enterprise/proc/get_prestige_data()
 	var/list/grades = list()
 	for(var/level in 2 to ENTERPRISE_MAX_LEVEL)
@@ -217,7 +225,7 @@
 	return list(
 		"level" = owner_level,
 		"max_level" = length(prestige_thresholds),
-		"earned" = get_live_earned(),
+		"earned" = owner_earned,
 		"next" = get_level_value(prestige_thresholds, owner_level + 1),
 		"grades" = grades,
 	)

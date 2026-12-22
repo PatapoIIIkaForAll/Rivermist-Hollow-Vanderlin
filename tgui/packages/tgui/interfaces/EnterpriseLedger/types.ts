@@ -185,7 +185,6 @@ export type ChronicleKind =
   | 'guest_robbed'
   | 'hand_harassed'
   | 'indecency'
-  | 'level_up'
   | 'regular_new'
   | 'regular_came'
   | 'regular_gift'

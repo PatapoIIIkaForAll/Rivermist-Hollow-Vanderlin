@@ -384,7 +384,8 @@ SUBSYSTEM_DEF(enterprises)
 /datum/controller/subsystem/enterprises/proc/on_round_end()
 	for(var/enterprise_type in enterprises)
 		var/datum/enterprise/enterprise = enterprises[enterprise_type]
-		enterprise.bank_experience()
+		if(enterprise.bank_experience())
+			enterprise.announce_level()
 		enterprise.save_regulars()
 
 /datum/controller/subsystem/enterprises/proc/note_key(obj/item/key/key)

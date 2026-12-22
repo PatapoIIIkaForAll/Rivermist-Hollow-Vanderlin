@@ -697,8 +697,6 @@ const locale: Locale = {
         return `${entry.who} would not leave ${entry.hand} alone: the bouncer was called`;
       case 'indecency':
         return `Indecency in public: ${entry.who} and ${entry.hand}`;
-      case 'level_up':
-        return `The owner level has risen to ${locale.roman[entry.count || 0] || entry.count}`;
       case 'regular_new':
         return `${entry.who} is a regular now`;
       case 'regular_came':

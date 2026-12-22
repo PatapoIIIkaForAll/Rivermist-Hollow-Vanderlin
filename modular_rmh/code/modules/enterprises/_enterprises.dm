@@ -16,7 +16,6 @@
 #include "enterprise_folk.dm"
 #include "enterprise_fright.dm"
 #include "enterprise_furnishing.dm"
-#include "enterprise_growth.dm"
 #include "enterprise_guest_kinds.dm"
 #include "enterprise_guests.dm"
 #include "enterprise_hand_jobs.dm"

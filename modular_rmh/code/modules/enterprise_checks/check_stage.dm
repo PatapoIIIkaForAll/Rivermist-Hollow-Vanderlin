@@ -257,7 +257,6 @@
 		"earned_round",
 		"earned_today",
 		"exit_doors",
-		"grows_at_once",
 		"guest_calls_left",
 		"morning_guest_due",
 		"next_chatter",
@@ -293,7 +292,6 @@
 		menu_copy[department] = listing.Copy()
 	kept["menu"] = menu_copy
 	enterprise.morning_guest_due = FALSE
-	enterprise.grows_at_once = FALSE
 	return TRUE
 
 /datum/enterprise_stage/premises/close()

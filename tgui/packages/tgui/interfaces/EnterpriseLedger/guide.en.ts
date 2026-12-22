@@ -246,7 +246,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='level']",
       title: 'Owner level',
-      text: 'It grows with everything the tavern has earned over all rounds and never drops. Once there is enough, the new level comes, and something new appears in the ledger.',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends. Every new level adds something new to the ledger.',
     },
     {
       target: "[data-guide='grades']",

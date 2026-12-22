@@ -372,6 +372,24 @@
 	tell("Новых гостей больше не будет. Осталось обслужить тех, кто в зале.", "No more guests will come. Only those inside are left to serve.")
 	enterprise.guests_changed()
 
+/datum/enterprise
+	var/list/shift_records = list()
+
+/datum/enterprise/proc/change_records(ckey)
+	if(owner_ckey == ckey)
+		return
+	var/list/saved = read_saved(ckey, "records")
+	shift_records = islist(saved) ? saved.Copy() : list()
+
+/datum/enterprise/proc/note_record(id, takings)
+	var/best = shift_records[id] || 0
+	if(takings <= best)
+		return FALSE
+	shift_records[id] = takings
+	if(owner_ckey)
+		write_saved(owner_ckey, "records", shift_records.Copy())
+	return best > 0
+
 /datum/enterprise_shift/proc/finish()
 	var/total = served + missed
 	var/share = total ? served * 100 / total : 0

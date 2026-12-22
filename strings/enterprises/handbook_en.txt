@@ -148,7 +148,7 @@ You can close the tavern with the button at the top of the ledger. No new guests
 
 # Owner level
 
-The tavern remembers what it has earned with you over all rounds, and your level grows with it. Once there is enough, the new level comes right in the middle of the evening.
+The tavern remembers what it has earned with you over all rounds, and your level grows with it. This round counts once it ends.
 
 Each level adds something new to the ledger, makes guests wait longer and has the rooms furnished before you arrive.
 

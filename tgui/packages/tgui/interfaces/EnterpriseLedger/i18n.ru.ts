@@ -697,8 +697,6 @@ const locale: Locale = {
         return `${entry.who} не даёт проходу (${entry.hand}): позвали вышибалу`;
       case 'indecency':
         return `Непристойность на людях: ${entry.who} и ${entry.hand}`;
-      case 'level_up':
-        return `Уровень владельца вырос до ${locale.roman[entry.count || 0] || entry.count}`;
       case 'regular_new':
         return `${entry.who}: теперь постоянный гость`;
       case 'regular_came':
