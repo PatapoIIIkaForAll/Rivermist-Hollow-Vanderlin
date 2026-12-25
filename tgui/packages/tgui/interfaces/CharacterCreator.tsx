@@ -130,23 +130,6 @@ type SmallclothesEntry = {
   name: string;
   color: string | null;
 };
-type LoadoutCatalogEntry = {
-  name: string;
-  desc: string;
-  point_cost: number;
-  typepath: string;
-  icon: string;
-  nobility_locked: Booleanish;
-};
-type LoadoutSlotData = {
-  slot: number;
-  item_name: string | null;
-  typepath: string | null;
-  point_cost: number;
-  custom_name: string | null;
-  custom_desc: string | null;
-  custom_hex: string | null;
-};
 type JobChoice = { value: string };
 type StatLine = { name: string; value: number };
 type TraitLine = { name: string; desc: string };
@@ -346,10 +329,6 @@ type CreatorData = {
   speech_moans: Booleanish;
   strength_voice_pitch: Booleanish;
   moan_selection: string;
-  loadout_catalog: LoadoutCatalogEntry[];
-  loadout_slots: LoadoutSlotData[];
-  loadout_points: { total: number; spent: number; remaining: number };
-  loadout_presets: { slot: number; summary: string }[];
   body_build?: string | null;
   body_build_name?: string;
   body_build_options?: { id: string; name: string }[];
@@ -373,7 +352,6 @@ type CreatorData = {
   cc_lang?: string;
   cc_origins?: { origins: OriginEntry[]; groups: OriginGroup[] };
   cc_subclasses?: Record<string, SubclassEntry[]>;
-  cc_loadout_categories?: Record<string, string>;
   cc_culture?: string;
   cc_cultures_available?: string[];
   cc_subclass_prefs?: Record<string, string>;
@@ -2106,9 +2084,20 @@ export const CharacterCreator = () => {
   // ---------------------------------------------------------------------------
 
   // Keyed by title so switching categories never reuses the previous window's parts.
-  const windowShell = (title: string, body: ReactNode, footer?: ReactNode) => (
+  const windowShell = (
+    title: string,
+    body: ReactNode,
+    footer?: ReactNode,
+    corner?: ReactNode,
+  ) => (
     <div className="cc-window" key={title}>
-      <div className="cc-frame-title">{title}</div>
+      <div
+        className="cc-frame-title"
+        style={corner ? { position: 'relative' } : undefined}
+      >
+        {title}
+        {corner}
+      </div>
       <div className="cc-window-body cc-scroll">{body}</div>
       {footer ? <div className="cc-window-foot">{footer}</div> : null}
     </div>
@@ -2865,6 +2854,25 @@ export const CharacterCreator = () => {
         ) : null}
       </>,
       roleFooter,
+      <button
+        type="button"
+        className="cc-btn"
+        aria-label="CLASS CODEX"
+        title="CLASS CODEX"
+        style={{
+          position: 'absolute',
+          top: 4,
+          right: 6,
+          width: 24,
+          height: 24,
+          minWidth: 0,
+          minHeight: 0,
+          padding: 0,
+        }}
+        onClick={() => act('cc_open_codex', { job: inspectedTitle })}
+      >
+        ?
+      </button>,
     );
   };
 
