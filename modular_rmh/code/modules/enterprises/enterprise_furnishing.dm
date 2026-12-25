@@ -122,7 +122,7 @@
 	var/list/stock_caps = list(2, 4, 6, 10)
 	var/list/eviction_times = list(6 HOURS, 12 HOURS, 24 HOURS, 48 HOURS, 0)
 	var/list/patron_rent_percents = list(100, 100, 150, 250, 400)
-	var/list/prestige_thresholds = list(5000, 15000, 35000, 75000)
+	var/list/prestige_thresholds = list(2500, 10000, 30000, 75000)
 	var/list/datum/enterprise_furnishing/furnishings
 	var/list/furnishing_by_type
 
