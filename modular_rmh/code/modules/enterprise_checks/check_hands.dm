@@ -25,11 +25,9 @@
 	enterprise.applicants_day = -1
 	enterprise.refresh_applicants()
 	CHECK_SAME(length(enterprise.hands), length(enterprise.hand_types), "The applicants of the day")
-	var/list/seen_names = list()
 	for(var/datum/enterprise_hand/hand as anything in enterprise.hands)
 		CHECK_THAT(hand.applicant && length(hand.name) > 2 && hand.look_type, "An applicant has no name or no look")
-		seen_names |= hand.name
-	CHECK_SAME(length(seen_names), length(enterprise.hands), "The different names of the applicants")
+	check_names()
 	var/datum/enterprise_hand/first = enterprise.hands[1]
 	CHECK_THAT(!first.start_work(owner), "An applicant works without being hired")
 	use(enterprise, owner, "hand_take", list("id" = first.uid))
@@ -46,6 +44,17 @@
 	check_rest(owner)
 	check_home(owner)
 	check_blow(owner)
+
+/datum/enterprise_check/hands/proc/check_names()
+	var/namesakes = 0
+	for(var/day in 1 to CHECK_NAME_DAYS)
+		enterprise.applicants_day = -1
+		enterprise.refresh_applicants()
+		var/list/names = list()
+		for(var/datum/enterprise_hand/hand as anything in enterprise.hands)
+			names |= hand.name
+		namesakes += length(enterprise.hands) - length(names)
+	CHECK_SAME(namesakes, 0, "The namesakes among the applicants of [CHECK_NAME_DAYS] days")
 
 /datum/enterprise_check/hands/proc/check_wages(mob/living/carbon/human/owner)
 	for(var/hand_type in enterprise.hand_types)

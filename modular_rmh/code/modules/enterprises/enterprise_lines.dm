@@ -33,7 +33,26 @@ GLOBAL_LIST_INIT(enterprise_names_ru, enterprise_read_names("strings/enterprises
 	if(!species)
 		species = new species_type
 		known[species_type] = species
-	return species.random_name(initial(look.gender), TRUE)
+	for(var/attempt in 1 to ENTERPRISE_NAME_TRIES)
+		. = species.random_name(initial(look.gender), TRUE)
+		if(!SSenterprises.knows_name(.))
+			return
+
+/datum/controller/subsystem/enterprises/proc/knows_name(name)
+	for(var/enterprise_type in enterprises)
+		var/datum/enterprise/enterprise = enterprises[enterprise_type]
+		if(enterprise.knows_name(name))
+			return TRUE
+	return FALSE
+
+/datum/enterprise/proc/knows_name(name)
+	for(var/datum/enterprise_hand/hand as anything in hands)
+		if(hand.name == name)
+			return TRUE
+	for(var/datum/enterprise_regular/regular as anything in regulars)
+		if(regular.name == name)
+			return TRUE
+	return FALSE
 
 /proc/enterprise_translates(mob/user)
 	if(get_preferred_ui_language(user) == "ru")

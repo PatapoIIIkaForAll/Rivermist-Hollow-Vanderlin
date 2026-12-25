@@ -121,6 +121,10 @@
 	guest.leave()
 	shown = enterprise.get_regulars_data()[1]
 	CHECK_SAME(shown["state"], "gone", "The state of the regular after the visit")
+	var/namesakes = 0
+	for(var/stranger in 1 to CHECK_NAME_STRANGERS)
+		namesakes += enterprise_person_name(regular.look_type) == regular.name
+	CHECK_SAME(namesakes, 0, "The strangers with the name of the regular")
 
 /datum/enterprise_check/regulars/proc/check_gift(datum/enterprise_regular/regular)
 	regular.treats = ENTERPRISE_REGULAR_GIFT_VISITS - 1
