@@ -294,8 +294,6 @@
 		return null
 	return list(
 		"id" = room.uid,
-		"upgrade_cost" = can_upgrade_to(room.level + 1) ? get_upgrade_cost(room) : 0,
-		"can_grade" = can_spend_grade(room.level + 1),
 		"repair_cost" = room.get_repair_cost(),
 	)
 

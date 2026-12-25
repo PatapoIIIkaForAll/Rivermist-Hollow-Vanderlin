@@ -14,10 +14,8 @@
 	home = get_turf(source)
 	if(source.dir != initial(source.dir))
 		dir = source.dir
-	if(source.pixel_x)
-		pixel_x = source.pixel_x
-	if(source.pixel_y)
-		pixel_y = source.pixel_y
+	pixel_x = source.pixel_x
+	pixel_y = source.pixel_y
 	if(source.name != initial(source.name))
 		name = source.name
 	var/datum/lock/key/key_lock = source.lock
@@ -55,10 +53,8 @@
 		replacement.name = name
 	if(dir)
 		replacement.dir = dir
-	if(pixel_x)
-		replacement.pixel_x = pixel_x
-	if(pixel_y)
-		replacement.pixel_y = pixel_y
+	replacement.pixel_x = pixel_x
+	replacement.pixel_y = pixel_y
 	var/datum/lock/key/key_lock = replacement.lock
 	if(lock_ids && istype(key_lock))
 		key_lock.lockid_list = lock_ids.Copy()
@@ -111,6 +107,18 @@
 
 /datum/enterprise_fixture_group/proc/get_damaged()
 	return missing + misplaced + broken
+
+/datum/enterprise_fixture_group/proc/get_look(level)
+	var/obj/shown_type = fixture_type
+	. = family ? family.get_look(shown_type, level) : enterprise_look_of(shown_type)
+	if(name != initial(shown_type.name))
+		.["name"] = name
+
+/datum/enterprise_fixture_group/proc/count_changed_by(level)
+	. = 0
+	for(var/datum/enterprise_fixture/item as anything in items)
+		if(family?.is_changed_by(level, fixture_type, item.get_thing()))
+			.++
 
 /datum/enterprise_fixture_group/proc/check(datum/enterprise_room/room)
 	var/datum/enterprise/enterprise = room.enterprise

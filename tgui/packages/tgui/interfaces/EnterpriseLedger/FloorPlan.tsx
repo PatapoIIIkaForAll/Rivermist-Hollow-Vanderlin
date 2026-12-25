@@ -30,7 +30,7 @@ const FIT_SHARE = 0.97;
 const KEPT_IN_SIGHT = 90;
 const LABEL_MIN_WIDTH = 58;
 const MENU_WIDTH = 232;
-const MENU_HEIGHT = 196;
+const MENU_HEIGHT = 240;
 const MENU_GAP = 10;
 const EDGE = 8;
 

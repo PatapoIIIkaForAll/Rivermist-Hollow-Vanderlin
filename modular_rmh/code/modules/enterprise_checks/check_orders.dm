@@ -215,8 +215,9 @@
 	noble.leave()
 
 /datum/enterprise_check/menu_rules
-	name = "Writing the menu"
-	name_ru = "Составление меню"
+	name = "Writing the menu and ordering past it"
+	name_ru = "Составление меню и заказы мимо него"
+	owner_level = 2
 	needs = list("guest_kinds")
 
 /datum/enterprise_check/menu_rules/conduct()
@@ -231,24 +232,27 @@
 			allowed += list(item)
 		else
 			forbidden += list(item)
-	var/minimum = enterprise.get_menu_minimum()
-	CHECK_NEEDED(length(allowed) > minimum, "There is nothing to choose from")
+	var/places = enterprise.get_menu_places()
+	CHECK_NEEDED(length(allowed) > places, "There is nothing to choose from")
 	var/whole = length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN))
 	CHECK_SAME(whole, length(allowed), "The dishes of a house without a menu")
 	if(length(forbidden))
 		use(enterprise, worker, "menu_set", list("id" = forbidden[1]["id"], "listed" = TRUE))
 		CHECK_SAME(length(enterprise.menu[ENTERPRISE_MENU_KITCHEN]), 0, "The menu after a dish above the owner's level")
-	for(var/index in 1 to minimum)
+	for(var/index in 1 to places)
 		CHECK_THAT(!enterprise.is_menu_set(ENTERPRISE_MENU_KITCHEN), "The menu is ready too early")
 		CHECK_THAT(use(enterprise, worker, "menu_set", list("id" = allowed[index]["id"], "listed" = TRUE)), "The dish [allowed[index]["name"]] cannot be listed")
 		CHECK_SAME(length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)), index, "The dishes guests choose from with [index] on the menu")
-	CHECK_THAT(enterprise.is_menu_set(ENTERPRISE_MENU_KITCHEN), "The menu is not ready with [minimum] dishes")
-	CHECK_SAME(length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)), minimum, "The dishes guests choose from")
+	CHECK_THAT(enterprise.is_menu_set(ENTERPRISE_MENU_KITCHEN), "The menu is not ready with [places] dishes")
+	CHECK_SAME(length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)), places, "The dishes guests choose from")
 	CHECK_THAT(!use(enterprise, worker, "menu_set", list("id" = allowed[1]["id"], "listed" = TRUE)), "The same dish is listed twice")
+	CHECK_THAT(!use(enterprise, worker, "menu_set", list("id" = allowed[places + 1]["id"], "listed" = TRUE)), "The menu takes more dishes than it has places")
 	for(var/bad in list(0, -1, 1.5, "1", null, 1000000))
 		use(enterprise, worker, "menu_set", list("id" = bad, "listed" = TRUE))
-	CHECK_SAME(length(enterprise.menu[ENTERPRISE_MENU_KITCHEN]), minimum, "The menu after odd requests")
+	CHECK_SAME(length(enterprise.menu[ENTERPRISE_MENU_KITCHEN]), places, "The menu after odd requests")
 	CHECK_THAT(use(enterprise, worker, "menu_set", list("id" = allowed[1]["id"], "listed" = FALSE)), "A dish cannot be taken off")
+	CHECK_THAT(use(enterprise, worker, "menu_set", list("id" = allowed[places + 1]["id"], "listed" = TRUE)), "The place that was freed cannot be filled")
+	check_trimming(allowed)
 	CHECK_THAT(use(enterprise, worker, "menu_clear", list("department" = ENTERPRISE_MENU_KITCHEN)), "The menu cannot be cleared")
 	CHECK_SAME(length(enterprise.menu[ENTERPRISE_MENU_KITCHEN]), 0, "The menu after clearing it")
 	use(enterprise, worker, "menu_clear", list("department" = "nonsense"))
@@ -259,7 +263,38 @@
 	var/cheapest = enterprise.get_cheapest_price(offer)
 	var/picked = enterprise.pick_from_offer(offer, poor, cheapest)
 	CHECK_THAT(picked && enterprise.get_serving_price(picked) <= cheapest, "A guest picks a dish above the purse")
+	check_whims(poor)
 	poor.leave()
+
+/datum/enterprise_check/menu_rules/proc/check_trimming(list/allowed)
+	var/list/listing = enterprise.menu[ENTERPRISE_MENU_KITCHEN]
+	var/list/plain = list(allowed[1]["id"], allowed[2]["id"])
+	listing.Cut()
+	listing += allowed[length(allowed)]["id"]
+	listing += plain
+	enterprise.set_owner_level(1)
+	CHECK_SAME(json_encode(listing), json_encode(plain), "The menu after the owner's level fell")
+	enterprise.set_owner_level(0)
+	CHECK_SAME(length(listing), 0, "The dishes on the menu of a house without a kitchen")
+	enterprise.set_owner_level(owner_level)
+	listing += plain
+
+/datum/enterprise_check/menu_rules/proc/check_whims(mob/living/simple_animal/enterprise_patron/guest)
+	var/list/usual = enterprise.whim_chances
+	for(var/department in enterprise.menu)
+		enterprise.menu[department] = list()
+		CHECK_THAT(enterprise.pick_order(department, guest, CHECK_PURSE), "A guest finds nothing in the [department] section that is not written yet")
+	fill_menu()
+	for(var/chance in list(0, 100))
+		enterprise.whim_chances = list(chance)
+		for(var/department in enterprise.menu)
+			for(var/attempt in 1 to 10)
+				var/picked = enterprise.pick_order(department, guest, CHECK_PURSE)
+				CHECK_THAT(enterprise.get_known_item(enterprise.menu_types.Find(picked)), "A guest asks for [picked], which the house does not know yet")
+				CHECK_SAME(!!enterprise.is_off_menu(department, picked), !!chance, "A guest orders past the [department] menu with the chance [chance]")
+	var/cheapest = enterprise.get_cheapest_price(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN))
+	CHECK_THAT(enterprise.get_serving_price(enterprise.pick_order(ENTERPRISE_MENU_KITCHEN, guest, cheapest)) <= cheapest, "A guest orders past the menu above the purse")
+	enterprise.whim_chances = usual
 
 /datum/enterprise_check/menu_rules/proc/check_ready_items(mob/living/carbon/human/worker)
 	var/list/listing = enterprise.menu[ENTERPRISE_MENU_KITCHEN]
@@ -276,5 +311,10 @@
 	var/mob/living/carbon/human/stranger = stage.hire(null, worker)
 	listing.Cut()
 	CHECK_THAT(!use(enterprise, stranger, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "A stranger writes the menu")
+	for(var/list/item as anything in enterprise.get_department_items(ENTERPRISE_MENU_KITCHEN))
+		if(item["id"] != wanted["id"] && enterprise.get_free_places(ENTERPRISE_MENU_KITCHEN))
+			listing += item["id"]
+	CHECK_THAT(!use(enterprise, worker, "menu_ready", list("department" = ENTERPRISE_MENU_KITCHEN)), "A ready dish is listed on a full menu")
+	CHECK_SAME(length(listing), enterprise.get_menu_places(), "The full menu after the button of ready dishes")
 	stage.dismiss(stranger)
 	qdel(dish)

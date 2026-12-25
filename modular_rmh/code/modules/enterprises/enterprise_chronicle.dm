@@ -71,6 +71,8 @@
 			"threshold" = level ? prestige_thresholds[level] : 0,
 			"rent_share" = get_patron_rent_percent(level),
 			"eviction" = get_eviction_time(level),
+			"menu_places" = get_menu_places(level),
+			"whim_chance" = get_whim_chance(level),
 			"order_tier" = get_order_max_tier(level),
 			"order_wait" = get_order_wait(level),
 			"bar_wait" = get_bar_wait(level),

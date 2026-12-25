@@ -12,7 +12,7 @@ import { classes } from 'tgui-core/react';
 import { useBackend } from '../../../backend';
 import { ItemName, useTranslation } from '../ItemName';
 import {
-  getActiveItems,
+  getFreePlaces,
   getMarkupMood,
   getPricedItems,
   type PricedItem,
@@ -182,7 +182,11 @@ const CardSection = (props: {
   const listed = items
     .filter((item) => menu.listed[department].includes(item.id))
     .sort(byPriceUp);
-  const missing = menu.minimum - getActiveItems(items, menu, department).length;
+  const free = getFreePlaces(items, menu, department);
+  const freeLines = Array.from(
+    { length: free },
+    (_, line) => menu.places - free + line + 1,
+  );
   const [first] = listed;
   const shared =
     first && listed.every((item) => item.markup === first.markup)
@@ -195,12 +199,16 @@ const CardSection = (props: {
     <section className="RmhTavern__course">
       <div className="RmhTavern__courseHead">
         <h2>{locale.menu.departments[department]}</h2>
+        <span className="RmhTavern__coursePlaces" data-guide="places">
+          {locale.formatMenuPlaces(menu.places - free, menu.places)}
+        </span>
         <span>
           <Button
             className="RmhTavern__dishRemove"
             color="transparent"
             icon="clipboard-check"
             tooltip={locale.menu.ready}
+            disabled={!free}
             data-guide="ready"
             onClick={() => onReady(department)}
           />
@@ -247,11 +255,11 @@ const CardSection = (props: {
           onMarkup={onMarkup}
         />
       ))}
-      {missing > 0 && (
-        <div className="RmhTavern__courseNote">
-          {locale.formatMenuMissing(missing)}
+      {freeLines.map((place) => (
+        <div key={place} className="RmhTavern__dish RmhTavern__dish--free">
+          <span className="RmhTavern__dishDots" />
         </div>
-      )}
+      ))}
     </section>
   );
 };
@@ -259,9 +267,10 @@ const CardSection = (props: {
 const CatalogueRow = (props: {
   item: PricedItem;
   listed: boolean;
+  full: boolean;
   onToggle: Toggle;
 }) => {
-  const { item, listed, onToggle } = props;
+  const { item, listed, full, onToggle } = props;
   const translate = useTranslation();
   return (
     <Button
@@ -271,6 +280,7 @@ const CatalogueRow = (props: {
       ])}
       color="transparent"
       tooltip={translate(item.name, item.name_ru)}
+      disabled={full && !listed}
       onClick={() => onToggle(item.id, !listed)}
     >
       <ItemIcon item={item} />
@@ -287,9 +297,10 @@ const CatalogueTier = (props: {
   tier: number;
   items: PricedItem[];
   menu: MenuData;
+  full: boolean;
   onToggle: Toggle;
 }) => {
-  const { locale, department, tier, items, menu, onToggle } = props;
+  const { locale, department, tier, items, menu, full, onToggle } = props;
   return (
     <div className="RmhTavern__tierBlock">
       <div className="RmhTavern__tierHead">
@@ -304,6 +315,7 @@ const CatalogueTier = (props: {
             key={item.id}
             item={item}
             listed={menu.listed[department].includes(item.id)}
+            full={full}
             onToggle={onToggle}
           />
         ))}
@@ -339,6 +351,7 @@ export const MenuPage = (props: PageProps) => {
     act('menu_clear', { department: cleared });
   const onReady = (filled: MenuDepartment) =>
     act('menu_ready', { department: filled });
+  const full = !getFreePlaces(items, menu, department);
   const wanted = search.trim().toLowerCase();
   const offered = items.filter(
     (item) =>
@@ -404,6 +417,7 @@ export const MenuPage = (props: PageProps) => {
                 .filter((item) => item.tier === tier)
                 .sort(byPriceDown)}
               menu={menu}
+              full={full}
               onToggle={onToggle}
             />
           ))}

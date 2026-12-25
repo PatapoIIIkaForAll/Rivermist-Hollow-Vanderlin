@@ -99,7 +99,6 @@
 	var/wait = 4 MINUTES
 	var/urgent_wait = 75 SECONDS
 	var/urgent_chance = 30
-	var/trick_chance = 0
 	var/active = FALSE
 	var/closing = FALSE
 	var/started_at = 0
@@ -135,12 +134,10 @@
 		"id" = id,
 		"departments" = enterprise.get_departments(departments),
 		"length" = ENTERPRISE_SHIFT_LENGTH,
-		"interval" = interval,
 		"crowd" = crowd,
 		"wait" = wait,
 		"urgent_wait" = urgent_wait,
 		"urgent_chance" = urgent_chance,
-		"trick_chance" = trick_chance,
 	)
 
 /datum/enterprise_shift/proc/get_block()
@@ -340,7 +337,7 @@
 
 /datum/enterprise_shift/proc/hand_order(datum/enterprise_order/order, mob/living/simple_animal/enterprise_patron/patron)
 	order.urgent = prob(urgent_chance)
-	order.wait_time = order.urgent ? urgent_wait : wait
+	order.wait_time = (order.urgent ? urgent_wait : wait) * (order.is_off_menu() ? ENTERPRISE_WHIM_TIME : 1)
 	patron.rounds_had++
 	patron.meal_order = order
 	return order
@@ -432,7 +429,7 @@
 	departments = list(ENTERPRISE_MENU_BAR)
 
 /datum/enterprise_shift/bar/make_order(mob/living/simple_animal/enterprise_patron/patron)
-	var/drink = enterprise.pick_from_offer(enterprise.get_offer(ENTERPRISE_MENU_BAR), patron, patron.purse)
+	var/drink = enterprise.pick_order(ENTERPRISE_MENU_BAR, patron, patron.purse)
 	if(!drink)
 		return null
 	var/datum/enterprise_order/bar_drink/order = new(patron, enterprise)
@@ -450,12 +447,16 @@
 	urgent_wait = 150 SECONDS
 
 /datum/enterprise_shift/waitress/make_order(mob/living/simple_animal/enterprise_patron/patron)
-	var/list/kitchen = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
 	var/list/bar = enterprise.get_offer(ENTERPRISE_MENU_BAR)
-	var/wants_drink = !length(kitchen) || prob(ENTERPRISE_SHIFT_PART_CHANCE)
-	var/wants_dish = length(kitchen) && (!wants_drink || prob(ENTERPRISE_SHIFT_PART_CHANCE))
-	var/dish = wants_dish ? enterprise.pick_from_offer(kitchen, patron, patron.purse - (wants_drink ? enterprise.get_cheapest_price(bar) : 0)) : null
-	var/drink = (wants_drink || !dish) ? enterprise.pick_from_offer(bar, patron, patron.purse - (dish ? enterprise.get_serving_price(dish) : 0)) : null
+	var/cooks = length(enterprise.get_offer(ENTERPRISE_MENU_KITCHEN))
+	var/wants_drink = !cooks || prob(ENTERPRISE_SHIFT_PART_CHANCE)
+	var/wants_dish = cooks && (!wants_drink || prob(ENTERPRISE_SHIFT_PART_CHANCE))
+	var/dish = wants_dish ? enterprise.pick_order(ENTERPRISE_MENU_KITCHEN, patron, patron.purse - (wants_drink ? enterprise.get_cheapest_price(bar) : 0)) : null
+	var/drink = null
+	if(!dish)
+		drink = enterprise.pick_order(ENTERPRISE_MENU_BAR, patron, patron.purse)
+	else if(wants_drink)
+		drink = enterprise.pick_from_offer(bar, patron, patron.purse - enterprise.get_serving_price(dish))
 	if(!dish && !drink)
 		return null
 	var/datum/enterprise_order/table_service/order = new(patron, enterprise)
@@ -475,21 +476,14 @@
 	crowd = 3
 	urgent_wait = 4 MINUTES
 	urgent_chance = 100
-	trick_chance = 15
 
 /datum/enterprise_shift/cook/make_order(mob/living/simple_animal/enterprise_patron/patron)
-	var/list/listed = enterprise.get_offer(ENTERPRISE_MENU_KITCHEN)
-	var/trick = prob(trick_chance) ? enterprise.pick_from_offer(enterprise.get_department_items(ENTERPRISE_MENU_KITCHEN) - listed, patron, patron.purse) : null
-	var/dish = trick || enterprise.pick_from_offer(listed, patron, patron.purse)
+	var/dish = enterprise.pick_order(ENTERPRISE_MENU_KITCHEN, patron, patron.purse)
 	if(!dish)
 		return null
 	var/datum/enterprise_order/hot_meal/order = new(patron, enterprise)
 	order.set_dish(dish)
-	hand_order(order, patron)
-	if(trick)
-		order.wait_time *= ENTERPRISE_SHIFT_TRICK_TIME
-		order.request_line = ENTERPRISE_PATRON_LINE_ASK_TRICK
-	return order
+	return hand_order(order, patron)
 
 /datum/enterprise_order/table_service
 	state = ENTERPRISE_ORDER_STATE_WAIT

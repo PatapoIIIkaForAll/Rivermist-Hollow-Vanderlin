@@ -53,8 +53,13 @@
 	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
 		if(room.template && !enterprise.has_feature(room.template.feature))
 			CHECK_THAT(isnull(room.ui_data(owner)["effect"]), "[what] reads what [room.name] would give")
-	var/list/minimums = list(1, 2, 3, 5, 5)
-	CHECK_SAME(shown["menu"]["minimum"], minimums[level + 1], "[what]: the shortest menu")
+	var/list/places = list(1, 2, 3, 5, 5)
+	var/list/whims = list(30, 22, 14, 6, 0)
+	var/list/perk = still["perks"][level + 1]
+	CHECK_SAME(shown["menu"]["places"], places[level + 1], "[what]: the places on the menu")
+	CHECK_SAME(perk["menu_places"], places[level + 1], "[what]: the places on the menu in the table of levels")
+	CHECK_SAME(enterprise.get_whim_chance(), whims[level + 1], "[what]: the chance of an order past the menu")
+	CHECK_SAME(perk["whim_chance"], whims[level + 1], "[what]: the chance of an order past the menu in the table of levels")
 	CHECK_SAME(enterprise.can_upgrade_to(4), gold, "[what] may raise rooms to the fourth level")
 	CHECK_THAT(enterprise.can_upgrade_to(3), "[what] may not raise rooms to the third level")
 	for(var/grade in 2 to 4)
@@ -109,24 +114,30 @@
 	CHECK_THAT(serve(guest.meal_order), "The guest is not served on the level [level]")
 	guest.leave()
 
+/datum/enterprise_check/unlocks/proc/count_in(text, part)
+	return length(splittext(text, part)) - 1
+
 /datum/enterprise_check/unlocks/proc/check_book(level)
-	var/list/chapters = list(
-		"Поручения" = 1,
-		"Настроение" = 2,
-		"Припасы" = 2,
-		"Неприятности" = 3,
-	)
-	var/russian = enterprise_handbook_html("ru", enterprise)
-	var/english = enterprise_handbook_html("en", enterprise)
-	for(var/chapter in chapters)
-		CHECK_SAME(!!findtext(russian, "<h2>[chapter]</h2>"), level >= chapters[chapter], "The handbook has the chapter [chapter] on the level [level]")
-	for(var/text in list(russian, english))
-		CHECK_THAT(!findtext(text, " @") && !findtext(text, "{") && !findtext(text, "<br><br>"), "The handbook has leftovers of marks on the level [level]")
-	var/regex/heads = regex("<h2>", "g")
-	CHECK_SAME(length(splittext(russian, heads)), length(splittext(english, heads)), "The chapters of the two handbooks on the level [level]")
-	if(level < 2)
-		for(var/word in list("чаев", "наценк", "настроен"))
-			CHECK_THAT(!findtext(russian, word), "The handbook gives away [word] on the level [level]")
+	var/list/english = enterprise_book_sheets(enterprise, FALSE)
+	var/list/russian = enterprise_book_sheets(enterprise, TRUE)
+	var/top = length(enterprise.prestige_thresholds)
+	CHECK_SAME(length(russian), length(english), "The sheets of the two handbooks on the level [level]")
+	for(var/list/sheets as anything in list(english, russian))
+		var/in_russian = sheets == russian
+		var/what = "The [in_russian ? "Russian" : "English"] handbook on the level [level]"
+		var/text = sheets.Join()
+		for(var/chapter in 0 to top)
+			CHECK_SAME(count_in(text, "<h2>[in_russian ? "Глава" : "Chapter"] [chapter]. "), 1, "[what]: the opening of the chapter [chapter]")
+		CHECK_SAME(count_in(text, "<b>[in_russian ? "Открыто" : "Open"]</b>"), level + 1, "[what]: the chapters that are open")
+		CHECK_SAME(count_in(text, "<b>[in_russian ? "Закрыто" : "Closed"]</b>"), top - level, "[what]: the chapters that are closed")
+		for(var/index in 1 to length(sheets))
+			var/sheet = sheets[index]
+			CHECK_SAME(copytext(sheet, 1, 5), "<h2>", "[what]: the start of the sheet [index]")
+			CHECK_SAME(is_russian(sheet), in_russian, "[what]: the language of the sheet [index]")
+			for(var/leftover in list("{", "}", " | ", "<br><br>", "<p></p>"))
+				CHECK_THAT(!findtext(sheet, leftover), "[what]: the sheet [index] keeps [leftover]")
+			for(var/tag in list("ul", "table", "p", "h2"))
+				CHECK_SAME(count_in(sheet, "<[tag]>"), count_in(sheet, "</[tag]>"), "[what]: the closed tags [tag] on the sheet [index]")
 
 /datum/enterprise_check/stash
 	name = "The handbook in the stash of every tavern job"
@@ -144,8 +155,10 @@
 	var/obj/item/book/enterprise_handbook/book = new(get_turf(stranger))
 	for(var/language in list("en", "ru"))
 		GLOB.forced_ui_language = language
-		var/list/page = book.ui_data(stranger)
-		CHECK_THAT(length(page["legacy_html"]) > 1000, "The handbook is empty in [language]")
-		CHECK_SAME(is_russian(page["title"]), language == "ru", "The title of the handbook in [language]")
+		var/list/shown = book.ui_data(stranger)
+		CHECK_THAT(length(shown["pages"]) > length(enterprise.prestige_thresholds) + 1, "The handbook is empty in [language]")
+		CHECK_THAT(isnull(shown["legacy_html"]), "The handbook has a page besides its sheets in [language]")
+		CHECK_SAME(is_russian(shown["title"]), language == "ru", "The title of the handbook in [language]")
+		CHECK_SAME(is_russian(shown["pages"][1]["html"]), language == "ru", "The first sheet of the handbook in [language]")
 	GLOB.forced_ui_language = null
 	qdel(book)

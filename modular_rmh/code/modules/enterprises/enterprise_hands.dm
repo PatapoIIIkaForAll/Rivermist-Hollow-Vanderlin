@@ -405,7 +405,6 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		"id" = uid,
 		"role" = role,
 		"name" = name,
-		"gender" = gender,
 		"temper" = temper,
 		"grade" = grade,
 		"look" = initial(look.name),
@@ -445,6 +444,6 @@ ENTERPRISE_HAND_LOOK(bouncer, human_female, FEMALE, /datum/species/human/norther
 		for(var/grade in 1 to length(grade_wages))
 			sample.grade = grade
 			wages += sample.get_wage()
-		rules += list(list("id" = sample.role, "looks" = looks, "wages" = wages, "limit" = sample.limit))
+		rules += list(list("id" = sample.role, "looks" = looks, "wages" = wages))
 		qdel(sample)
 	return rules

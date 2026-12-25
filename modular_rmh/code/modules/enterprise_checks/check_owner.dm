@@ -31,6 +31,63 @@
 	CHECK_SAME(enterprise.earned_today, 0, "The takings after a new day")
 	CHECK_SAME(enterprise.book_balance, 50 - tax, "The book after a new day")
 
+/datum/enterprise_check/upgrade_view
+	name = "What the upgrade window promises comes true"
+	name_ru = "Окно улучшения обещает то, что будет"
+
+/datum/enterprise_check/upgrade_view/conduct()
+	var/list/dressings = list()
+	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		room.set_level(ENTERPRISE_LEVEL_BARE)
+	for(var/level in ENTERPRISE_LEVEL_WOOD to ENTERPRISE_MAX_LEVEL)
+		for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+			if(room.get_leader() == room)
+				check_step(room, level, dressings)
+	for(var/id in list("floor", "drapes"))
+		CHECK_THAT(dressings[id], "No room of the house shows a change of the [id]")
+	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		CHECK_SAME(length(room.get_upgrades_data()), 0, "The changes promised by [room.name] on the last level")
+
+/datum/enterprise_check/upgrade_view/proc/check_step(datum/enterprise_room/room, level, list/dressings)
+	var/what = "[room.name] on the way to the level [level]"
+	var/list/promised = room.get_upgrades_data()
+	var/gain = length(promised) || json_encode(room.get_effect(level)) != json_encode(room.get_effect(room.level))
+	if(enterprise.get_upgrade_cost(room))
+		CHECK_THAT(gain, "[what]: the money buys nothing")
+	else if(level > ENTERPRISE_LEVEL_WOOD && enterprise.can_upgrade_to(level) && enterprise.has_feature(room.template?.feature))
+		CHECK_THAT(!gain, "[what]: the upgrade is not offered")
+	for(var/list/line as anything in promised)
+		CHECK_THAT(line["count"] > 0, "[what]: [line["id"]] changes nothing")
+		check_look(line["to"], what)
+		if(line["id"] != "drapes")
+			check_look(line["from"], what)
+			CHECK_THAT(json_encode(line["from"]) != json_encode(line["to"]), "[what]: [line["id"]] stays the same")
+	for(var/datum/enterprise_room/member as anything in room.get_members())
+		member.set_level(level)
+	var/list/found = list()
+	for(var/list/line as anything in room.get_contents_data())
+		CHECK_THAT(enterprise.get_furnishing(text2path(line["id"])), "[what]: the room lists [line["name"]], which never improves")
+		found[get_key(line)] += line["count"]
+	for(var/list/line as anything in promised)
+		switch(line["id"])
+			if("floor")
+				dressings["floor"] = TRUE
+				CHECK_THAT(isnull(room.get_floor_change()), "[what]: the rough floor is still there")
+			if("drapes")
+				dressings["drapes"] = TRUE
+				for(var/obj/structure/bed/bed in room.get_interior(/obj/structure/bed))
+					CHECK_THAT(bed.enterprise_drapes, "[what]: a bed has no drapes")
+			else
+				var/list/look = line["to"]
+				CHECK_THAT(found[get_key(look)] >= line["count"], "[what]: [look["name"]] was promised [line["count"]] times and came [found[get_key(look)] || 0] times")
+
+/datum/enterprise_check/upgrade_view/proc/get_key(list/look)
+	return "[look["name"]] [look["icon"]] [look["icon_state"]]"
+
+/datum/enterprise_check/upgrade_view/proc/check_look(list/look, what)
+	CHECK_THAT(length(look["name"]), "[what]: a thing without a name")
+	CHECK_THAT(icon_exists(look["icon"], look["icon_state"]), "[what]: [look["name"]] has no picture [look["icon_state"]]")
+
 /datum/enterprise_check/owner_levels
 	name = "Owner level, gifts and savings between rounds"
 	name_ru = "Уровень владельца, дары и сохранение между раундами"
@@ -112,6 +169,19 @@
 	var/datum/enterprise_room/third = get_rooms(ENTERPRISE_PURPOSE_GUEST_ROOM)[3]
 	use(third, owner, "prestige_grade")
 	CHECK_SAME(third.level, ENTERPRISE_LEVEL_WOOD, "The level of a room raised with a spent upgrade")
+	var/datum/enterprise_room/useless
+	for(var/datum/enterprise_room/other as anything in enterprise.rooms)
+		if(other.get_leader() == other && other.level == ENTERPRISE_LEVEL_WOOD && !enterprise.get_upgrade_cost(other))
+			useless = other
+			break
+	if(!useless)
+		return
+	enterprise.book_balance = cost
+	enterprise.spent_grades = list()
+	for(var/action in list("upgrade", "prestige_grade"))
+		use(useless, owner, action)
+		CHECK_SAME(useless.level, ENTERPRISE_LEVEL_WOOD, "The level of a room that gains nothing from it")
+	CHECK_SAME(enterprise.book_balance, cost, "The book after an upgrade that gives nothing")
 
 /datum/enterprise_check/owner_levels/proc/check_savings(mob/living/carbon/human/owner)
 	enterprise.welcomed = list()

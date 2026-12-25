@@ -26,7 +26,7 @@ GLOBAL_PROTECT(enterprise_host_panel)
 
 /client/proc/enterprise_host_panel()
 	set name = "Tavern Prestige"
-	set category = "Server"
+	set category = "Admin"
 	if(!is_enterprise_host(src))
 		return
 	if(!GLOB.enterprise_host_panel)

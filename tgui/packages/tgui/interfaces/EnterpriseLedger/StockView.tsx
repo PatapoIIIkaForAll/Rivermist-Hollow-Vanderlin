@@ -239,10 +239,7 @@ const GoodsView = (props: { locale: Locale }) => {
   return (
     <div className="RmhTavern__stack">
       <div className="RmhTavern__facts">
-        <Fact
-          label={locale.stock.capacity}
-          value={locale.formatCapacity(data.cap)}
-        />
+        <Fact label={locale.stock.capacity} value={data.cap} />
         {!!data.can_buy && (
           <Fact label={locale.stock.funds} value={data.funds} />
         )}

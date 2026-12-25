@@ -71,6 +71,34 @@ const RoomState = (props: {
   );
 };
 
+const UpgradeButton = (props: { locale: Locale; group: RoomGroup }) => {
+  const { locale, group } = props;
+  const { act, data } = useBackend<Data>();
+  const saved = !!data.prestige?.grades.some(
+    (grade) => grade.id === group.level + 1 && !!grade.saved && !grade.spent,
+  );
+
+  if (!group.cost) {
+    return null;
+  }
+
+  return (
+    <Button
+      fluid
+      className="RmhTavern__cta"
+      icon="arrow-up"
+      onClick={() => act('open_room', { room: group.id, page: 'upgrade' })}
+    >
+      {locale.room.upgrade}
+      <span className="RmhTavern__planMenuCost">
+        {saved && <Icon name="crown" />}
+        <Icon name="coins" />
+        {group.cost}
+      </span>
+    </Button>
+  );
+};
+
 const RoomMenu = (props: {
   locale: Locale;
   enterprise: string;
@@ -83,7 +111,7 @@ const RoomMenu = (props: {
   const [room] = group.rooms;
   const purpose = getPurposeLabel(locale, enterprise, room.purpose);
   const second = group.label === purpose ? room.name : purpose;
-  const picked = data.picked?.id === group.id ? data.picked : null;
+  const repairCost = data.picked?.id === group.id ? data.picked.repair_cost : 0;
 
   return (
     <>
@@ -101,30 +129,7 @@ const RoomMenu = (props: {
       </div>
       <RoomState locale={locale} group={group} occupant={occupant} />
       <div className="RmhTavern__planMenuActs">
-        {!!picked && (!!picked.upgrade_cost || !!picked.can_grade) && (
-          <Button
-            fluid
-            className="RmhTavern__cta"
-            icon="arrow-up"
-            onClick={() =>
-              act('open_room', { room: group.id, page: 'upgrade' })
-            }
-          >
-            {picked.upgrade_cost
-              ? locale.formatUpgrade(picked.upgrade_cost)
-              : locale.room.upgrade}
-          </Button>
-        )}
-        {!!picked?.repair_cost && (
-          <Button
-            fluid
-            icon="hammer"
-            color="bad"
-            onClick={() => act('repair_room', { room: group.id })}
-          >
-            {locale.formatRepair(picked.repair_cost)}
-          </Button>
-        )}
+        <UpgradeButton locale={locale} group={group} />
         <Button
           fluid
           icon="circle-info"
@@ -132,6 +137,20 @@ const RoomMenu = (props: {
         >
           {locale.room.info}
         </Button>
+        {(!!group.damaged || !!repairCost) && (
+          <Button
+            fluid
+            icon="hammer"
+            color="bad"
+            onClick={() => act('repair_room', { room: group.id })}
+          >
+            {locale.room.repair}
+            <span className="RmhTavern__planMenuCost">
+              <Icon name="coins" />
+              {repairCost || '…'}
+            </span>
+          </Button>
+        )}
       </div>
     </>
   );

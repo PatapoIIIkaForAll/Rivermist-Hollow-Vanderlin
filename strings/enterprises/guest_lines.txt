@@ -187,9 +187,11 @@ I am starving! The %WHAT, and quickly!
 Food! Give me the %WHAT, now!
 The %WHAT, before I drop dead right here!
 
-[ask_trick]
+[ask_whim]
 I know it is not on your list. I still want the %WHAT!
-Never mind the menu. Make me the %WHAT!
+Never mind the menu. I want the %WHAT!
+Would you have the %WHAT? I did not see it on the menu.
+No %WHAT on the menu? Find me some anyway.
 
 [ask_special]
 And now, the %WHAT.

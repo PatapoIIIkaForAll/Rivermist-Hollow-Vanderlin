@@ -71,7 +71,6 @@
 		"floors" = get_floors_data(),
 		"rooms" = get_rooms_data(),
 		"perks" = get_level_perks(),
-		"upgrade_costs" = upgrade_costs,
 		"features" = get_features_data(),
 		"menu_items" = get_catalogue_data(),
 		"shift_rules" = get_shift_rules(),

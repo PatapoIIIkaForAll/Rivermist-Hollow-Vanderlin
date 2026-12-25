@@ -25,6 +25,7 @@
 	for(var/datum/enterprise_floor/floor as anything in enterprise.floors)
 		if(floor)
 			check_plan(floor)
+	check_fixtures()
 	check_post(ENTERPRISE_PURPOSE_STORAGE, FALSE)
 	check_post(ENTERPRISE_PURPOSE_DRINK_STORAGE, TRUE)
 	if(length(enterprise.guest_kinds))
@@ -54,6 +55,19 @@
 	CHECK_THAT(size < 60000, "[what] weighs [size]")
 	CHECK_SAME(floor.get_plan(), plan, "[what] asked for twice")
 	log_world("ENTERPRISE CHECK: plan of the floor [floor.z]: [plan["width"]]x[plan["height"]], [drawn] tiles, [length(plan["sprites"])] sprites, [size] bytes")
+
+/datum/enterprise_check/survey/proc/check_fixtures()
+	var/list/looks = list()
+	for(var/datum/enterprise_furnishing/family as anything in enterprise.furnishings)
+		for(var/kind in family.kinds | family.tiers)
+			looks[json_encode(enterprise_look_of(kind))] = family.type
+	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		for(var/fixture_type in room.inventory)
+			var/datum/enterprise_fixture_group/group = room.inventory[fixture_type]
+			CHECK_THAT(length(group.name), "[room.name] counts [fixture_type], which has no name")
+			if(!group.family)
+				var/twin = looks[json_encode(enterprise_look_of(fixture_type))]
+				CHECK_THAT(!twin, "[fixture_type] in [room.name] looks like a thing of [twin] and never improves")
 
 /datum/enterprise_check/survey/proc/check_post(purpose, keeps_kegs)
 	var/datum/enterprise_room/store = get_room(purpose)
@@ -159,6 +173,9 @@
 	name = "Lost, moved and broken things, repairs"
 	name_ru = "Пропажи, перестановки, поломки и починка"
 
+/datum/enterprise_check/inventory/get_extras()
+	return list(/obj/machinery/light/fueled/wallfire/candle/l)
+
 /datum/enterprise_check/inventory/conduct()
 	var/mob/living/carbon/human/owner = stage.hire_owner()
 	var/datum/enterprise_room/room = get_bed_room()
@@ -184,9 +201,11 @@
 	closet.forceMove(stage.get_free_turf(hall))
 	enterprise.check_rooms(room.get_members())
 	CHECK_SAME(room.damaged, 2, "The damage with a lost bed and a moved closet")
+	CHECK_THAT(is_listed(room, closet.type), "The room does not say that its closet is gone")
 	closet.forceMove(closet_spot)
 	enterprise.check_rooms(room.get_members())
 	CHECK_SAME(room.damaged, 1, "The damage after the closet is back")
+	CHECK_THAT(!is_listed(room, closet.type), "The room lists a closet that is in order and never improves")
 
 	var/cost = room.get_repair_cost()
 	var/account_cost = room.get_account_repair_cost()
@@ -221,10 +240,19 @@
 			CHECK_SAME(enterprise.book_balance, 0, "The book after the closet is mended")
 	check_whole_house(owner)
 
+/datum/enterprise_check/inventory/proc/is_listed(datum/enterprise_room/room, thing_type)
+	for(var/list/line as anything in room.get_contents_data())
+		if(line["id"] == "[thing_type]")
+			return TRUE
+	return FALSE
+
 /datum/enterprise_check/inventory/proc/check_whole_house(mob/living/carbon/human/owner)
+	var/list/places = list()
 	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
+		room.set_level(ENTERPRISE_LEVEL_SILVER)
 		for(var/obj/thing as anything in room.get_interior())
 			if(!istype(thing, /obj/structure/door))
+				places[enterprise.is_bound(thing)] = "[thing.pixel_x] [thing.pixel_y]"
 				qdel(thing)
 	enterprise.check_rooms(enterprise.rooms)
 	enterprise.book_balance = 1000000
@@ -234,6 +262,9 @@
 		if(room.get_team_damaged())
 			use(room, owner, "repair")
 		CHECK_THAT(room.is_in_order(), "[room.name] is not in order after a full repair: [room.describe_damage()]")
+	for(var/datum/enterprise_fixture/item as anything in places)
+		var/obj/thing = item.get_thing()
+		CHECK_SAME("[thing?.pixel_x] [thing?.pixel_y]", places[item], "The place of [item.fixture_type] on its turf after a full repair")
 	if(length(enterprise.guest_kinds))
 		CHECK_THAT(enterprise.find_seating(TRUE, list()) && enterprise.find_seating(FALSE, list()), "There is nowhere to sit after a full repair")
 

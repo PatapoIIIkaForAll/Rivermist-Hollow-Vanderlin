@@ -106,7 +106,12 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__menuCard',
       title: 'Menu',
-      text: 'Guests order only from here, and more often what is already cooked or poured. While a section is empty, they ask for anything.',
+      text: 'Guests choose from here, and more often what is already cooked or poured. While a section is empty, they ask for anything.',
+    },
+    {
+      target: "[data-guide='places']",
+      title: 'Places',
+      text: 'How many lines are taken and how many there are. The higher your owner level, the more places you have and the less often guests ask for what is not listed. No shift starts while there are empty lines.',
     },
     {
       target: '.RmhTavern__dishPrice',
@@ -116,7 +121,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='ready']",
       title: 'What is ready',
-      text: 'Lists everything that is cooked or poured right now.',
+      text: 'Fills the empty lines with what is cooked or poured right now, the dearest first.',
     },
     {
       target: "[data-guide='markup']",

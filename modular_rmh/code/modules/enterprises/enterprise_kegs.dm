@@ -75,12 +75,22 @@
 	return stocked
 
 /datum/enterprise/proc/describe_keg_store(level, russian)
-	var/keg_cap = get_level_value(keg_caps, level) || 0
+	var/keg_cap = get_level_value(keg_caps, level)
 	var/volume = get_level_entry(drink_caps, level)
 	var/slots = get_level_entry(drink_slot_caps, level)
 	if(russian)
-		return "Сюда сливают напитки. За алкоголь платит город, а персонал выкупает его за [ENTERPRISE_BUYOUT_PERCENT]% цены. Помещается [volume] ед. пива и вина[slots ? " и до [slots] других напитков" : ""], и отдельно [ENTERPRISE_WATER_CAP] ед. воды, бесплатной для всех. [keg_cap ? "Пустых бочек на складе: до [keg_cap]." : "Пустые бочки пока хранить негде."]"
-	return "Drinks are poured in here. The town pays for alcohol, and the staff buy it back at [ENTERPRISE_BUYOUT_PERCENT]% of the price. It holds [volume] ligulae of beer and wine[slots ? " and up to [slots] other drinks" : ""], and apart from them [ENTERPRISE_WATER_CAP] ligulae of water, free for everyone. [keg_cap ? "It keeps up to [keg_cap] empty kegs." : "There is no room for empty kegs yet."]"
+		return list(
+			"Пиво и вино: до [volume] ед.",
+			"Другие напитки: [slots ? "до [slots] видов" : "нет места"]",
+			"Пустые бочки: [keg_cap ? "до [keg_cap]" : "нет места"]",
+			"Вода: [ENTERPRISE_WATER_CAP] ед., бесплатно",
+		)
+	return list(
+		"Beer and wine: up to [volume] ligulae",
+		"Other drinks: [slots ? "up to [slots] kinds" : "no room"]",
+		"Empty kegs: [keg_cap ? "up to [keg_cap]" : "no room"]",
+		"Water: [ENTERPRISE_WATER_CAP] ligulae, free",
+	)
 
 /datum/enterprise_stock
 	var/datum/enterprise_keg_store/kegs

@@ -28,8 +28,10 @@
 	if(!request_line)
 		return
 	var/what = (dish_name && drink_name) ? "[dish_name] and the [drink_name]" : get_title()
-	var/usual = !patron.had_usual && asks_for(patron.regular?.favourite)
-	patron.remark(usual ? ENTERPRISE_PATRON_LINE_USUAL : request_line, what, urgent ? ENTERPRISE_PATRON_LINE_HURRY : null)
+	var/line = is_off_menu() ? ENTERPRISE_PATRON_LINE_ASK_WHIM : request_line
+	if(!patron.had_usual && asks_for(patron.regular?.favourite))
+		line = ENTERPRISE_PATRON_LINE_USUAL
+	patron.remark(line, what, urgent ? ENTERPRISE_PATRON_LINE_HURRY : null)
 	log_game("[enterprise.name]: [patron.name] asked for [what].")
 
 /datum/enterprise_order/proc/get_wants()
@@ -157,7 +159,7 @@
 	var/budget = patron.purse
 	if(ENTERPRISE_PATRON_GOAL_ORDER in patron.goals)
 		budget -= get_cheapest_price(drinks) + get_cheapest_price(get_offer(ENTERPRISE_MENU_KITCHEN))
-	var/drink = pick_from_offer(drinks, patron, budget)
+	var/drink = pick_order(ENTERPRISE_MENU_BAR, patron, budget)
 	if(!drink)
 		return null
 	patron.rounds_had++

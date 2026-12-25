@@ -21,7 +21,9 @@
 	)
 	var/list/by_owner = list(
 		"eviction_times",
+		"menu_places",
 		"patron_rent_percents",
+		"whim_chances",
 	)
 	var/list/by_status = list(
 		"favour_fees",
@@ -44,6 +46,7 @@
 		"drink_slot_caps",
 		"favour_fees",
 		"keg_caps",
+		"menu_places",
 		"mood_payments",
 		"patron_rent_percents",
 		"prestige_thresholds",
@@ -130,7 +133,12 @@
 		CHECK_THAT(template.name && template.name_ru, "The purpose [template.id] has no name")
 		for(var/level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
 			room.level = level
-			check_texts(template.get_effect(room, level, FALSE), template.get_effect(room, level, TRUE), "The purpose [template.id] on the level [level]")
+			var/list/english = template.get_effect(room, level, FALSE)
+			var/list/russian = template.get_effect(room, level, TRUE)
+			CHECK_THAT(length(english), "The purpose [template.id] gives nothing on the level [level]")
+			CHECK_SAME(length(russian), length(english), "The lines about the purpose [template.id] on the level [level]")
+			for(var/index in 1 to min(length(english), length(russian)))
+				check_texts(english[index], russian[index], "The purpose [template.id] on the level [level]")
 		CHECK_THAT(isnull(template.get_effect(room, ENTERPRISE_MAX_LEVEL + 1, FALSE)), "The purpose [template.id] describes a level above the last one")
 	qdel(room)
 
@@ -179,7 +187,46 @@
 	for(var/level in 0 to length(enterprise.prestige_thresholds))
 		enterprise.set_owner_level(level)
 		for(var/department in enterprise.get_departments(enterprise.menu))
-			CHECK_THAT(length(enterprise.get_offer(department)) >= enterprise.get_menu_minimum(), "An owner of the level [level] cannot fill the [department] menu")
+			CHECK_THAT(length(enterprise.get_department_items(department)) > enterprise.get_menu_places(), "An owner of the level [level] has nothing to choose from in the [department] menu")
+	for(var/drink_type in list(/datum/reagent/consumable/ethanol/gin, /datum/reagent/consumable/ethanol/rum))
+		CHECK_SAME(enterprise.get_order_drink_tier(drink_type), 2, "The tier of [drink_type], which is distilled")
+
+/datum/enterprise_check/handbook
+	name = "Pictures of the handbook"
+	name_ru = "Картинки книги трактирщика"
+	house_types = list(/datum/enterprise/tavern)
+	place = CHECK_ON_PAPER
+
+/datum/enterprise_check/handbook/conduct()
+	var/datum/asset/simple/enterprise_handbook/pictures = get_asset_datum(/datum/asset/simple/enterprise_handbook)
+	CHECK_THAT(length(pictures.assets), "The handbook has no pictures")
+	for(var/russian in list(FALSE, TRUE))
+		var/chapter = -1
+		for(var/line in enterprise_read_lines(enterprise_book_path(russian)))
+			var/mark = copytext(line, 1, 3)
+			if(mark == "# ")
+				chapter++
+			var/list/keys = enterprise_book_picture_keys(line)
+			for(var/key in keys)
+				var/list/look = enterprise_book_look(key)
+				CHECK_THAT(icon_exists(look["icon"], look["icon_state"]), "The handbook shows [key], which has no picture")
+				CHECK_THAT(pictures.assets[enterprise_book_picture_name(key)], "The picture [key] of the handbook is not sent to the reader")
+			if(mark == "= ")
+				check_furniture(keys, chapter)
+
+/datum/enterprise_check/handbook/proc/check_furniture(list/keys, level)
+	var/list/improved = list()
+	for(var/family_type in subtypesof(/datum/enterprise_furnishing))
+		var/datum/enterprise_furnishing/family = new family_type
+		var/look = json_encode(family.get_look(family.get_tier(level), level))
+		if(look != json_encode(family.get_look(family.get_tier(level - 1), level - 1)))
+			improved[look] = family_type
+	for(var/key in keys)
+		var/look = json_encode(enterprise_book_look(key))
+		CHECK_THAT(improved[look], "The chapter [level] of the handbook shows [key], which does not improve there")
+		improved -= look
+	for(var/look in improved)
+		CHECK_SAME(improved[look], /datum/enterprise_furnishing/candle, "The furniture the chapter [level] of the handbook forgets")
 
 /datum/enterprise_check/guest_book
 	name = "Kinds of guests"
@@ -224,7 +271,8 @@
 		var/id = rules["id"]
 		CHECK_THAT(istext(id) && !(id in ids), "A shift has no id of its own")
 		ids += id
-		CHECK_THAT(rules["interval"] > 0 && rules["crowd"] > 0, "The [id] shift lets nobody in")
+		var/datum/enterprise_shift/shift = enterprise.get_shift(id)
+		CHECK_THAT(shift.interval > 0 && rules["crowd"] > 0, "The [id] shift lets nobody in")
 		CHECK_THAT(rules["wait"] > 0 && rules["urgent_wait"] > 0 && rules["urgent_wait"] <= rules["wait"], "The [id] shift has odd waiting times")
 		CHECK_THAT(length(rules["departments"]), "The [id] shift serves nothing")
 		for(var/department in rules["departments"])

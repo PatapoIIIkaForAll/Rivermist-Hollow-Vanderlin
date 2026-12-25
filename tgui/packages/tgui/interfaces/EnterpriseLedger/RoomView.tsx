@@ -1,14 +1,12 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   Box,
   Button,
   DmIcon,
   Icon,
-  NoticeBox,
   Section,
-  Tabs,
   TimeDisplay,
 } from 'tgui-core/components';
 
@@ -16,14 +14,13 @@ import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Chip, Tier } from './parts';
 import { getPurposeIcon, getPurposeLabel } from './purposes';
+import { EffectLines, UpgradeFoot, UpgradePage } from './RoomUpgrade';
 import type {
   ContentLine,
   IconInfo,
   Locale,
   RoomData,
-  RoomPage,
   TenantInfo,
-  UpgradeLine,
 } from './types';
 import { useIconRefs } from './useIconRefs';
 
@@ -80,25 +77,6 @@ const ContentRow = (props: { locale: Locale; line: ContentLine }) => {
         <Chip tone="bad">{locale.formatBroken(line.broken)}</Chip>
       )}
       <Box color="label">×{line.count}</Box>
-    </div>
-  );
-};
-
-const UpgradeRow = (props: { line: UpgradeLine }) => {
-  const { line } = props;
-
-  return (
-    <div className="RmhTavern__line">
-      <ItemIcon item={line.from} />
-      <span className="RmhTavern__lineText">
-        {line.from.name}
-        <Box inline color="label" ml={0.5}>
-          ×{line.count}
-        </Box>
-      </span>
-      <Icon name="arrow-right" color="good" />
-      <ItemIcon item={line.to} />
-      <span className="RmhTavern__lineText">{line.to.name}</span>
     </div>
   );
 };
@@ -190,11 +168,6 @@ const InfoPage = (props: RoomPageProps) => {
         {!!data.seatings && (
           <Fact label={locale.room.seatings}>{data.seatings}</Fact>
         )}
-        {data.kind === 'guest' && (
-          <Fact label={locale.room.rent}>
-            {data.rent || locale.room.rentNone}
-          </Fact>
-        )}
       </div>
       {!!data.grouped && (
         <div className="RmhTavern__hint">
@@ -204,7 +177,7 @@ const InfoPage = (props: RoomPageProps) => {
       {!!data.effect && (
         <div className="RmhTavern__effect">
           <div className="RmhTavern__overline">{locale.room.effect}</div>
-          <div>{data.effect}</div>
+          <EffectLines locale={locale} lines={data.effect} />
         </div>
       )}
       {(data.kind === 'guest' || !!data.tenant) && (
@@ -216,14 +189,13 @@ const InfoPage = (props: RoomPageProps) => {
           )}
         </Section>
       )}
-      <Section title={locale.room.contents}>
-        {!contents.length && (
-          <Box color="label">{locale.room.contentsNone}</Box>
-        )}
-        {contents.map((line) => (
-          <ContentRow key={line.id} locale={locale} line={line} />
-        ))}
-      </Section>
+      {contents.length > 0 && (
+        <Section title={locale.room.contents}>
+          {contents.map((line) => (
+            <ContentRow key={line.id} locale={locale} line={line} />
+          ))}
+        </Section>
+      )}
     </div>
   );
 };
@@ -250,101 +222,13 @@ const Mess = (props: RoomPageProps) => {
   );
 };
 
-const UpgradeButtons = (props: RoomPageProps) => {
-  const { locale } = props;
-  const { act, data } = useBackend<RoomData>();
-  const blocked = !!(data.repair_cost || data.stains || data.bodies);
-
-  return (
-    <div className="RmhTavern__stack">
-      {blocked && <NoticeBox danger>{locale.room.upgradeBlocked}</NoticeBox>}
-      {!!data.upgrade_cost && (
-        <div>
-          <Button
-            className="RmhTavern__cta"
-            fluid
-            icon="arrow-up"
-            textAlign="center"
-            disabled={blocked || data.funds < data.upgrade_cost}
-            onClick={() => act('upgrade')}
-          >
-            {locale.formatUpgrade(data.upgrade_cost)}
-          </Button>
-          <Box color="label" mt={0.4}>
-            {locale.room.upgradeFunds}: {data.funds}
-          </Box>
-        </div>
-      )}
-      {!!data.can_grade && (
-        <Button
-          fluid
-          icon="crown"
-          textAlign="center"
-          disabled={blocked}
-          onClick={() => act('prestige_grade')}
-        >
-          {locale.room.prestigeGrade}
-        </Button>
-      )}
-    </div>
-  );
-};
-
-const UpgradePage = (props: RoomPageProps) => {
-  const { locale } = props;
-  const { data } = useBackend<RoomData>();
-  const upgrades = data.upgrades || [];
-  const canGoUp = data.level < data.max_level;
-
-  return (
-    <div className="RmhTavern__stack">
-      <div className="RmhTavern__effect">
-        <div className="RmhTavern__overline">
-          {locale.room.effectNow} · {locale.levelNames[data.level]}
-        </div>
-        <div>{data.effect || locale.room.effectNone}</div>
-      </div>
-      {canGoUp ? (
-        <div className="RmhTavern__effect RmhTavern__effect--next">
-          <div className="RmhTavern__overline">
-            {locale.room.effectNext} · {locale.levelNames[data.level + 1]}
-          </div>
-          <div>{data.next_effect || locale.room.effectNone}</div>
-        </div>
-      ) : (
-        <Box color="label">{locale.room.upgradeMaxLevel}</Box>
-      )}
-      <Section title={locale.room.upgradeItems}>
-        {!upgrades.length && (
-          <Box color="label">{locale.room.upgradeItemsNone}</Box>
-        )}
-        {upgrades.map((line) => (
-          <UpgradeRow key={line.id} line={line} />
-        ))}
-      </Section>
-      {canGoUp && <UpgradeButtons locale={locale} />}
-    </div>
-  );
-};
-
 export const EnterpriseRoomView = (props: { locale: Locale }) => {
   const { locale } = props;
   const { act, data } = useBackend<RoomData>();
-  const [chosen, setChosen] = useState({
-    room: data.name,
-    page: data.page,
-    seq: data.page_seq,
-  });
   useIconRefs();
   const purpose = getPurposeLabel(locale, data.enterprise, data.purpose);
-  const ownChoice = chosen.room === data.name && chosen.seq === data.page_seq;
-  const page = ownChoice ? chosen.page : data.page;
-  const Page = page === 'upgrade' ? UpgradePage : InfoPage;
-  const choose = (next: RoomPage) => {
-    setChosen({ room: data.name, page: next, seq: data.page_seq });
-    act('set_page', { page: next });
-  };
-  const title = data.grouped ? purpose : data.name;
+  const upgrading = data.page === 'upgrade';
+  const overline = data.grouped ? locale.room.about : purpose;
 
   return (
     <Window
@@ -361,9 +245,11 @@ export const EnterpriseRoomView = (props: { locale: Locale }) => {
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="RmhTavern__overline">
-                {data.grouped ? locale.room.about : purpose}
+                {upgrading ? locale.room.upgradeTitle : overline}
               </div>
-              <div className="RmhTavern__brandName">{title}</div>
+              <div className="RmhTavern__brandName">
+                {data.grouped ? purpose : data.name}
+              </div>
             </div>
             <Tier level={data.level}>
               {locale.roman[data.level] || data.level}
@@ -382,28 +268,15 @@ export const EnterpriseRoomView = (props: { locale: Locale }) => {
               </Button>
             )}
           </div>
-          <Box px={0.9} pt={0.4}>
-            <Tabs>
-              <Tabs.Tab
-                icon="circle-info"
-                selected={page !== 'upgrade'}
-                onClick={() => choose('info')}
-              >
-                {locale.room.info}
-              </Tabs.Tab>
-              <Tabs.Tab
-                icon="arrow-up"
-                selected={page === 'upgrade'}
-                onClick={() => choose('upgrade')}
-              >
-                {locale.room.upgrade}
-              </Tabs.Tab>
-            </Tabs>
-          </Box>
-          <div className="RmhTavern__windowBody">
+          <div key={data.page} className="RmhTavern__windowBody">
             <Mess locale={locale} />
-            <Page locale={locale} />
+            {upgrading ? (
+              <UpgradePage locale={locale} />
+            ) : (
+              <InfoPage locale={locale} />
+            )}
           </div>
+          {upgrading && <UpgradeFoot locale={locale} />}
         </div>
       </Window.Content>
     </Window>

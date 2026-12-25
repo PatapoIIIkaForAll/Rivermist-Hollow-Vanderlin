@@ -142,6 +142,9 @@
 /datum/enterprise_order/proc/get_title(russian)
 	return get_dish_name(russian) || get_drink_name(russian)
 
+/datum/enterprise_order/proc/is_off_menu()
+	return enterprise.is_off_menu(ENTERPRISE_MENU_KITCHEN, dish_type) || enterprise.is_off_menu(ENTERPRISE_MENU_BAR, drink_type)
+
 /datum/enterprise_order/proc/is_tended()
 	return !QDELETED(src) && !QDELETED(patron) && patron.get_goal() == goal && patron.goal_stage == ENTERPRISE_PATRON_STAGE_STAY
 
@@ -497,9 +500,12 @@
 	if(!find_bar_stand(patron))
 		return null
 	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
-	var/list/dishes = get_offer(ENTERPRISE_MENU_KITCHEN)
-	var/dish = pick_from_offer(dishes, patron, patron.purse - get_cheapest_price(drinks))
-	var/drink = (dish || !length(dishes)) ? pick_from_offer(drinks, patron, patron.purse - (dish ? get_serving_price(dish) : 0)) : null
+	var/dish = pick_order(ENTERPRISE_MENU_KITCHEN, patron, patron.purse - get_cheapest_price(drinks))
+	var/drink = null
+	if(dish)
+		drink = pick_from_offer(drinks, patron, patron.purse - get_serving_price(dish))
+	else if(!length(get_offer(ENTERPRISE_MENU_KITCHEN)))
+		drink = pick_order(ENTERPRISE_MENU_BAR, patron, patron.purse)
 	if(!drink)
 		patron.mutter(ENTERPRISE_PATRON_LINE_TOO_DEAR)
 		return null

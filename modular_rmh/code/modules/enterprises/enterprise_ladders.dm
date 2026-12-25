@@ -11,6 +11,13 @@
 /datum/enterprise_furnishing/proc/dress(obj/thing, level)
 	return FALSE
 
+/datum/enterprise_furnishing/proc/get_look(obj/thing_type, level)
+	return enterprise_look_of(thing_type)
+
+/datum/enterprise_furnishing/proc/is_changed_by(level, obj/thing_type, obj/thing)
+	var/next_type = get_tier(level)
+	return next_type && next_type != thing_type
+
 /datum/enterprise_furnishing/bed
 	kinds = list(
 		/obj/structure/bed,
@@ -71,6 +78,8 @@
 		/obj/machinery/light/fueled/wallfire/candle/r,
 		/obj/machinery/light/fueled/wallfire/candle/l,
 		/obj/machinery/light/fueled/wallfire/candle/weak,
+		/obj/machinery/light/fueled/wallfire/candle/weak/r,
+		/obj/machinery/light/fueled/wallfire/candle/weak/l,
 	)
 	tiers = list(
 		/obj/machinery/light/fueled/wallfire/candle,
@@ -173,6 +182,23 @@
 /datum/enterprise_furnishing/large_table/dress(obj/thing, level)
 	var/obj/structure/table/wood/large_joined/table = thing
 	return istype(table) && table.set_level_trim(get_trim(level))
+
+/datum/enterprise_furnishing/large_table/get_look(obj/thing_type, level)
+	. = ..()
+	var/metal = get_trim(level)
+	if(!metal || !ispath(thing_type, /obj/structure/table/wood/large_joined))
+		return
+	.["name"] = "[metal]-bound table"
+	.["icon_state"] = "[initial(thing_type.icon_state)]-0_[metal]"
+
+/datum/enterprise_furnishing/large_table/is_changed_by(level, obj/thing_type, obj/thing)
+	if(..())
+		return TRUE
+	var/metal = get_trim(level)
+	if(metal == get_trim(level - 1))
+		return FALSE
+	var/obj/structure/table/wood/large_joined/table = thing
+	return !istype(table) || table.get_trim_rank(metal) > table.get_trim_rank(table.hand_trim)
 
 /obj/structure/chair/stool/cushioned
 	name = "cushioned stool"

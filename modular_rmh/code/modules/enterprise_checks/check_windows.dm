@@ -40,7 +40,6 @@
 		"nonsense",
 	)
 	var/list/room_actions = list(
-		"set_page",
 		"repair",
 		"upgrade",
 		"prestige_grade",

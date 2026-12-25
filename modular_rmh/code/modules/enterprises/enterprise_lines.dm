@@ -55,6 +55,13 @@ GLOBAL_LIST_INIT(enterprise_names_ru, enterprise_read_names("strings/enterprises
 	var/translated = enterprise_translates(user) ? enterprise_name_of(named_type, TRUE) : null
 	return (translated && translated != name) ? span_tooltip(translated, name) : name
 
+/proc/enterprise_look_of(atom/shown_type)
+	return list(
+		"name" = initial(shown_type.name),
+		"icon" = initial(shown_type.icon),
+		"icon_state" = initial(shown_type.icon_state),
+	)
+
 /proc/enterprise_name_of(atom/named_type, russian)
 	if(!named_type)
 		return null

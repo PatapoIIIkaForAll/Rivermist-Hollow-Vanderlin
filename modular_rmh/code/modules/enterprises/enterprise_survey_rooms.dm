@@ -38,6 +38,7 @@
 			"z" = room.z,
 			"purpose" = room.template?.id,
 			"level" = room.level,
+			"upgrade_cost" = get_upgrade_cost(head),
 			"beds" = room.beds,
 		))
 	return rooms_data

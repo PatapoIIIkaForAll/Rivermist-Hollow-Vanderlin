@@ -126,7 +126,7 @@
 		for(var/obj/item/coin/coin in place.get_all_contents())
 			. += coin.get_real_price()
 
-/datum/enterprise_check/proc/fill_menu(amount = 5)
+/datum/enterprise_check/proc/fill_menu(amount = enterprise.get_menu_places())
 	for(var/department in enterprise.menu)
 		var/list/listing = enterprise.menu[department]
 		listing.Cut()
@@ -134,6 +134,15 @@
 			if(length(listing) >= amount)
 				break
 			listing += item["id"]
+
+/datum/enterprise_check/proc/has_asked(mob/living/simple_animal/enterprise_patron/guest, line_id)
+	var/datum/enterprise_order/order = guest.meal_order
+	var/what = (order.dish_name && order.drink_name) ? "[order.dish_name] and the [order.drink_name]" : order.get_title()
+	for(var/line in guest.get_lines(line_id) | GLOB.enterprise_folk_lines[line_id])
+		for(var/said in guest.remarks)
+			if(findtext(said, replacetext(line, "%WHAT", what)))
+				return TRUE
+	return FALSE
 
 /datum/enterprise_check/proc/invite(patron_type = /mob/living/simple_animal/enterprise_patron, list/goals)
 	RETURN_TYPE(/mob/living/simple_animal/enterprise_patron)

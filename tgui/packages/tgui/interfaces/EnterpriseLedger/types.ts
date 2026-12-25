@@ -228,6 +228,8 @@ export type LevelPerk = {
   threshold: number;
   rent_share: number;
   eviction: number;
+  menu_places: number;
+  whim_chance: number;
   order_tier: number;
   order_wait: number;
   bar_wait: number;
@@ -259,7 +261,7 @@ export type MenuItem = {
 export type MenuData = {
   listed: Record<MenuDepartment, number[]>;
   departments: MenuDepartment[];
-  minimum: number;
+  places: number;
   portion: number;
   markups: Record<string, number> | null;
   markup_min: number;
@@ -273,12 +275,10 @@ export type ShiftRules = {
   id: string;
   departments: MenuDepartment[];
   length: number;
-  interval: number;
   crowd: number;
   wait: number;
   urgent_wait: number;
   urgent_chance: number;
-  trick_chance: number;
 };
 
 export type ShiftResults = {
@@ -318,8 +318,6 @@ export type ShiftData = {
 
 export type PickedRoom = {
   id: number;
-  upgrade_cost: number;
-  can_grade: BooleanLike;
   repair_cost: number;
 };
 
@@ -354,7 +352,6 @@ export type HandInfo = {
   id: number;
   role: string;
   name: string;
-  gender: string;
   temper: string;
   grade: number;
   look: string;
@@ -379,7 +376,6 @@ export type HandRules = {
   id: string;
   looks: string[];
   wages: number[];
-  limit: number;
 };
 
 export type HandForm = {
@@ -507,7 +503,6 @@ export type Data = {
   floors: FloorInfo[];
   rooms: RoomInfo[];
   perks: LevelPerk[];
-  upgrade_costs: number[];
   features: Feature[];
   menu_items: MenuItem[];
   shift_rules: ShiftRules[];
@@ -551,6 +546,7 @@ export type RoomInfo = {
   z: number;
   purpose: string | null;
   level: number;
+  upgrade_cost: number;
   beds: number;
 };
 
@@ -577,7 +573,7 @@ export type ContentLine = IconInfo & {
 export type UpgradeLine = {
   id: string;
   count: number;
-  from: IconInfo;
+  from: IconInfo | null;
   to: IconInfo;
 };
 
@@ -604,15 +600,12 @@ export type RoomData = {
   tiles: number;
   beds: number;
   page: RoomPage;
-  page_seq: number;
   level: number;
-  max_level: number;
-  effect: string | null;
-  next_effect: string | null;
+  effect: string[] | null;
+  next_effect: string[] | null;
   upgrade_cost: number;
   can_grade: BooleanLike;
   funds: number;
-  rent: number;
   seatings: number;
   contents: ContentLine[];
   upgrades: UpgradeLine[];
@@ -726,6 +719,7 @@ export type Locale = {
   room: {
     info: string;
     upgrade: string;
+    repair: string;
     about: string;
     purpose: string;
     floor: string;
@@ -735,8 +729,6 @@ export type Locale = {
     level: string;
     effect: string;
     effectNone: string;
-    rent: string;
-    rentNone: string;
     seatings: string;
     tenant: string;
     tenantNone: string;
@@ -750,9 +742,11 @@ export type Locale = {
     tenantNeeds: string;
     tenantNeedsNone: string;
     contents: string;
-    contentsNone: string;
     effectNow: string;
     effectNext: string;
+    upgradeTitle: string;
+    before: string;
+    after: string;
     upgradeItems: string;
     upgradeItemsNone: string;
     upgradeMaxLevel: string;
@@ -857,7 +851,6 @@ export type Locale = {
   formatStay: (hours: number, minutes: number) => string;
   formatUpgrade: (cost: number) => string;
   formatBuy: (cost: number) => string;
-  formatCapacity: (cap: number) => string;
   formatUnits: (amount: number) => string;
   formatDrinkCost: (cost: number) => string;
   formatShare: (share: number) => string;
@@ -897,7 +890,7 @@ export type Locale = {
     markupDear: string;
   };
   formatMarkup: (value: number) => string;
-  formatMenuMissing: (missing: number) => string;
+  formatMenuPlaces: (taken: number, places: number) => string;
   formatMenuTier: (tier: number) => string;
   formatTaskMenu: (departments: string[]) => string;
   shifts: {
@@ -1129,6 +1122,8 @@ export type Locale = {
     rentShare: string;
     eviction: string;
     evictionNever: string;
+    menuPlaces: string;
+    whim: string;
     orderTier: string;
     orderWait: string;
     barWait: string;

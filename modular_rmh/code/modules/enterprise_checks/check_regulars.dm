@@ -91,6 +91,10 @@
 	for(var/attempt in 1 to 5)
 		CHECK_SAME(enterprise.pick_from_offer(offer, guest, CHECK_PURSE), regular.favourite, "The choice of the regular")
 	CHECK_THAT(isnull(enterprise.pick_from_offer(offer, guest, 0)), "The regular picks a favourite without money")
+	var/list/usual_whims = enterprise.whim_chances
+	enterprise.whim_chances = list(100)
+	CHECK_SAME(enterprise.pick_order(ENTERPRISE_MENU_BAR, guest, CHECK_PURSE), regular.favourite, "The choice of the regular whose favourite is on the menu")
+	enterprise.whim_chances = usual_whims
 	var/list/shown = enterprise.get_regulars_data()[1]
 	CHECK_SAME(shown["state"], "here", "The state of the regular in the book")
 	CHECK_THAT(shown["offered"], "The favourite on the menu is shown as missing")
@@ -108,7 +112,7 @@
 	listing += listed
 	CHECK_NEEDED(seat_to_wait(guest), "The regular asks for nothing")
 	CHECK_SAME(guest.meal_order.drink_type, regular.favourite, "The order of the regular")
-	CHECK_THAT(is_usual_line(guest), "The regular does not ask for the usual: [json_encode(guest.remarks)]")
+	CHECK_THAT(has_asked(guest, ENTERPRISE_PATRON_LINE_USUAL), "The regular does not ask for the usual: [json_encode(guest.remarks)]")
 	CHECK_NEEDED(treat(guest), "The regular has not finished the drink")
 	CHECK_THAT(guest.had_usual, "The favourite is not noticed")
 	guest.depart()
@@ -116,13 +120,6 @@
 	guest.leave()
 	shown = enterprise.get_regulars_data()[1]
 	CHECK_SAME(shown["state"], "gone", "The state of the regular after the visit")
-
-/datum/enterprise_check/regulars/proc/is_usual_line(mob/living/simple_animal/enterprise_patron/guest)
-	for(var/line in guest.get_lines(ENTERPRISE_PATRON_LINE_USUAL) | GLOB.enterprise_folk_lines[ENTERPRISE_PATRON_LINE_USUAL])
-		for(var/said in guest.remarks)
-			if(findtext(said, replacetext(line, "%WHAT", guest.meal_order.get_title())))
-				return TRUE
-	return FALSE
 
 /datum/enterprise_check/regulars/proc/check_gift(datum/enterprise_regular/regular)
 	regular.treats = ENTERPRISE_REGULAR_GIFT_VISITS - 1

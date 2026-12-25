@@ -91,7 +91,6 @@
 	var/datum/enterprise_stock/stock
 
 	var/list/shown_pages = list()
-	var/page_seq = 0
 
 	var/enclosed = TRUE
 	var/terrace = FALSE

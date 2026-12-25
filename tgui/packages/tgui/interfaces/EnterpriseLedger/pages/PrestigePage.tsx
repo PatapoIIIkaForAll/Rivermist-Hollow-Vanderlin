@@ -55,6 +55,16 @@ const getPerkRows = (locale: Locale): PerkRow[] => [
         : locale.perks.evictionNever,
   },
   {
+    id: 'places',
+    label: locale.perks.menuPlaces,
+    value: (perk) => perk.menu_places,
+  },
+  {
+    id: 'whim',
+    label: locale.perks.whim,
+    value: (perk) => locale.formatPercent(perk.whim_chance),
+  },
+  {
     id: 'tier',
     label: locale.perks.orderTier,
     value: (perk) => locale.formatTiers(perk.order_tier),

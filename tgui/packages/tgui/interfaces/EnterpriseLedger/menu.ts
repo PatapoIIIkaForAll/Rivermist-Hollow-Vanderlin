@@ -38,13 +38,18 @@ export const getActiveItems = (
   department: MenuDepartment,
 ) => items.filter((item) => menu.listed[department].includes(item.id));
 
+export const getFreePlaces = (
+  items: MenuItem[],
+  menu: MenuData,
+  department: MenuDepartment,
+) => Math.max(menu.places - getActiveItems(items, menu, department).length, 0);
+
 export const getUnsetDepartments = (
   items: MenuItem[],
   menu: MenuData | null | undefined,
 ) =>
   menu
     ? menu.departments.filter(
-        (department) =>
-          getActiveItems(items, menu, department).length < menu.minimum,
+        (department) => getFreePlaces(items, menu, department) > 0,
       )
     : [];

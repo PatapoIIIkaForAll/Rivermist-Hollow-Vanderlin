@@ -75,13 +75,11 @@
 	var/datum/enterprise/enterprise = room.enterprise
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
-	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Голая комната: [ENTERPRISE_BARE_REST_PRICE] за ночь, и сил она не прибавит." : "A bare room: [ENTERPRISE_BARE_REST_PRICE] a night, and no better than any bed."
-	var/price = enterprise.get_level_value(enterprise.rest_prices, level)
-	var/stats = enterprise.get_level_value(russian ? enterprise.rest_stats_ru : enterprise.rest_stats, level)
-	return russian \
-		? "[price] за ночь. Кто лёг уставшим и выспался, на 30 минут получает: [stats]." \
-		: "[price] a night. Whoever goes to bed tired and sleeps it off gets, for 30 minutes: [stats]."
+	var/price = enterprise.get_night_price(level)
+	return list(
+		russian ? "Цена за ночь: [price]" : "Price per night: [price]",
+		enterprise.describe_rest(level, russian),
+	)
 
 /datum/enterprise_room_template/guest_room/on_rest(datum/enterprise_room/room, mob/living/carbon/human/sleeper)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -128,9 +126,7 @@
 /datum/enterprise_room_template/horny_room/get_effect(datum/enterprise_room/room, level, russian)
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
-	return russian \
-		? "С такой комнатой гости на сменах могут заигрывать с персоналом, но только с теми, кто разрешил это в настройках." \
-		: "With a room like this, the guests of a shift may make advances to the staff, but only to those who allow it in their preferences."
+	return list(russian ? "Гости на сменах: заигрывают с теми, кто это разрешил" : "Guests of shifts: flirt with those who allow it")
 
 /datum/enterprise_room_template/staff_quarters
 	id = ENTERPRISE_PURPOSE_STAFF_QUARTERS
@@ -147,12 +143,16 @@
 	var/datum/enterprise/enterprise = room.enterprise
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
+	. = list(
+		russian ? "Цена за ночь: бесплатно" : "Price per night: free",
+		enterprise.describe_rest(level, russian),
+	)
 	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Персоналу есть где спать, но сил это не прибавит." : "The staff have somewhere to sleep, and nothing more."
-	var/stats = enterprise.get_level_value(russian ? enterprise.rest_stats_ru : enterprise.rest_stats, level)
-	return russian \
-		? "Персонал спит бесплатно и на 30 минут получает: [stats]. Раз в день на счёт приходит и доля выручки." \
-		: "The staff sleep for free and get, for 30 minutes: [stats]. Once a day a share of the takings comes to their account too."
+		return
+	var/share = "[ENTERPRISE_STAFF_BONUS_SHARE * 100]%"
+	. += russian \
+		? "Раз в день на счёт: [share] выручки, от [ENTERPRISE_STAFF_BONUS_MIN] до [ENTERPRISE_STAFF_BONUS_MAX]" \
+		: "Once a day to the account: [share] of the takings, from [ENTERPRISE_STAFF_BONUS_MIN] to [ENTERPRISE_STAFF_BONUS_MAX]"
 
 /datum/enterprise_room_template/staff_quarters/on_rest(datum/enterprise_room/room, mob/living/carbon/human/sleeper)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -245,11 +245,10 @@
 	var/datum/enterprise/enterprise = room.enterprise
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
+	if(keeps_kegs)
+		return enterprise.describe_keg_store(level, russian)
 	var/cap = enterprise.get_level_value(enterprise.stock_caps, max(level, ENTERPRISE_LEVEL_WOOD))
-	var/effect = russian \
-		? "Пост у двери принимает каждого товара до [cap] штук." \
-		: "The post by the door takes up to [cap] of each kind of goods."
-	return keeps_kegs ? enterprise.describe_keg_store(level, russian) : effect
+	return list(russian ? "Вмещает: до [cap] каждого товара" : "Holds: up to [cap] of each kind of goods")
 
 /datum/enterprise_room_template/storage/on_survey(datum/enterprise_room/room)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -309,11 +308,10 @@
 		return null
 	var/datum/stress_event/mood = enterprise.get_level_value(enterprise.meal_moods, level)
 	if(!mood)
-		return russian ? "Голые столы и стулья: еда за ними не поднимает настроения." : "Bare tables and chairs: a meal at them does not lift the mood."
+		return list(russian ? "Бонусы за столом: нет" : "Bonuses at a table: none")
+	var/gain = -initial(mood.stress_change)
 	var/minutes = round(initial(mood.timer) / (1 MINUTES))
-	return russian \
-		? "Еда за столом поднимает настроение на [minutes] минут." \
-		: "A meal at a table lifts the mood for [minutes] minutes."
+	return list(russian ? "Бонусы за столом: настроение +[gain] на [minutes] минут" : "Bonuses at a table: mood +[gain] for [minutes] minutes")
 
 /datum/enterprise_room_template/service_hall/on_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
 	var/datum/enterprise/enterprise = room.enterprise
@@ -421,13 +419,13 @@
 	var/list/rest_stats = list(
 		"Endurance +1, Constitution +1",
 		"Strength +1, Endurance +1",
-		"Strength, Constitution, Endurance, Speed and Intelligence +1",
+		"Strength +1, Constitution +1, Endurance +1, Speed +1, Intelligence +1",
 		"Strength +1, Constitution +2, Endurance +2, Speed +1, Intelligence +2",
 	)
 	var/list/rest_stats_ru = list(
 		"Воля +1, Стойкость +1",
 		"Сила +1, Воля +1",
-		"Сила, Стойкость, Воля, Скорость и Интеллект +1",
+		"Сила +1, Стойкость +1, Воля +1, Скорость +1, Интеллект +1",
 		"Сила +1, Стойкость +2, Воля +2, Скорость +1, Интеллект +2",
 	)
 
@@ -471,6 +469,10 @@
 	timer = 90 MINUTES
 	stress_change = -4
 	desc = span_green("I dined like a lord.")
+
+/datum/enterprise/proc/describe_rest(level, russian)
+	var/stats = get_level_value(russian ? rest_stats_ru : rest_stats, level)
+	return russian ? "Бонусы: [stats || "нет"]" : "Bonuses: [stats || "none"]"
 
 /datum/enterprise/proc/give_rest_buff(mob/living/sleeper, level)
 	var/buff_type = get_level_value(rest_buffs, level)

@@ -111,6 +111,7 @@
 	CHECK_THAT(length(enterprise.order_log) <= ENTERPRISE_ORDER_LOG_MAX, "The order log holds [length(enterprise.order_log)] entries")
 	var/list/items = enterprise.get_menu_items()
 	for(var/department in enterprise.menu)
+		CHECK_THAT(length(enterprise.menu[department]) <= enterprise.get_menu_places(), "The [department] menu has more lines than places: [length(enterprise.menu[department])]")
 		for(var/id in enterprise.menu[department])
 			var/list/item = (id >= 1 && id <= length(items)) ? items[id] : null
 			CHECK_THAT(item && item["department"] == department, "The [department] menu lists the item [id]")

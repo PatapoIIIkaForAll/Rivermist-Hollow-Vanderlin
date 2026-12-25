@@ -8,27 +8,22 @@
 	var/list/kitchen_stats = list(
 		"Constitution +1, Endurance +1",
 		"Constitution +2, Endurance +2",
-		"Constitution +2, Endurance +2, and Strength +1 at a table in the hall",
-		"Constitution +2, Endurance +2, and Strength +1 and Fortune +1 at a table in the hall",
+		"Constitution +2, Endurance +2, and in the hall also Strength +1",
+		"Constitution +2, Endurance +2, and in the hall also Strength +1 and Fortune +1",
 	)
 	var/list/kitchen_stats_ru = list(
 		"Стойкость +1, Воля +1",
 		"Стойкость +2, Воля +2",
-		"Стойкость +2, Воля +2, а за столом в зале ещё Сила +1",
-		"Стойкость +2, Воля +2, а за столом в зале ещё Сила +1 и Удача +1",
+		"Стойкость +2, Воля +2, а в зале ещё Сила +1",
+		"Стойкость +2, Воля +2, а в зале ещё Сила +1 и Удача +1",
 	)
 
 /datum/enterprise_room_template/kitchen/get_effect(datum/enterprise_room/room, level, russian)
 	var/datum/enterprise/enterprise = room.enterprise
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
-	if(level < ENTERPRISE_LEVEL_WOOD)
-		return russian ? "Голая кухня: еда утоляет голод, и только." : "A bare kitchen: food fills the belly, and that is all."
-	var/minutes = round(ENTERPRISE_KITCHEN_BUFF_TIME / (1 MINUTES))
 	var/stats = enterprise.get_level_value(russian ? enterprise.kitchen_stats_ru : enterprise.kitchen_stats, level)
-	return russian \
-		? "Кто ест в таверне, сидя за столом, на [minutes] минут получает: [stats]." \
-		: "Whoever eats here sitting at a table gets, for [minutes] minutes: [stats]."
+	return list(russian ? "Бонусы за столом: [stats || "нет"]" : "Bonuses at a table: [stats || "none"]")
 
 /datum/enterprise_room_template/kitchen/on_house_meal(datum/enterprise_room/room, mob/living/eater, datum/enterprise_seating/seating)
 	if(room.level < ENTERPRISE_LEVEL_WOOD || !eater.mind?.key)

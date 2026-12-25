@@ -11,7 +11,7 @@
 		/obj/structure/fake_machine,
 		/obj/item/coin,
 	)
-	if(is_type_in_list(thing, ignored))
+	if(!length(thing.name) || is_type_in_list(thing, ignored))
 		return FALSE
 	if(isitem(thing))
 		return thing.sellprice > 0 && !thing.reagents?.total_volume
@@ -143,12 +143,18 @@
 	return furnishing_by_type[thing_type]
 
 /datum/enterprise/proc/get_upgrade_cost(datum/enterprise_room/room)
-	return get_level_value(upgrade_costs, room.level + 1) || 0
+	var/target = room.level + 1
+	if(!can_upgrade_to(target) || !room.is_worth_upgrading())
+		return 0
+	return get_level_value(upgrade_costs, target) || 0
+
+/datum/enterprise/proc/get_night_price(level)
+	if(level < ENTERPRISE_LEVEL_WOOD)
+		return ENTERPRISE_BARE_REST_PRICE
+	return get_level_value(rest_prices, level) || 0
 
 /datum/enterprise/proc/get_rest_price(datum/enterprise_room/room)
-	if(room.level < ENTERPRISE_LEVEL_WOOD)
-		return ENTERPRISE_BARE_REST_PRICE
-	return get_level_value(rest_prices, room.level) || 0
+	return get_night_price(room.level)
 
 /datum/enterprise/proc/get_grant_order(group)
 	var/list/datum/enterprise_room_template/pending = list()
@@ -227,18 +233,15 @@
 		return FALSE
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/title = room.get_title(russian)
-	if(!can_upgrade_to(room.level + 1) || !check_intact(user, room))
-		return FALSE
 	var/target = room.level + 1
+	var/cost = get_upgrade_cost(room)
+	if(!cost || !check_intact(user, room))
+		return FALSE
 	if(with_grade)
 		if(!spend_grade(target))
 			to_chat(user, span_warning(russian ? "Сохранённого улучшения этого уровня нет." : "There is no saved upgrade of that level."))
 			return FALSE
 	else
-		var/cost = get_upgrade_cost(room)
-		if(!cost)
-			to_chat(user, span_warning(russian ? "Первый уровень не продаётся: он приходит с уровнем владельца." : "The first level is not for sale: it comes with the owner level."))
-			return FALSE
 		var/yes = russian ? "Улучшить" : "Upgrade"
 		var/no = russian ? "Отмена" : "Cancel"
 		var/question = russian \
@@ -326,7 +329,6 @@
 
 /datum/enterprise_room/proc/show_page(mob/user, page)
 	shown_pages[REF(user)] = page
-	page_seq++
 	ui_interact(user)
 
 /datum/enterprise_room/ui_interact(mob/user, datum/tgui/ui)
@@ -351,23 +353,17 @@
 	. = ..()
 	shown_pages -= REF(user)
 
-/datum/enterprise_room/proc/describe_type(atom/movable/described)
-	return list(
-		"name" = initial(described.name),
-		"icon" = initial(described.icon),
-		"icon_state" = initial(described.icon_state),
-	)
-
 /datum/enterprise_room/proc/get_contents_data()
 	var/list/lines = list()
 	for(var/datum/enterprise_room/member as anything in get_members())
 		for(var/fixture_type in member.inventory)
 			var/datum/enterprise_fixture_group/group = member.inventory[fixture_type]
+			if(!group.family && !group.get_damaged())
+				continue
 			var/list/line = lines[fixture_type]
 			if(!line)
-				line = describe_type(fixture_type)
+				line = group.get_look(member.level)
 				line["id"] = "[fixture_type]"
-				line["name"] = group.name
 				line["count"] = 0
 				line["missing"] = 0
 				line["misplaced"] = 0
@@ -384,31 +380,44 @@
 
 /datum/enterprise_room/proc/get_upgrades_data()
 	var/list/upgrades_data = list()
-	if(!enterprise.can_upgrade_to(level + 1))
+	var/target = level + 1
+	if(!enterprise.can_upgrade_to(target))
 		return upgrades_data
 	var/list/lines = list()
 	for(var/datum/enterprise_room/member as anything in get_members())
 		for(var/fixture_type in member.inventory)
 			var/datum/enterprise_fixture_group/group = member.inventory[fixture_type]
-			var/next_type = group.family?.get_tier(level + 1)
-			if(!next_type || next_type == fixture_type)
+			var/changed = group.count_changed_by(target)
+			if(!changed)
 				continue
 			var/list/line = lines[fixture_type]
 			if(!line)
 				line = list(
 					"id" = "[fixture_type]",
 					"count" = 0,
-					"from" = describe_type(fixture_type),
-					"to" = describe_type(next_type),
+					"from" = group.get_look(level),
+					"to" = group.family.get_look(group.family.get_tier(target), target),
 				)
 				lines[fixture_type] = line
-			line["count"] += length(group.items)
+			line["count"] += changed
 	for(var/fixture_type in lines)
 		upgrades_data += list(lines[fixture_type])
+	var/list/dressing
+	if(target == ENTERPRISE_LEVEL_WOOD)
+		dressing = get_floor_change()
+	else if(target == ENTERPRISE_LEVEL_GOLD)
+		dressing = get_drapes_change()
+	if(dressing)
+		upgrades_data += list(dressing)
 	return upgrades_data
 
 /datum/enterprise_room/proc/get_effect(at_level, russian)
 	return template && enterprise.has_feature(template.feature) ? template.get_effect(src, at_level, russian) : null
+
+/datum/enterprise_room/proc/is_worth_upgrading()
+	if(!enterprise.has_feature(template?.feature))
+		return FALSE
+	return json_encode(get_effect(level + 1)) != json_encode(get_effect(level)) || length(get_upgrades_data()) > 0
 
 /datum/enterprise_room/ui_static_data(mob/user)
 	return list("language" = get_preferred_ui_language(user))
@@ -416,6 +425,7 @@
 /datum/enterprise_room/ui_data(mob/user)
 	var/russian = get_preferred_ui_language(user) == "ru"
 	var/list/datum/enterprise_room/team = get_members()
+	var/upgrade_cost = enterprise.get_upgrade_cost(src)
 	var/tiles = 0
 	var/bed_count = 0
 	var/seating_count = 0
@@ -444,18 +454,15 @@
 		"tiles" = tiles,
 		"beds" = bed_count,
 		"page" = shown_pages[REF(user)] || ENTERPRISE_ROOM_PAGE_INFO,
-		"page_seq" = page_seq,
 		"level" = level,
-		"max_level" = max(level, enterprise.get_max_room_level()),
 		"effect" = get_effect(level, russian),
-		"next_effect" = enterprise.can_upgrade_to(level + 1) ? get_effect(level + 1, russian) : null,
-		"upgrade_cost" = enterprise.can_upgrade_to(level + 1) ? enterprise.get_upgrade_cost(src) : 0,
-		"can_grade" = enterprise.can_spend_grade(level + 1),
+		"next_effect" = upgrade_cost ? get_effect(level + 1, russian) : null,
+		"upgrade_cost" = upgrade_cost,
+		"can_grade" = upgrade_cost && enterprise.can_spend_grade(level + 1),
 		"funds" = enterprise.book_balance + enterprise.get_bank_balance(user),
-		"rent" = enterprise.get_rest_price(src),
 		"seatings" = seating_count,
 		"contents" = get_contents_data(),
-		"upgrades" = get_upgrades_data(),
+		"upgrades" = upgrade_cost ? get_upgrades_data() : list(),
 		"stains" = stain_count,
 		"bodies" = body_count,
 		"repair_cost" = get_repair_cost(),
@@ -467,12 +474,6 @@
 	if(..())
 		return FALSE
 	switch(action)
-		if("set_page")
-			var/page = params["page"]
-			if(page != ENTERPRISE_ROOM_PAGE_INFO && page != ENTERPRISE_ROOM_PAGE_UPGRADE)
-				return FALSE
-			shown_pages[REF(ui.user)] = page
-			return FALSE
 		if("repair")
 			if(enterprise.press(ui.user, action))
 				enterprise.room_action(ui.user, src, ENTERPRISE_ROOM_ACTION_REPAIR)

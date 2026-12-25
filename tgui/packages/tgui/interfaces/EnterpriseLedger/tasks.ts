@@ -6,7 +6,6 @@ import type { Data, GuestInfo, GuestOrder, Locale, RoomInfo } from './types';
 
 const URGENT_ORDER = 3 * 60 * 10;
 const URGENT_SHARE = 1 / 3;
-const GOLD_LEVEL = 4;
 const NAMED_PURPOSE = 'guest_room';
 const UPGRADE_TIPS = 2;
 
@@ -29,6 +28,7 @@ export type RoomGroup = {
   id: number;
   label: string;
   level: number;
+  cost: number;
   beds: number;
   damaged: number;
   stains: number;
@@ -58,6 +58,7 @@ export const getRoomGroups = (locale: Locale, data: Data) => {
         id: room.group,
         label: room.name,
         level: room.level,
+        cost: room.upgrade_cost,
         beds: 0,
         damaged: 0,
         stains: 0,
@@ -240,22 +241,18 @@ export const getTasks = (locale: Locale, data: Data) => {
 
   const funds = data.funds;
   if (owner && funds !== null && funds !== undefined) {
-    const costs = data.upgrade_costs || [];
-    const top = data.features?.includes('gold') ? GOLD_LEVEL : GOLD_LEVEL - 1;
     const tips = groups
-      .filter((group) => !isSpoiled(group) && group.level < top)
-      .map((group) => ({ group, cost: costs[group.level] || 0 }))
-      .filter((tip) => tip.cost > 0 && tip.cost <= funds)
+      .filter((group) => !isSpoiled(group) && group.cost && group.cost <= funds)
       .sort((a, b) => a.cost - b.cost)
       .slice(0, UPGRADE_TIPS);
-    for (const tip of tips) {
+    for (const group of tips) {
       tasks.push({
-        id: `upgrade-${tip.group.id}`,
+        id: `upgrade-${group.id}`,
         tone: 'gold',
         icon: 'arrow-up',
-        title: locale.formatTaskUpgrade(tip.group.label, tip.group.level + 1),
-        detail: locale.formatTaskUpgradeCost(tip.cost, funds),
-        room: tip.group.id,
+        title: locale.formatTaskUpgrade(group.label, group.level + 1),
+        detail: locale.formatTaskUpgradeCost(group.cost, funds),
+        room: group.id,
         roomPage: 'upgrade',
       });
     }

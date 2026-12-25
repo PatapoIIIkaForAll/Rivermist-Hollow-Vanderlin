@@ -11,7 +11,7 @@
 	)
 
 /datum/enterprise/proc/is_order_dish(obj/item/reagent_containers/food/snacks/dish)
-	var/static/list/unfinished = list(
+	var/static/list/left_out = list(
 		/obj/item/reagent_containers/food/snacks/badrecipe,
 		/obj/item/reagent_containers/food/snacks/foodbase,
 		/obj/item/reagent_containers/food/snacks/raw_pie,
@@ -20,8 +20,11 @@
 		/obj/item/reagent_containers/food/snacks/tallow,
 		/obj/item/reagent_containers/food/snacks/cooked/strange,
 		/obj/item/reagent_containers/food/snacks/produce/coffeebeansroasted,
+		/obj/item/reagent_containers/food/snacks/friedcrow,
+		/obj/item/reagent_containers/food/snacks/friedmessenger,
+		/obj/item/reagent_containers/food/snacks/fryfish/swordfish,
 	)
-	if(!ispath(dish, /obj/item/reagent_containers/food/snacks) || is_path_in_list(dish, unfinished) || (initial(dish.foodtype) & RAW))
+	if(!ispath(dish, /obj/item/reagent_containers/food/snacks) || is_path_in_list(dish, left_out) || (initial(dish.foodtype) & RAW))
 		return FALSE
 	return !ispath(initial(dish.eat_effect), /datum/status_effect/debuff/uncookedfood)
 
@@ -51,11 +54,32 @@
 		order_dishes[tier] += dish
 	return order_dishes
 
+/proc/enterprise_still_runs(drink_type)
+	var/static/list/sources
+	if(!sources)
+		sources = list()
+		for(var/datum/brewing_recipe/recipe_type as anything in subtypesof(/datum/brewing_recipe))
+			if(!IS_ABSTRACT(recipe_type) && initial(recipe_type.heat_required))
+				sources[initial(recipe_type.reagent_to_brew)] = initial(recipe_type.pre_reqs)
+	. = 0
+	while(. < ENTERPRISE_ORDER_TOP_TIER && (drink_type in sources) && !enterprise_drink_pack(drink_type))
+		drink_type = sources[drink_type]
+		.++
+
 /datum/enterprise/proc/get_order_drink_tier(datum/reagent/consumable/drink_type)
-	return clamp(initial(drink_type.quality), 0, ENTERPRISE_ORDER_TOP_TIER)
+	var/runs = enterprise_still_runs(drink_type)
+	return clamp(max(initial(drink_type.quality), runs ? runs + 1 : 0), 0, ENTERPRISE_ORDER_TOP_TIER)
+
+/datum/enterprise/proc/is_order_drink(drink_type)
+	var/static/list/left_out = list(
+		/datum/reagent/consumable/ethanol/tiefling,
+	)
+	if(!ispath(drink_type, /datum/reagent/consumable/ethanol) || drink_type == /datum/reagent/consumable/ethanol || is_path_in_list(drink_type, left_out))
+		return FALSE
+	return get_order_drink_price(drink_type) > 0
 
 /datum/enterprise/proc/note_order_drink(datum/reagent/consumable/drink_type, list/family)
-	if(!ispath(drink_type, /datum/reagent/consumable/ethanol) || drink_type == /datum/reagent/consumable/ethanol || get_order_drink_price(drink_type) <= 0)
+	if(!is_order_drink(drink_type))
 		return
 	var/listed_type = order_drink_names[initial(drink_type.name)]
 	if(listed_type)
@@ -147,17 +171,36 @@
 	return found
 
 /datum/enterprise
-	var/list/menu_minimums = list(1, 2, 3, 5, 5)
+	var/list/menu_places = list(1, 2, 3, 5, 5)
+	var/list/whim_chances = list(30, 22, 14, 6, 0)
 
-/datum/enterprise/proc/get_menu_minimum()
-	return get_level_entry(menu_minimums, owner_level)
+/datum/enterprise/proc/get_menu_places(level = owner_level)
+	return get_level_entry(menu_places, level)
+
+/datum/enterprise/proc/get_whim_chance(level = owner_level)
+	return get_level_entry(whim_chances, level)
+
+/datum/enterprise/proc/get_free_places(department)
+	return max(get_menu_places() - length(get_department_items(department, TRUE)), 0)
 
 /datum/enterprise/proc/is_menu_set(department)
-	return length(get_department_items(department, TRUE)) >= get_menu_minimum()
+	return !get_free_places(department)
+
+/datum/enterprise/proc/trim_menu()
+	for(var/department in menu)
+		var/list/listing = menu[department]
+		for(var/id in listing.Copy())
+			if(!get_known_item(id))
+				listing -= id
+		listing.len = min(length(listing), get_menu_places())
 
 /datum/enterprise/proc/get_offer(department)
 	var/list/listed = get_department_items(department, TRUE)
 	return length(listed) ? listed : get_department_items(department)
+
+/datum/enterprise/proc/is_off_menu(department, item_type)
+	var/list/listing = menu[department]
+	return item_type && length(listing) && !(menu_types?.Find(item_type) in listing)
 
 /datum/enterprise/proc/get_cheapest_price(list/offer)
 	. = length(offer) ? INFINITY : 0
@@ -175,12 +218,25 @@
 		weights["[item["id"]]"] = patron.get_appetite(item) * (is_item_ready(item, ready) ? ENTERPRISE_SHIFT_READY_WEIGHT : 1)
 	return length(weights) ? menu_types[text2num(pickweight(weights))] : null
 
+/datum/enterprise/proc/pick_order(department, mob/living/simple_animal/enterprise_patron/patron, budget)
+	var/list/offer = get_offer(department)
+	. = pick_from_offer(offer, patron, budget)
+	if((. && . == patron.regular?.favourite) || !prob(get_whim_chance()))
+		return
+	return pick_from_offer(get_department_items(department) - offer, patron, budget) || .
+
+/datum/enterprise/proc/tell_no_places(mob/user)
+	to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" ? "В этом разделе меню больше нет мест." : "There is no room left in this section of the menu."))
+
 /datum/enterprise/proc/set_menu_item(mob/user, id, listed)
 	var/list/item = get_known_item(id)
 	if(!is_staff(user) || !item)
 		return FALSE
 	var/list/listing = menu[item["department"]]
 	if(!!listed == (id in listing))
+		return FALSE
+	if(listed && !get_free_places(item["department"]))
+		tell_no_places(user)
 		return FALSE
 	if(!press(user, "menu [id] [!!listed]"))
 		return FALSE
@@ -194,16 +250,22 @@
 	var/list/listing = istext(department) ? menu[department] : null
 	if(!is_staff(user) || !islist(listing))
 		return FALSE
+	var/free = get_free_places(department)
+	if(!free)
+		tell_no_places(user)
+		return FALSE
 	var/list/ready = get_ready_types()
-	var/added = 0
+	var/list/prices = list()
 	for(var/list/item as anything in get_department_items(department))
-		if((item["id"] in listing) || !is_item_ready(item, ready))
-			continue
-		listing += item["id"]
-		added++
-	if(!added)
+		if(!(item["id"] in listing) && is_item_ready(item, ready))
+			prices["[item["id"]]"] = item["price"]
+	if(!length(prices))
 		to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" ? "Готового, чего ещё нет в меню, не нашлось." : "There is nothing ready that the menu does not already have."))
-	return added > 0
+		return FALSE
+	sortTim(prices, GLOBAL_PROC_REF(cmp_numeric_dsc), associative = TRUE)
+	for(var/index in 1 to min(free, length(prices)))
+		listing += text2num(prices[index])
+	return TRUE
 
 /datum/enterprise/proc/clear_menu(mob/user, department)
 	var/list/listing = istext(department) ? menu[department] : null
@@ -217,7 +279,7 @@
 	return list(
 		"listed" = menu,
 		"departments" = get_departments(menu),
-		"minimum" = get_menu_minimum(),
+		"places" = get_menu_places(),
 		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
 		"markups" = has_feature(ENTERPRISE_FEATURE_MOOD) ? get_menu_markups() : null,
 		"markup_min" = ENTERPRISE_MARKUP_MIN,

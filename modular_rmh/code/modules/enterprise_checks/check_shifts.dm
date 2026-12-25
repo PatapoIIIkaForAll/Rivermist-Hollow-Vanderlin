@@ -5,6 +5,8 @@
 
 /datum/enterprise_check/shifts/conduct()
 	fill_menu()
+	var/list/usual = enterprise.whim_chances
+	enterprise.whim_chances = list(50)
 	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), stage.get_spot_by(enterprise.ledgers[1]))
 	var/list/known = enterprise.get_shifts()
 	for(var/id in known)
@@ -13,6 +15,7 @@
 		check_shift(shift, worker)
 		check_crew(shift, worker)
 		clear_guests()
+	enterprise.whim_chances = usual
 	check_absence(known[known[1]], worker)
 
 /datum/enterprise_check/shifts/proc/check_blocks(datum/enterprise_shift/shift, mob/living/carbon/human/worker)
@@ -119,8 +122,9 @@
 		CHECK_THAT(ENTERPRISE_MENU_KITCHEN in shift.departments, "[what]: an order for a dish")
 	if(order.drink_type)
 		CHECK_THAT(ENTERPRISE_MENU_BAR in shift.departments, "[what]: an order for a drink")
-	CHECK_THAT(order.get_wait() <= shift.wait * ENTERPRISE_SHIFT_TRICK_TIME, "[what]: a wait of [order.get_wait()]")
+	CHECK_SAME(order.get_wait(), (order.urgent ? shift.urgent_wait : shift.wait) * (order.is_off_menu() ? ENTERPRISE_WHIM_TIME : 1), "[what]: the wait of the guest")
 	CHECK_THAT(length(guest.remarks), "[what]: the guest keeps silent about the order")
+	CHECK_SAME(has_asked(guest, ENTERPRISE_PATRON_LINE_ASK_WHIM), !!order.is_off_menu(), "[what]: the words for an order past the menu")
 	CHECK_THAT(length(order.get_wants()), "[what]: there is no picture of the order")
 	order.update_bar()
 	CHECK_SAME(!!order.bar, !!order.urgent, "[what]: the bar over a guest in a hurry")

@@ -59,6 +59,7 @@
 	if(level == owner_level)
 		return FALSE
 	owner_level = level
+	trim_menu()
 	schedule_evictions()
 	for(var/datum/enterprise_room/room as anything in rooms)
 		room.template?.on_survey(room)
