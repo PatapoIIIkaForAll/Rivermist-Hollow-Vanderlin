@@ -8,6 +8,7 @@
 	var/amount = 1
 	var/given = 0
 	var/reward = 0
+	var/price = 0
 	var/customer
 	var/customer_ru
 	var/datum/weakref/customer_ref
@@ -110,6 +111,7 @@
 		return FALSE
 	var/datum/weakref/who = WEAKREF(user)
 	helpers[who] = (helpers[who] || 0) + received
+	enterprise.get_employee(user)?.note_language(user)
 	playsound(user, 'sound/misc/hiss.ogg', 60, TRUE, -2)
 	to_chat(user, span_notice(russian ? "Сдано: [round(given, 0.1)] из [amount]." : "Handed in: [round(given, 0.1)] of [amount]."))
 	log_game("[key_name(user)] handed in [received] of [item_type] for a [enterprise.name] commission.")
@@ -118,7 +120,11 @@
 	return TRUE
 
 /datum/enterprise_commission/proc/pay_out()
-	enterprise.take_payment(customer_ref?.resolve(), round(reward * (100 - ENTERPRISE_COMMISSION_SHARE) / 100))
+	var/kept = round(reward * (100 - ENTERPRISE_COMMISSION_SHARE) / 100)
+	if(from_town)
+		enterprise.earn(kept)
+	else
+		enterprise.take_payment(customer_ref?.resolve(), kept)
 	for(var/datum/weakref/who as anything in helpers)
 		var/mob/living/carbon/human/helper = who.resolve()
 		var/share = round(reward * ENTERPRISE_COMMISSION_SHARE / 100 * helpers[who] / amount)
@@ -140,8 +146,49 @@
 	if(waiting)
 		to_chat(waiting, span_notice(get_preferred_ui_language(waiting) == "ru" ? "Мой заказ в таверне готов: забрать его можно у доски." : "My order at the tavern is ready: I can pick it up at the board."))
 
-/datum/enterprise_commission/proc/collect(mob/living/carbon/human/user)
+/datum/enterprise_commission/proc/get_servers()
+	var/alist/servers = alist()
+	var/mob/living/waiting = customer_ref?.resolve()
+	for(var/datum/weakref/who as anything in helpers)
+		var/mob/living/helper = who.resolve()
+		var/datum/enterprise_employee/record = helper == waiting ? null : enterprise.get_employee(helper)
+		if(record)
+			servers[record] = (servers[record] || 0) + helpers[who]
+	return servers
+
+/datum/enterprise_commission/proc/get_tip_max()
+	return length(get_servers()) ? round(price * ENTERPRISE_REQUEST_TIP_MAX / 100) : 0
+
+/datum/enterprise_commission/proc/leave_tip(mob/living/carbon/human/user, tip)
+	var/russian = get_preferred_ui_language(user) == "ru"
+	if(!enterprise_take_money(user, tip, "a tip at the [enterprise.name]"))
+		to_chat(user, span_warning(russian ? "На чаевые не хватает денег: нужно [tip]." : "Not enough money for the tip: it takes [tip]."))
+		return FALSE
+	var/alist/servers = get_servers()
+	var/work = 0
+	for(var/record in servers)
+		work += servers[record]
+	var/left = tip
+	for(var/datum/enterprise_employee/record as anything in servers)
+		var/part = round(left * servers[record] / work, 1)
+		work -= servers[record]
+		left -= part
+		record.credit_tip(part, customer)
+	log_game("[key_name(user)] left a tip of [tip] for an order at the [enterprise.name].")
+	enterprise.note_chronicle("tipped", list("who" = customer, "dish" = enterprise_name_of(item_type), "dish_ru" = enterprise_name_of(item_type, TRUE), "paid" = tip))
+	to_chat(user, span_notice(russian ? "Я оставляю чаевые: [tip]." : "I leave a tip: [tip]."))
+	if(enterprise.is_pay_time())
+		var/list/datum/enterprise_employee/crew = list()
+		for(var/record in servers)
+			crew += record
+		enterprise.pay_staff(crew)
+	return TRUE
+
+/datum/enterprise_commission/proc/collect(mob/living/carbon/human/user, tip)
 	if(!ready || customer_ref?.resolve() != user)
+		return FALSE
+	tip = isnum(tip) ? clamp(round(tip), 0, get_tip_max()) : 0
+	if(tip && !leave_tip(user, tip))
 		return FALSE
 	var/turf/here = get_turf(user)
 	for(var/obj/item/thing as anything in held)
@@ -174,6 +221,7 @@
 	qdel(src)
 
 /datum/enterprise_commission/proc/get_data(mob/user)
+	var/mine = !!user && customer_ref?.resolve() == user
 	return list(
 		"id" = uid,
 		"town" = from_town,
@@ -188,7 +236,8 @@
 		"customer_ru" = customer_ru,
 		"left" = max(expires_at - world.time, 0),
 		"ready" = ready,
-		"mine" = !!user && customer_ref?.resolve() == user,
+		"mine" = mine,
+		"tip_max" = (mine && ready) ? get_tip_max() : 0,
 	)
 
 /datum/enterprise
@@ -270,6 +319,7 @@
 	commission.from_town = FALSE
 	commission.amount = commission.is_drink() ? count * ENTERPRISE_ORDER_DRINK_PORTION : count
 	commission.reward = reward
+	commission.price = item["price"] * count
 	commission.customer = user.real_name
 	commission.customer_ru = user.real_name
 	commission.customer_ref = WEAKREF(user)
@@ -365,7 +415,7 @@
 			return commission && istype(helper) && is_staff(user) && press(user, "give [commission.uid]") && commission.hand_in(helper)
 		if("commission_take")
 			var/datum/enterprise_commission/commission = get_commission(params["id"])
-			return commission ? commission.collect(user) : FALSE
+			return commission ? commission.collect(user, params["tip"]) : FALSE
 		if("commission_ask")
 			return post_request(user, params["id"], params["count"], params["reward"])
 		if("commission_cancel")

@@ -6,12 +6,12 @@
 /datum/enterprise/proc/get_bank_balance(mob/user)
 	return enterprise_bank_balance(user)
 
-/datum/enterprise/proc/earn(amount)
+/datum/enterprise/proc/earn(amount, counted)
 	amount = round(amount)
 	if(amount <= 0)
 		return FALSE
 	book_balance += amount
-	earned_round += amount
+	earned_round += isnull(counted) ? amount : counted
 	earned_today += amount
 	write_journal()
 	funds_changed()
@@ -55,7 +55,9 @@
 	earned_today = 0
 	rested_today = list()
 	night_fees = list()
-	staff_shares = list()
+	for(var/mind_ref in employees)
+		var/datum/enterprise_employee/record = employees[mind_ref]
+		record.start_day()
 	start_guest_day()
 	SStgui.update_uis(src)
 
@@ -119,16 +121,19 @@
 	return "data/enterprises/[name]_journal.json"
 
 /datum/enterprise/proc/write_journal()
-	if(!owner_ckey || earned_round <= 0)
+	if(!owner_ckey)
+		return FALSE
+	var/path = get_journal_path()
+	if(earned_round <= 0)
+		fdel(path)
 		return FALSE
 	if(world.time < journal_age)
 		journal_pending = TRUE
 		addtimer(CALLBACK(src, PROC_REF(write_journal)), journal_age - world.time, TIMER_UNIQUE)
 		return FALSE
 	journal_pending = FALSE
-	var/path = get_journal_path()
 	fdel(path)
-	text2file(json_encode(list("ckey" = owner_ckey, "earned" = earned_round)), path)
+	text2file(json_encode(list("ckey" = owner_ckey, "earned" = earned_round, "level" = owner_level, "players" = get_counted_money())), path)
 	return TRUE
 
 /datum/enterprise/proc/recover_journal()
@@ -145,6 +150,8 @@
 		return FALSE
 	var/list/saved = load_prestige(ckey)
 	save_prestige(ckey, saved["earned"] + earned, saved["grades"])
+	if(isnum(journal["players"]))
+		save_player_money(ckey, journal["level"], journal["players"])
 	return TRUE
 
 /datum/enterprise/proc/get_owner()
@@ -154,7 +161,10 @@
 /datum/enterprise/proc/welcome_owner(mob/living/carbon/human/owner, ckey)
 	if(!ckey)
 		return FALSE
-	if(owner_ckey && owner_ckey != ckey && !bank_experience())
+	var/known = owner_ckey == ckey
+	var/gathered = owner_ckey ? 0 : player_money
+	earned_round += note_player_money(-gathered)
+	if(owner_ckey && !known && !bank_experience())
 		earned_round = 0
 	change_regulars(ckey)
 	change_records(ckey)
@@ -164,6 +174,9 @@
 	owner_earned = saved["earned"]
 	owner_grades = saved["grades"]
 	set_owner_level(get_prestige_level(owner_earned))
+	if(!known)
+		load_player_money(ckey)
+		earned_round += note_player_money(gathered)
 	if(!welcomed[ckey])
 		welcomed[ckey] = TRUE
 		if(grant_owner_rooms(owner_level))
@@ -200,6 +213,7 @@
 	earned_round = 0
 	journal_pending = FALSE
 	save_prestige(owner_ckey, owner_earned, owner_grades)
+	save_player_money(owner_ckey, owner_level, get_counted_money())
 	fdel(get_journal_path())
 	return TRUE
 

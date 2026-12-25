@@ -73,6 +73,7 @@
 		return
 	if(bot.mind)
 		SStreasury.bank_account_owner_by_mind -= bot.mind
+		SStreasury.pending_payroll_notifications -= bot.mind
 		SSticker.minds -= bot.mind
 	bot.ckey = null
 	qdel(bot)
@@ -254,6 +255,7 @@
 	var/static/list/kept_vars = list(
 		"book_balance",
 		"chronicle",
+		"coins_out",
 		"earned_round",
 		"earned_today",
 		"exit_doors",
@@ -261,6 +263,7 @@
 		"morning_guest_due",
 		"next_chatter",
 		"order_log",
+		"player_money",
 		"regular_seq",
 		"regulars",
 		"review_marks",

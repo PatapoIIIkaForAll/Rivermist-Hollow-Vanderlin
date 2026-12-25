@@ -23,6 +23,7 @@
 		"eviction_times",
 		"menu_places",
 		"patron_rent_percents",
+		"player_shares",
 		"whim_chances",
 	)
 	var/list/by_status = list(
@@ -309,7 +310,8 @@
 	CHECK_SAME(length(perks), length(enterprise.prestige_thresholds) + 1, "The number of owner levels")
 	for(var/list/perk as anything in perks)
 		for(var/key in perk)
-			CHECK_THAT(isnum(perk[key]), "The perk [key] of the level [perk["id"]] is not a number")
+			var/endless = key == "player_limit" && perk["id"] == length(enterprise.prestige_thresholds)
+			CHECK_THAT(endless ? isnull(perk[key]) : isnum(perk[key]), "The perk [key] of the level [perk["id"]] is [show_value(perk[key])]")
 	for(var/level in 0 to length(enterprise.prestige_thresholds))
 		var/threshold = level ? enterprise.prestige_thresholds[level] : 0
 		CHECK_SAME(enterprise.get_prestige_level(threshold), level, "The owner level for [threshold] earned")

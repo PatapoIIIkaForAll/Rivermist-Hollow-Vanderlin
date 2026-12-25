@@ -46,6 +46,8 @@
 				if("earned_round")
 					earned_round = value
 					write_journal()
+				if("players")
+					player_money = value
 				if("owner_level")
 					set_owner_level(value)
 				else
@@ -112,6 +114,9 @@
 			return FALSE
 		if("debug_evening")
 			collect_rent()
+			return FALSE
+		if("debug_night")
+			pay_day()
 			return FALSE
 		if("debug_orders")
 			call_lodgers_to_order(100)

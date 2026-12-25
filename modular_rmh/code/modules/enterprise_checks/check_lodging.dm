@@ -45,9 +45,11 @@
 	guest.last_client_interact = world.time - ENTERPRISE_TENANT_AWAY_TIME * 2
 	var/due = round(enterprise.get_rest_price(room) * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 	var/book = enterprise.book_balance
+	var/players = enterprise.player_money
 	enterprise.collect_rent()
 	CHECK_SAME(get_bank(guest), 1000 - due, "The account of a tenant who is away")
 	CHECK_SAME(enterprise.book_balance, book + due, "The book after the rent of a tenant who is away")
+	CHECK_SAME(enterprise.player_money, players + due, "The money from townsfolk after the rent of a tenant who is away")
 	CHECK_THAT(has_chronicle("rent"), "The rent is not in the chronicle")
 
 /datum/enterprise_check/tenants/proc/check_eviction(datum/enterprise_room/room, mob/living/carbon/human/guest, obj/item/key/key)
@@ -98,6 +100,7 @@
 	CHECK_THAT(due > 0, "The lodgers owe nothing")
 	enterprise.collect_rent()
 	CHECK_SAME(enterprise.book_balance, book + due, "The book after the evening rent")
+	CHECK_SAME(enterprise.player_money, 0, "The money from townsfolk after the evening rent of guests")
 	var/mob/living/simple_animal/enterprise_patron/first = guests[1]
 	var/datum/enterprise_room/room = first.lodging
 	var/obj/item/key/key = first.room_key
@@ -136,9 +139,11 @@
 		set_bank(guest, 1000)
 		var/price = enterprise.get_rest_price(room)
 		var/book = enterprise.book_balance
+		var/players = enterprise.player_money
 		rest(guest)
 		CHECK_SAME(get_bank(guest), 1000 - price, "The account after a night on the level [level]")
 		CHECK_SAME(enterprise.book_balance, book + price, "The book after a night on the level [level]")
+		CHECK_SAME(enterprise.player_money, players + price, "The money from townsfolk after a night on the level [level]")
 		CHECK_SAME(take_buff(guest), enterprise.get_level_value(enterprise.rest_buffs, level), "The buff after a night on the level [level]")
 		rest(guest)
 		CHECK_SAME(get_bank(guest), 1000 - price, "The account after a second nap on the level [level]")
@@ -163,13 +168,9 @@
 	enterprise.new_day()
 	enterprise.earned_today = 500
 	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), stage.get_free_turf(quarters))
-	var/share = enterprise.get_staff_bonus()
-	CHECK_THAT(share >= ENTERPRISE_STAFF_BONUS_MIN && share <= ENTERPRISE_STAFF_BONUS_MAX, "The share of a worker is [share]")
 	rest(worker)
-	CHECK_SAME(get_bank(worker), share, "The account of a worker after the night")
+	CHECK_SAME(get_bank(worker), 0, "The account of a worker who only slept")
 	CHECK_SAME(take_buff(worker), enterprise.get_level_value(enterprise.rest_buffs, ENTERPRISE_LEVEL_SILVER), "The buff of a worker")
-	rest(worker)
-	CHECK_SAME(get_bank(worker), share, "The account of a worker after a second nap")
 	var/mob/living/carbon/human/stranger = stage.hire(null, stage.get_free_turf(quarters))
 	rest(stranger)
 	CHECK_THAT(isnull(take_buff(stranger)) && !get_bank(stranger), "A stranger rested as one of the staff")

@@ -117,7 +117,7 @@
 
 /datum/enterprise/proc/take_payment(mob/living/payer, amount)
 	if(!is_staff(payer))
-		return earn(amount)
+		return earn_from_players(amount)
 	amount = round(amount)
 	if(amount <= 0)
 		return FALSE
@@ -129,7 +129,7 @@
 	if(!spend_from_book(amount))
 		return FALSE
 	if(!is_staff(payer))
-		earned_round = max(earned_round - amount, 0)
+		earned_round = max(earned_round + note_player_money(-amount), 0)
 		earned_today = max(earned_today - amount, 0)
 		write_journal()
 	enterprise_refund(payer, amount)
@@ -143,6 +143,7 @@
 	if(!amount || !press(user, "withdraw"))
 		return FALSE
 	book_balance -= amount
+	coins_out += amount
 	for(var/obj/item/coin/coin as anything in enterprise_make_coins(amount, get_turf(user)))
 		user.put_in_hands(coin)
 	playsound(user, 'sound/misc/coindispense.ogg', 60, TRUE, -1)
@@ -171,27 +172,22 @@
 	SStreasury.log_to_steward("-[amount] from [user.real_name] ([reason])")
 	return TRUE
 
+/proc/enterprise_credit_account(mob/user, amount, reason)
+	var/account = SStreasury.resolve_bank_account_key(user)
+	if(amount <= 0 || !(account in SStreasury.bank_accounts))
+		return FALSE
+	SStreasury.give_money_treasury(amount, reason, TRUE)
+	SStreasury.bank_accounts[account] += amount
+	SStreasury.log_to_steward("+[amount] to [user.real_name] ([reason])")
+	return TRUE
+
 /proc/enterprise_take_money(mob/living/carbon/human/payer, amount, reason)
 	amount = CEILING(amount, 1)
 	if(amount <= 0)
 		return TRUE
 	if(!istype(payer))
 		return FALSE
-	var/list/obj/item/coin/coins = list()
-	var/total = 0
-	for(var/obj/item/coin/coin in payer.get_all_gear())
-		if(istype(coin, /obj/item/coin/inqcoin))
-			continue
-		coins += coin
-		total += coin.get_real_price()
-		if(total >= amount)
-			break
-	if(total >= amount)
-		QDEL_LIST(coins)
-		for(var/obj/item/coin/change as anything in enterprise_make_coins(total - amount, get_turf(payer)))
-			payer.put_in_hands(change)
-		return TRUE
-	return enterprise_charge_account(payer, amount, reason)
+	return enterprise_spend_coins(payer, enterprise_find_coins(payer), amount) || enterprise_charge_account(payer, amount, reason)
 
 /proc/enterprise_refund(mob/living/carbon/human/receiver, amount)
 	var/account = SStreasury.resolve_bank_account_key(receiver)
@@ -221,6 +217,8 @@
 		"zones" = zones_data,
 		"tax" = get_tax_percent(),
 		"can_withdraw" = is_owner(user),
+		"players" = get_counted_money(),
+		"players_limit" = get_player_limit(),
 	)
 
 /datum/enterprise/proc/house_act(action, list/params, mob/user)
@@ -231,4 +229,6 @@
 			return set_zone_open(user, params["zone"], params["open"])
 		if("withdraw")
 			return withdraw(user, params["amount"])
+		if("deposit")
+			return deposit(user, params["amount"])
 	return null

@@ -93,6 +93,8 @@
 	for(var/id in enterprise.shifts)
 		var/datum/enterprise_shift/shift = enterprise.shifts[id]
 		CHECK_THAT(shift.active || !length(shift.guests), "The [id] shift is over but keeps guests")
+		for(var/datum/weakref/worker_ref as anything in shift.workers)
+			CHECK_THAT(isnum(shift.time_present[worker_ref]), "The [id] shift does not count the time of its worker")
 		CHECK_THAT(shift.served >= 0 && shift.missed >= 0 && shift.earned >= 0 && shift.tips >= 0, "The [id] shift has negative results")
 		for(var/mob/living/simple_animal/enterprise_patron/guest as anything in shift.guests)
 			CHECK_THAT(!QDELETED(guest) && guest.shift == shift, "The [id] shift keeps a guest who is gone")
@@ -106,6 +108,11 @@
 /datum/enterprise_check/proc/check_book_limits()
 	CHECK_THAT(enterprise.book_balance >= 0, "The book holds [enterprise.book_balance]")
 	CHECK_THAT(enterprise.earned_today >= 0 && enterprise.earned_round >= 0, "The takings are negative")
+	CHECK_THAT(enterprise.player_money >= 0 && enterprise.coins_out >= 0, "The money from townsfolk is [enterprise.player_money], the coins taken out are [enterprise.coins_out]")
+	for(var/mind_ref in enterprise.employees)
+		var/datum/enterprise_employee/record = enterprise.employees[mind_ref]
+		CHECK_THAT(record.owed_wage >= 0 && record.owed_share >= 0 && record.owed_tips >= 0, "[record.name] owes the house")
+		CHECK_THAT(record.share_counted <= ENTERPRISE_STAFF_SHARE_MAX && record.owed_wage <= record.shifts * ENTERPRISE_WAGE_MAX, "[record.name] is owed more than they could earn")
 	CHECK_THAT(enterprise.guest_calls_left >= 0, "There are [enterprise.guest_calls_left] guest calls left")
 	CHECK_THAT(length(enterprise.chronicle) <= ENTERPRISE_CHRONICLE_MAX, "The chronicle holds [length(enterprise.chronicle)] entries")
 	CHECK_THAT(length(enterprise.order_log) <= ENTERPRISE_ORDER_LOG_MAX, "The order log holds [length(enterprise.order_log)] entries")

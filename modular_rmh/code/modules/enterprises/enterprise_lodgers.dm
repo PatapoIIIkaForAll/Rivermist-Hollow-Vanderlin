@@ -139,6 +139,7 @@
 
 /datum/enterprise/proc/collect_rent()
 	var/total = 0
+	var/from_players = 0
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 		total += patron.get_rent_due()
 	for(var/lock_id in guest_rooms)
@@ -150,12 +151,12 @@
 			continue
 		var/mob/living/lodger = room.get_tenant()
 		if(lodger && take_from_account(lodger, due))
-			total += due
+			from_players += due
 		else
 			evict(room, TRUE)
-	if(total)
-		note_chronicle("rent", list("paid" = total))
-	return earn(total)
+	if(total + from_players)
+		note_chronicle("rent", list("paid" = total + from_players))
+	return earn(total + from_players, total + note_player_money(from_players))
 
 /datum/enterprise_room/proc/get_tenant()
 	var/mob/living/found = tenant?.resolve()

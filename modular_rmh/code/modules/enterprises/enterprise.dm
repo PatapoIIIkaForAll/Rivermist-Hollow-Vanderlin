@@ -36,7 +36,6 @@
 	furnishing_by_type = null
 	rested_today = null
 	night_fees = null
-	staff_shares = null
 	order_log = null
 	owner_ref = null
 	anchors = null
@@ -270,16 +269,27 @@
 		enterprise = null
 	return ..()
 
+/obj/structure/fake_machine/enterprise_ledger/proc/can_read(mob/living/user)
+	if(!ishuman(user) || !enterprise)
+		return FALSE
+	if(enterprise.is_staff(user))
+		return TRUE
+	to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" ? "Столбцы этой книги мне ни о чём не говорят." : "The ledger's columns mean nothing to me."))
+	return FALSE
+
 /obj/structure/fake_machine/enterprise_ledger/attack_hand(mob/living/user)
 	. = ..()
 	if(.)
 		return
-	if(!ishuman(user) || !enterprise)
-		return
-	if(!enterprise.is_staff(user))
-		to_chat(user, span_warning("The ledger's columns mean nothing to me."))
-		return
-	enterprise.ui_interact(user)
+	if(can_read(user))
+		enterprise.ui_interact(user)
+
+/obj/structure/fake_machine/enterprise_ledger/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(!istype(tool, /obj/item/coin) || istype(tool, /obj/item/coin/inqcoin))
+		return NONE
+	if(!can_read(user) || !enterprise.put_in_coins(user, list(tool)))
+		return ITEM_INTERACT_BLOCKING
+	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/fake_machine/enterprise_ledger/tavern
 	name = "tavern ledger"
@@ -379,6 +389,8 @@ SUBSYSTEM_DEF(enterprises)
 				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, new_day))
 			if("dusk")
 				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, collect_rent))
+			if("night")
+				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, pay_day))
 
 /datum/controller/subsystem/enterprises/proc/on_round_end()
 	for(var/enterprise_type in enterprises)

@@ -288,6 +288,7 @@
 	set_bank(buyer, price - 1)
 	var/money = enterprise.book_balance
 	var/earned = enterprise.earned_round
+	var/players = enterprise.player_money
 	buyer.forceMove(stage.get_spot_by(seller.body))
 	CHECK_THAT(!use(seller, buyer, "order", list("id" = item["id"])), "A dish was sold for less than it costs")
 	CHECK_SAME(get_bank(buyer), price - 1, "The account after a sale that failed")
@@ -296,6 +297,7 @@
 	CHECK_SAME(get_bank(buyer), 0, "The account after the purchase")
 	CHECK_SAME(enterprise.book_balance, money + price, "The till after the sale")
 	CHECK_SAME(enterprise.earned_round, earned + price, "The takings after the sale")
+	CHECK_SAME(enterprise.player_money, players + price, "The money from townsfolk after the sale")
 	CHECK_THAT(locate(dish_type) in buyer.held_items, "The buyer has not got the dish")
 	set_bank(buyer, price * 3)
 	CHECK_THAT(use(seller, buyer, "order", list("id" = item["id"])), "A dish cannot be ordered from the cook")

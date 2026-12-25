@@ -42,6 +42,11 @@ const getPerkRows = (locale: Locale): PerkRow[] => [
     value: (perk) => (perk.threshold ? perk.threshold : '—'),
   },
   {
+    id: 'players',
+    label: locale.perks.playerLimit,
+    value: (perk) => perk.player_limit ?? locale.perks.playerAny,
+  },
+  {
     id: 'rent',
     label: locale.perks.rentShare,
     value: (perk) => locale.formatPercent(perk.rent_share),
@@ -157,6 +162,7 @@ export const PrestigePage = (props: PageProps) => {
   const maxNumeral =
     locale.roman[prestige.max_level] || `${prestige.max_level}`;
   const perks = data.perks || [];
+  const limit = data.house?.players_limit;
 
   return (
     <div className="RmhTavern__stack">
@@ -185,6 +191,8 @@ export const PrestigePage = (props: PageProps) => {
           )}
           <div className="RmhTavern__hint" style={{ marginTop: '0.35rem' }}>
             {locale.labels.earnedRound}: {data.earned_round}
+            {!!limit &&
+              ` · ${locale.formatPlayers(data.house?.players || 0, limit)}`}
           </div>
         </div>
       </div>

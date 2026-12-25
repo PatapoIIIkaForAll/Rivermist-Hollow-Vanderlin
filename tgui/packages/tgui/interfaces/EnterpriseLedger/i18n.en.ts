@@ -183,6 +183,7 @@ const locale: Locale = {
     note: 'Money and levels are real here: what you earn this round goes into prestige.',
     money: 'Money',
     bank: 'My bank account',
+    players: 'Counted from townsfolk',
     ownerLevel: 'Owner level',
     grant: 'Give the rooms of this owner level',
     rooms: 'Room levels',
@@ -194,6 +195,7 @@ const locale: Locale = {
     time: 'Time and sleep',
     newDay: 'Start a new day',
     evening: 'Evening: lodgers pay',
+    night: 'Night: pay for the shifts',
     tired: 'Make me tired',
     moodWorse: 'Worsen every mood',
     moodBetter: 'Lift every mood',
@@ -336,8 +338,11 @@ const locale: Locale = {
     start: 'Start the shift',
     stop: 'End the shift',
     stopConfirm: 'End it?',
+    stopShort: 'End it unpaid?',
     join: 'Join the shift',
     quit: 'Leave the shift',
+    quitConfirm: 'Leave?',
+    quitShort: 'Leave unpaid?',
     toMenu: 'To the menu',
     left: 'to the end of the shift',
     closing: 'closing, no more guests will come',
@@ -369,10 +374,12 @@ const locale: Locale = {
     },
     zoneClosed: 'Guests are not let in here now',
     cash: 'Till',
+    put: 'Put in',
     take: 'Take',
     takeAll: 'Take it all',
   },
   formatTax: (percent) => `Tax at dawn: ${percent}%`,
+  formatPlayers: (sum, limit) => `Counted from townsfolk: ${sum} of ${limit}`,
   staff: {
     tabPeople: 'People',
     tabHands: 'Hired hands',
@@ -466,8 +473,14 @@ const locale: Locale = {
     cancel: 'Cancel',
   },
   formatWage: (wage) => `${wage} a day`,
-  formatShifts: (shifts, paid) =>
-    shifts ? `Shifts: ${shifts}, earned ${paid}` : 'No shifts yet',
+  formatShifts: (shifts, paid, owed) =>
+    [
+      shifts ? `Shifts counted: ${shifts}` : 'No shifts counted yet',
+      paid && `received ${paid}`,
+      owed && `${owed} to come`,
+    ]
+      .filter(Boolean)
+      .join(', '),
   formatDebt: (days) =>
     days > 1 ? `Unpaid days: ${days}` : 'Not paid yesterday',
   formatRoute: (points, max) =>
@@ -657,6 +670,8 @@ const locale: Locale = {
         return `Town tax, ${entry.count}%: −${entry.paid}`;
       case 'withdrawn':
         return `Taken from the till: −${entry.paid} (${entry.who})`;
+      case 'deposited':
+        return `Put into the till: +${entry.paid} (${entry.who})`;
       case 'hired':
         return `New on the staff: ${entry.who}`;
       case 'fired':
@@ -666,7 +681,7 @@ const locale: Locale = {
       case 'demoted':
         return `No longer a co-owner: ${entry.who}`;
       case 'wages':
-        return `Wages for the shift: −${entry.paid}`;
+        return `Wages for the shifts: −${entry.paid}`;
       case 'hand_on':
         return `${entry.who} (${locale.staff.roles[entry.role || '']}) starts work: −${entry.paid}`;
       case 'hand_off':
@@ -685,6 +700,8 @@ const locale: Locale = {
           : `Sent off for the town: ${entry.dish}, +${entry.paid}`;
       case 'commission_failed':
         return `Not made in time: ${entry.dish}`;
+      case 'tipped':
+        return `${entry.who} leaves a tip for ${entry.dish}: ${entry.paid}`;
       case 'forged':
         return 'The pages of the chronicle are mixed up: somebody has been at the book';
       case 'pickpocket':
@@ -736,6 +753,8 @@ const locale: Locale = {
     now: 'now',
     next: 'next',
     threshold: 'Earned in total',
+    playerLimit: 'Counted from townsfolk',
+    playerAny: 'no limit',
     rentShare: 'NPC rent for a night',
     eviction: 'A tenant out of the game is put out after',
     evictionNever: 'never',

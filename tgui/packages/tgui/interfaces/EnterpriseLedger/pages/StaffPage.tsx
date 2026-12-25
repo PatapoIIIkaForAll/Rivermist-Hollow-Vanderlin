@@ -46,7 +46,7 @@ const PersonRow = (props: {
           {!person.here && <Chip tone="dim">{text.away}</Chip>}
         </div>
         <div className="RmhTavern__guestDoing">
-          {locale.formatShifts(person.shifts, person.paid)}
+          {locale.formatShifts(person.shifts, person.paid, person.owed || 0)}
         </div>
       </div>
       {person.wage !== null && person.rank < RANK_OWNER && (

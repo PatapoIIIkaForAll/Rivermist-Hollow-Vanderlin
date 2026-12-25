@@ -12,6 +12,7 @@
 #include "enterprise_debug.dm"
 #include "enterprise_decor.dm"
 #include "enterprise_delivery.dm"
+#include "enterprise_deposits.dm"
 #include "enterprise_economy.dm"
 #include "enterprise_folk.dm"
 #include "enterprise_fright.dm"
@@ -54,4 +55,5 @@
 #include "enterprise_trouble.dm"
 #include "enterprise_unlocks.dm"
 #include "enterprise_vessels.dm"
+#include "enterprise_wages.dm"
 #include "enterprise_worker.dm"

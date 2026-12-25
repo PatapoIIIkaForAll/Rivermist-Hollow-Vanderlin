@@ -5,6 +5,7 @@ import { useBackend } from '../../backend';
 import type { Data, Locale } from './types';
 
 const CASH_STEP = 10;
+const CASH_MAX = 100000;
 
 export const OpenToggle = (props: { locale: Locale }) => {
   const { locale } = props;
@@ -80,25 +81,35 @@ export const Cash = (props: { locale: Locale }) => {
   const text = locale.house;
   const house = data.house;
   const most = data.book_balance;
-  const taken = Math.min(amount, most);
   return (
     <Section title={text.cash} data-guide="cash">
       <div className="RmhTavern__cash">
         <div className="RmhTavern__cashValue">{most}</div>
-        {!!house?.can_withdraw && (
+        {!!house && (
           <>
             <NumberInput
               width="6em"
               minValue={0}
-              maxValue={most}
+              maxValue={CASH_MAX}
               step={CASH_STEP}
-              value={taken}
+              value={amount}
               onChange={setAmount}
             />
             <Button
+              icon="coins"
+              disabled={!amount}
+              onClick={() => act('deposit', { amount })}
+            >
+              {text.put}
+            </Button>
+          </>
+        )}
+        {!!house?.can_withdraw && (
+          <>
+            <Button
               icon="hand-holding-dollar"
-              disabled={!taken}
-              onClick={() => act('withdraw', { amount: taken })}
+              disabled={!amount || amount > most}
+              onClick={() => act('withdraw', { amount })}
             >
               {text.take}
             </Button>
@@ -113,7 +124,11 @@ export const Cash = (props: { locale: Locale }) => {
         )}
       </div>
       {!!house && (
-        <div className="RmhTavern__hint">{locale.formatTax(house.tax)}</div>
+        <div className="RmhTavern__hint">
+          {!!house.players_limit &&
+            `${locale.formatPlayers(house.players, house.players_limit)} · `}
+          {locale.formatTax(house.tax)}
+        </div>
       )}
     </Section>
   );

@@ -10,7 +10,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__day',
       title: 'Time',
-      text: 'A new day starts at dawn: the town takes its tax, the hired hands get paid, the morning guest comes. Lodgers pay at dusk.',
+      text: 'A new day starts at dawn: the town takes its tax, the hired hands get paid, the morning guest comes. Lodgers pay at dusk, and at nightfall the staff get paid for their shifts.',
     },
     {
       target: '.RmhTavern__kpis',
@@ -30,7 +30,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='cash']",
       title: 'Till',
-      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out, and it cannot be put back.',
+      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out, and anyone on the staff may put coins in: here or with a click on the ledger. Money from townsfolk counts as takings only up to the limit written under the sum. Money taken out and put back does not count as takings.',
+      until: 'gold',
+    },
+    {
+      target: "[data-guide='cash']",
+      title: 'Till',
+      text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out, and anyone on the staff may put coins in: here or with a click on the ledger. Money taken out and put back does not count as takings.',
+      since: 'gold',
     },
     {
       target: "[data-guide='hall']",
@@ -168,7 +175,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__shiftFoot',
       title: 'Start',
-      text: 'Each shift opens once a day. If the button is grey, the reason is next to it. At the end everyone who worked is paid.',
+      text: 'Each shift opens once a day. If the button is grey, the reason is next to it. A shift counts if at least half of the orders were served, and only for those who worked at least half of it. The pay comes to the account in the evening.',
     },
   ],
   staff: [
@@ -180,7 +187,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__wage',
       title: 'Wage',
-      text: 'What the person gets from the till for a full shift. Leave early, and it is less.',
+      text: 'What the person gets from the till for every shift that counts. In the evening a share of the takings of those shifts is added.',
+      until: 'commissions',
+    },
+    {
+      target: '.RmhTavern__wage',
+      title: 'Wage',
+      text: 'What the person gets from the till for every shift that counts. In the evening a share of the takings of those shifts is added, and the tips for the orders of townsfolk.',
+      since: 'commissions',
     },
     {
       target: '.RmhTavern__personActs',
@@ -222,7 +236,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='people']",
       title: 'The neighbours ask',
-      text: 'Anyone can order food at the tavern board. They have already paid.',
+      text: 'Anyone can order food at the tavern board. They have already paid, and may leave a tip when they pick the order up. In the evening it goes to those who handed it in.',
     },
     {
       target: '.RmhTavern__commission .Button',
@@ -251,7 +265,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='level']",
       title: 'Owner level',
-      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends. Every new level adds something new to the ledger.',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends. Everything guests pay counts, and what townsfolk pay counts up to the limit written here. Every new level adds something new to the ledger.',
+      until: 'gold',
+    },
+    {
+      target: "[data-guide='level']",
+      title: 'Owner level',
+      text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends.',
+      since: 'gold',
     },
     {
       target: "[data-guide='grades']",

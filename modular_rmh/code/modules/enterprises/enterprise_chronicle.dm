@@ -69,6 +69,7 @@
 		perks += list(list(
 			"id" = level,
 			"threshold" = level ? prestige_thresholds[level] : 0,
+			"player_limit" = get_player_limit(level),
 			"rent_share" = get_patron_rent_percent(level),
 			"eviction" = get_eviction_time(level),
 			"menu_places" = get_menu_places(level),

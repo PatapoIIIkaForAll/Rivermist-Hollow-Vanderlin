@@ -204,16 +204,27 @@ const ShiftLive = (props: {
             </Chip>
           ))}
         </div>
-        {!closing && (
+        {!closing && mine && (
+          <Button.Confirm
+            fluid
+            icon="right-from-bracket"
+            textAlign="center"
+            confirmContent={
+              shift.short ? locale.shifts.quitShort : locale.shifts.quitConfirm
+            }
+            onClick={() => act('shift_quit', { shift: shift.id })}
+          >
+            {locale.shifts.quit}
+          </Button.Confirm>
+        )}
+        {!closing && !mine && (
           <Button
             fluid
-            icon={mine ? 'right-from-bracket' : 'hand-holding-hand'}
+            icon="hand-holding-hand"
             textAlign="center"
-            onClick={() =>
-              act(mine ? 'shift_quit' : 'shift_join', { shift: shift.id })
-            }
+            onClick={() => act('shift_join', { shift: shift.id })}
           >
-            {mine ? locale.shifts.quit : locale.shifts.join}
+            {locale.shifts.join}
           </Button>
         )}
         {!closing && (mine || !!data.can_manage) && (
@@ -221,7 +232,9 @@ const ShiftLive = (props: {
             fluid
             icon="stop"
             textAlign="center"
-            confirmContent={locale.shifts.stopConfirm}
+            confirmContent={
+              shift.short ? locale.shifts.stopShort : locale.shifts.stopConfirm
+            }
             onClick={() => act('shift_stop', { shift: shift.id })}
           >
             {locale.shifts.stop}

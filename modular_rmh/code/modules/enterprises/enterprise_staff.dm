@@ -93,7 +93,7 @@
 	var/candidate_russian = get_preferred_ui_language(candidate) == "ru"
 	to_chat(user, span_notice(russian ? "Я предлагаю [candidate.real_name] место в таверне." : "I offer [candidate.real_name] a place in the tavern."))
 	var/agreed = audience.agrees(candidate, \
-		candidate_russian ? "[user.real_name] зовёт меня работать в таверне. За каждую смену платят [ENTERPRISE_WAGE_DEFAULT] на счёт, остальное можно обсудить." : "[user.real_name] asks me to work in the tavern. A shift pays [ENTERPRISE_WAGE_DEFAULT] to my account, the rest is up for a talk.", \
+		candidate_russian ? "[user.real_name] зовёт меня работать в таверне. За смену платят [ENTERPRISE_WAGE_DEFAULT] и долю выручки, деньги приходят на счёт вечером. Остальное можно обсудить." : "[user.real_name] asks me to work in the tavern. A shift pays [ENTERPRISE_WAGE_DEFAULT] and a share of the takings, and the money comes to my account in the evening. The rest is up for a talk.", \
 		candidate_russian ? "Работа в таверне" : "Work in the tavern", \
 		candidate_russian ? "Согласиться" : "Agree", \
 		candidate_russian ? "Отказаться" : "Refuse")
@@ -161,25 +161,6 @@
 	record.wage = clamp(round(wage), 0, ENTERPRISE_WAGE_MAX)
 	return TRUE
 
-/datum/enterprise/proc/pay_wage(mob/living/carbon/human/worker, share)
-	var/datum/enterprise_employee/record = get_employee(worker)
-	if(!record || !istype(worker))
-		return 0
-	record.shifts++
-	var/due = round(record.wage * clamp(share, 0, 1), 1)
-	if(due <= 0)
-		return 0
-	var/russian = get_preferred_ui_language(worker) == "ru"
-	var/paid = min(due, book_balance)
-	if(paid <= 0)
-		to_chat(worker, span_warning(russian ? "В кассе пусто: платить за смену нечем." : "The till is empty: there is nothing to pay for the shift with."))
-		return 0
-	book_balance -= paid
-	record.paid += paid
-	enterprise_give_money(worker, paid)
-	to_chat(worker, span_notice(russian ? "За смену мне заплатили [paid]." : "The shift has paid me [paid]."))
-	return paid
-
 /datum/enterprise/proc/get_people_data(mob/user)
 	var/list/people = list()
 	var/rank = get_rank(user)
@@ -187,12 +168,14 @@
 	for(var/mind_ref in employees)
 		var/datum/enterprise_employee/record = employees[mind_ref]
 		var/commanded = can_command(user, record)
+		var/open_books = commanded || record == own || rank >= ENTERPRISE_RANK_PARTNER
 		people += list(list(
 			"id" = record.uid,
 			"name" = record.name,
 			"title" = record.title,
 			"rank" = record.rank,
-			"wage" = (commanded || record == own || rank >= ENTERPRISE_RANK_PARTNER) ? record.wage : null,
+			"wage" = open_books ? record.wage : null,
+			"owed" = open_books ? record.get_owed() : null,
 			"dismissed" = record.dismissed,
 			"here" = audience.is_here(record.get_mob()),
 			"shifts" = record.shifts,

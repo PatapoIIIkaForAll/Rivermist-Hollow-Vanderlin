@@ -184,6 +184,7 @@ const locale: Locale = {
     note: 'Деньги и уровни здесь настоящие: заработанное за раунд уйдёт в престиж.',
     money: 'Деньги',
     bank: 'Мой счёт в банке',
+    players: 'Засчитано от жителей',
     ownerLevel: 'Уровень владельца',
     grant: 'Выдать комнаты этого уровня владельца',
     rooms: 'Уровни комнат',
@@ -195,6 +196,7 @@ const locale: Locale = {
     time: 'Время и сон',
     newDay: 'Начать новый день',
     evening: 'Вечер: постояльцы платят',
+    night: 'Ночь: плата за смены',
     tired: 'Сделать меня уставшим',
     moodWorse: 'Настроение всех хуже',
     moodBetter: 'Настроение всех лучше',
@@ -337,8 +339,11 @@ const locale: Locale = {
     start: 'Начать смену',
     stop: 'Закончить смену',
     stopConfirm: 'Закончить?',
+    stopShort: 'Закончить без платы?',
     join: 'Выйти на смену',
     quit: 'Уйти со смены',
+    quitConfirm: 'Уйти?',
+    quitShort: 'Уйти без платы?',
     toMenu: 'К меню',
     left: 'до конца смены',
     closing: 'закрываемся, новых гостей не будет',
@@ -370,10 +375,12 @@ const locale: Locale = {
     },
     zoneClosed: 'Сейчас гостей сюда не пускают',
     cash: 'Касса',
+    put: 'Положить',
     take: 'Взять',
     takeAll: 'Взять всё',
   },
   formatTax: (percent) => `Налог на рассвете: ${percent}%`,
+  formatPlayers: (sum, limit) => `Засчитано от жителей: ${sum} из ${limit}`,
   staff: {
     tabPeople: 'Люди',
     tabHands: 'Наёмные работники',
@@ -467,8 +474,14 @@ const locale: Locale = {
     cancel: 'Отмена',
   },
   formatWage: (wage) => `${wage} в день`,
-  formatShifts: (shifts, paid) =>
-    shifts ? `Смен: ${shifts}, заработано ${paid}` : 'Смен пока не было',
+  formatShifts: (shifts, paid, owed) =>
+    [
+      shifts ? `Засчитано смен: ${shifts}` : 'Засчитанных смен пока нет',
+      paid && `получено ${paid}`,
+      owed && `к выплате ${owed}`,
+    ]
+      .filter(Boolean)
+      .join(', '),
   formatDebt: (days) =>
     days > 1 ? `Не заплачено за дней: ${days}` : 'Вчера не заплатили',
   formatRoute: (points, max) =>
@@ -657,6 +670,8 @@ const locale: Locale = {
         return `Налог городу, ${entry.count}%: −${entry.paid}`;
       case 'withdrawn':
         return `Взято из кассы: −${entry.paid} (${entry.who})`;
+      case 'deposited':
+        return `Положено в кассу: +${entry.paid} (${entry.who})`;
       case 'hired':
         return `В таверне новый работник: ${entry.who}`;
       case 'fired':
@@ -666,7 +681,7 @@ const locale: Locale = {
       case 'demoted':
         return `Уже не совладелец: ${entry.who}`;
       case 'wages':
-        return `Жалованье за смену: −${entry.paid}`;
+        return `Жалованье за смены: −${entry.paid}`;
       case 'hand_on':
         return `${entry.who} (${locale.staff.roles[entry.role || '']}) выходит на работу: −${entry.paid}`;
       case 'hand_off':
@@ -685,6 +700,8 @@ const locale: Locale = {
           : `Отправлено городу: ${entry.dish}, +${entry.paid}`;
       case 'commission_failed':
         return `Не успели приготовить: ${entry.dish}`;
+      case 'tipped':
+        return `${entry.who} даёт чаевые за заказ «${entry.dish}»: ${entry.paid}`;
       case 'forged':
         return 'Страницы летописи перепутаны: кто-то копался в книге';
       case 'pickpocket':
@@ -736,6 +753,8 @@ const locale: Locale = {
     now: 'сейчас',
     next: 'далее',
     threshold: 'Нужно заработать всего',
+    playerLimit: 'Засчитывают от жителей',
+    playerAny: 'без предела',
     rentShare: 'Плата NPC за ночь',
     eviction: 'Жилец вне игры выселяется через',
     evictionNever: 'никогда',

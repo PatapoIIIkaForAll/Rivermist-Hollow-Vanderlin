@@ -41,8 +41,13 @@
 		"survey_again" = 1,
 		"write_menu" = 6,
 		"clear_menu" = 1,
+		"put_coins" = 4,
+		"take_coins" = 2,
+		"ask_food" = 4,
+		"answer_request" = 8,
 		"new_day" = 1,
 		"evening" = 2,
+		"night" = 2,
 		"morning_orders" = 2,
 		"upkeep" = 3,
 		"lock_door" = 2,
@@ -65,6 +70,7 @@
 	for(var/mob/living/carbon/human/worker as anything in crew + owner)
 		worker.mind.set_cached_erp_preferences(list(/datum/erp_preference/bitflag/tavern_advances = HORNY_MOBS_TAG_MALES | HORNY_MOBS_TAG_FEMALES), 1)
 		set_bank(worker, 10000)
+	set_bank(stranger, 10000)
 	enterprise.book_balance = 100000
 	for(var/step in 1 to steps)
 		var/deed = pickweight(deeds)
@@ -298,11 +304,46 @@
 /datum/enterprise_check/chaos/proc/clear_menu()
 	use(enterprise, pick(crew), "menu_clear", list("department" = pick(enterprise.menu)))
 
+/datum/enterprise_check/chaos/proc/put_coins()
+	var/mob/living/carbon/human/payer = pick(crew + owner + stranger)
+	give_coins(payer, rand(1, 200))
+	use(enterprise, payer, "deposit", list("amount" = rand(1, 300)))
+	drop_coins(payer)
+
+/datum/enterprise_check/chaos/proc/take_coins()
+	use(enterprise, owner, "withdraw", list("amount" = rand(1, 300)))
+	drop_coins(owner)
+
+/datum/enterprise_check/chaos/proc/ask_food()
+	var/list/item = pick(enterprise.get_known_items())
+	use(enterprise, stranger, "commission_ask", list("id" = item["id"], "count" = rand(1, 2), "reward" = 0))
+
+/datum/enterprise_check/chaos/proc/answer_request()
+	for(var/datum/enterprise_commission/commission as anything in enterprise.commissions.Copy())
+		if(commission.from_town)
+			continue
+		if(commission.ready)
+			use(enterprise, stranger, "commission_take", list("id" = commission.uid, "tip" = rand(0, commission.get_tip_max())))
+			clean_hands(stranger)
+			return
+		var/mob/living/carbon/human/cook = pick(crew)
+		clean_hands(cook)
+		cook.put_in_hands(make_goods(commission, get_turf(cook)))
+		use(enterprise, cook, "commission_give", list("id" = commission.uid))
+		clean_hands(cook)
+
+/datum/enterprise_check/chaos/proc/clean_hands(mob/living/carbon/human/who)
+	for(var/obj/item/held in who.held_items)
+		qdel(held)
+
 /datum/enterprise_check/chaos/proc/new_day()
 	enterprise.new_day()
 
 /datum/enterprise_check/chaos/proc/evening()
 	enterprise.collect_rent()
+
+/datum/enterprise_check/chaos/proc/night()
+	enterprise.pay_day()
 
 /datum/enterprise_check/chaos/proc/morning_orders()
 	enterprise.call_lodgers_to_order(100)

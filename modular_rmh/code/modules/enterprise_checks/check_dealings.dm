@@ -21,6 +21,7 @@
 	check_town(cook, ENTERPRISE_MENU_KITCHEN)
 	check_town(cook, ENTERPRISE_MENU_BAR)
 	check_request(owner, cook)
+	check_tips(owner, cook)
 	check_late(owner, cook)
 
 /datum/enterprise_check/commissions/proc/find_item(department)
@@ -29,7 +30,7 @@
 			return item
 	return null
 
-/datum/enterprise_check/commissions/proc/make_goods(datum/enterprise_commission/commission, atom/where)
+/datum/enterprise_check/proc/make_goods(datum/enterprise_commission/commission, atom/where)
 	RETURN_TYPE(/obj/item)
 	if(!commission.is_drink())
 		var/asked_type = commission.item_type
@@ -63,6 +64,7 @@
 			cook.dropItemToGround(goods, TRUE)
 			qdel(goods)
 	CHECK_THAT(QDELETED(commission), "The [department] commission is not over")
+	CHECK_SAME(enterprise.player_money, 0, "The money from townsfolk after the [department] commission of the town")
 	CHECK_SAME(enterprise.book_balance, round(reward * (100 - ENTERPRISE_COMMISSION_SHARE) / 100), "The till after the [department] commission for [reward]")
 	CHECK_THAT(get_bank(cook) > 0 && get_bank(cook) <= round(reward * ENTERPRISE_COMMISSION_SHARE / 100), "The one who handed it in got [get_bank(cook)] of [reward]")
 	var/obj/item/storage/sack/bag = locate() in cook.held_items
@@ -103,6 +105,7 @@
 		commission.hand_in(cook)
 	CHECK_NEEDED(!QDELETED(commission) && commission.ready, "The order of a neighbour is not ready")
 	CHECK_SAME(enterprise.book_balance, 120, "The till after an order for 200")
+	CHECK_SAME(enterprise.player_money, 120, "The money from townsfolk after an order for 200")
 	CHECK_THAT(!commission.collect(cook), "Anyone may collect the order")
 	CHECK_THAT(commission.collect(customer) && QDELETED(commission), "The customer cannot collect the order")
 	var/found = 0
@@ -112,6 +115,63 @@
 	for(var/obj/item/reagent_containers/food/snacks/dish in here)
 		found++
 	CHECK_SAME(found, 2, "The dishes the customer got")
+
+/datum/enterprise_check/commissions/proc/order_dishes(mob/living/carbon/human/customer, list/item, list/mob/living/carbon/human/cooks)
+	RETURN_TYPE(/datum/enterprise_commission)
+	set_bank(customer, 5000)
+	enterprise.pressed -= customer.ckey
+	if(!enterprise.post_request(customer, item["id"], length(cooks), 0))
+		return null
+	var/datum/enterprise_commission/commission = enterprise.commissions[length(enterprise.commissions)]
+	set_bank(customer, 5000)
+	for(var/mob/living/carbon/human/cook as anything in cooks)
+		cook.drop_all_held_items()
+		cook.put_in_hands(make_goods(commission, get_turf(cook)))
+		commission.hand_in(cook)
+	return commission
+
+/datum/enterprise_check/commissions/proc/check_tips(mob/living/carbon/human/owner, mob/living/carbon/human/cook)
+	var/usual = GLOB.tod
+	GLOB.tod = "day"
+	var/list/item = find_item(ENTERPRISE_MENU_KITCHEN)
+	var/mob/living/carbon/human/helper = stage.hire(/datum/job/cook, owner)
+	var/mob/living/carbon/human/customer = stage.hire(null, owner)
+	var/datum/enterprise_employee/cook_record = enterprise.get_employee(cook)
+	var/datum/enterprise_employee/helper_record = enterprise.get_employee(helper)
+	var/datum/enterprise_commission/commission = order_dishes(customer, item, list(cook, cook, helper))
+	CHECK_NEEDED(commission?.ready, "The order for three dishes is not ready")
+	var/most = item["price"] * 3 * 2
+	CHECK_SAME(commission.get_data(customer)["tip_max"], most, "The highest tip for three dishes for [item["price"]] each")
+	CHECK_SAME(commission.get_data(cook)["tip_max"], 0, "The highest tip shown to the cook")
+	set_bank(customer, most - 1)
+	CHECK_THAT(!commission.collect(customer, most) && !QDELETED(commission), "The order was picked up with a tip there was no money for")
+	CHECK_SAME(get_bank(customer), most - 1, "The account after a tip there was no money for")
+	set_bank(customer, 5000)
+	set_bank(cook, 0)
+	set_bank(helper, 0)
+	CHECK_THAT(commission.collect(customer, most * 10) && QDELETED(commission), "The order cannot be picked up with a tip")
+	CHECK_SAME(get_bank(customer), 5000 - most, "The account after a tip above the highest one")
+	CHECK_THAT(has_chronicle("tipped"), "The tip is not in the chronicle")
+	CHECK_SAME(cook_record.owed_tips, round(most * 2 / 3, 1), "The tip of the cook who made two dishes of three")
+	CHECK_SAME(cook_record.owed_tips + helper_record.owed_tips, most, "The tips of both cooks")
+	CHECK_SAME(get_bank(cook) + get_bank(helper), 0, "The accounts of the cooks before the evening")
+	enterprise.pay_day()
+	CHECK_SAME(get_bank(cook) + get_bank(helper), most, "The accounts of the cooks after the evening")
+	CHECK_SAME(cook_record.owed_tips + helper_record.owed_tips, 0, "The tips owed after the evening")
+	for(var/odd in list(null, 0, -3, "5", list(1)))
+		commission = order_dishes(customer, item, list(cook))
+		CHECK_THAT(commission?.collect(customer, odd), "The order cannot be picked up with an odd tip: [show_value(odd)]")
+		CHECK_SAME(get_bank(customer), 5000, "The account after an odd tip: [show_value(odd)]")
+	GLOB.tod = "night"
+	commission = order_dishes(customer, item, list(cook))
+	set_bank(cook, 0)
+	commission.collect(customer, 3)
+	CHECK_SAME(get_bank(cook), 3, "The account of the cook right after a tip at night")
+	GLOB.tod = usual
+	commission = order_dishes(helper, item, list(helper))
+	CHECK_SAME(commission?.get_data(helper)["tip_max"], 0, "The highest tip for an own dish")
+	set_bank(helper, 5000)
+	CHECK_THAT(commission?.collect(helper, 5) && get_bank(helper) == 5000, "A cook leaves a tip for the own dish")
 
 /datum/enterprise_check/commissions/proc/check_late(mob/living/carbon/human/owner, mob/living/carbon/human/cook)
 	var/list/item = find_item(ENTERPRISE_MENU_KITCHEN)
@@ -166,6 +226,7 @@
 		owner.put_in_hands(cooked)
 		commission.hand_in(owner)
 	CHECK_SAME(enterprise.earned_round, 0, "The takings after the owner ordered a dish from themselves")
+	CHECK_SAME(enterprise.player_money, 0, "The money from townsfolk after the owner bought from the own house")
 	enterprise.earned_round = 0
 	var/mob/living/carbon/human/buyer = stage.hire(null, barman.body)
 	set_bank(buyer, 1000)

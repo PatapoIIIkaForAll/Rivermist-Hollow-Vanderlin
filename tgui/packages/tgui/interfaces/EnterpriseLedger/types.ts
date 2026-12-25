@@ -167,6 +167,7 @@ export type ChronicleKind =
   | 'closed'
   | 'tax'
   | 'withdrawn'
+  | 'deposited'
   | 'hired'
   | 'fired'
   | 'promoted'
@@ -180,6 +181,7 @@ export type ChronicleKind =
   | 'commission_asked'
   | 'commission_done'
   | 'commission_failed'
+  | 'tipped'
   | 'forged'
   | 'pickpocket'
   | 'guest_robbed'
@@ -226,6 +228,7 @@ export type DayData = {
 export type LevelPerk = {
   id: number;
   threshold: number;
+  player_limit: number | null;
   rent_share: number;
   eviction: number;
   menu_places: number;
@@ -307,6 +310,7 @@ export type ShiftData = {
   block: ShiftBlock | null;
   workers: string[];
   mine: BooleanLike;
+  short: BooleanLike;
   guests: number;
   served: number;
   missed: number;
@@ -326,6 +330,8 @@ export type HouseData = {
   zones: { id: string; open: BooleanLike }[];
   tax: number;
   can_withdraw: BooleanLike;
+  players: number;
+  players_limit: number | null;
 };
 
 export type PersonInfo = {
@@ -334,6 +340,7 @@ export type PersonInfo = {
   title: string | null;
   rank: number;
   wage: number | null;
+  owed: number | null;
   dismissed: BooleanLike;
   here: BooleanLike;
   shifts: number;
@@ -412,6 +419,7 @@ export type CommissionInfo = {
   left: number;
   ready: BooleanLike;
   mine: BooleanLike;
+  tip_max: number;
 };
 
 export type ExportInfo = {
@@ -797,6 +805,7 @@ export type Locale = {
     note: string;
     money: string;
     bank: string;
+    players: string;
     ownerLevel: string;
     grant: string;
     rooms: string;
@@ -808,6 +817,7 @@ export type Locale = {
     time: string;
     newDay: string;
     evening: string;
+    night: string;
     tired: string;
     moodWorse: string;
     moodBetter: string;
@@ -899,8 +909,11 @@ export type Locale = {
     start: string;
     stop: string;
     stopConfirm: string;
+    stopShort: string;
     join: string;
     quit: string;
+    quitConfirm: string;
+    quitShort: string;
     toMenu: string;
     left: string;
     closing: string;
@@ -928,10 +941,12 @@ export type Locale = {
     zones: Record<string, string>;
     zoneClosed: string;
     cash: string;
+    put: string;
     take: string;
     takeAll: string;
   };
   formatTax: (percent: number) => string;
+  formatPlayers: (sum: number, limit: number) => string;
   staff: {
     tabPeople: string;
     tabHands: string;
@@ -989,7 +1004,7 @@ export type Locale = {
     cancel: string;
   };
   formatWage: (wage: number) => string;
-  formatShifts: (shifts: number, paid: number) => string;
+  formatShifts: (shifts: number, paid: number, owed: number) => string;
   formatDebt: (days: number) => string;
   formatRoute: (points: number, max: number) => string;
   formatCustomer: (name: string) => string;
@@ -1119,6 +1134,8 @@ export type Locale = {
     now: string;
     next: string;
     threshold: string;
+    playerLimit: string;
+    playerAny: string;
     rentShare: string;
     eviction: string;
     evictionNever: string;

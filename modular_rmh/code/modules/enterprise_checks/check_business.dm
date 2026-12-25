@@ -32,12 +32,12 @@
 	CHECK_SAME(taken, 120, "The coins the owner got")
 	for(var/obj/item/coin/coin as anything in coins)
 		enterprise.ledgers[1].item_interaction(owner, coin)
-		CHECK_THAT(!QDELETED(coin), "The till has swallowed the coins of the owner")
-	CHECK_SAME(enterprise.book_balance, 180, "The till after the owner tried to put the coins back")
-	CHECK_SAME(enterprise.earned_round, 300, "What goes into the save after the owner took money")
+		CHECK_THAT(QDELETED(coin), "The till has not taken the coins of the owner back")
+	CHECK_SAME(enterprise.book_balance, 300, "The till after the owner put the coins back")
+	CHECK_SAME(enterprise.earned_round, 300, "What goes into the save after the owner took money and put it back")
 	for(var/amount in list(-5, 0, null, "50", 1.4))
 		use(enterprise, owner, "withdraw", list("amount" = amount))
-	CHECK_SAME(enterprise.book_balance, 179, "The till after odd requests")
+	CHECK_SAME(enterprise.book_balance, 299, "The till after odd requests")
 	for(var/obj/item/coin/coin in owner.get_all_gear())
 		qdel(coin)
 
@@ -125,14 +125,6 @@
 	CHECK_SAME(record.wage, 0, "The lowest wage")
 	use(enterprise, recruit, "wage", list("id" = record.uid, "wage" = 50))
 	CHECK_SAME(record.wage, 0, "The wage a worker set for themselves")
-	record.wage = 100
-	enterprise.book_balance = 1000
-	set_bank(recruit, 0)
-	CHECK_SAME(enterprise.pay_wage(recruit, 0.5), 50, "The pay for half a shift")
-	CHECK_THAT(get_bank(recruit) > 0, "The wage has not reached the account")
-	enterprise.book_balance = 30
-	CHECK_SAME(enterprise.pay_wage(recruit, 1), 30, "The pay from a till that is nearly empty")
-	CHECK_SAME(enterprise.book_balance, 0, "The till after the wage")
 	CHECK_THAT(use(enterprise, owner, "partner", list("id" = record.uid, "partner" = TRUE)) && enterprise.is_owner(recruit), "The owner cannot name a co-owner")
 	var/datum/enterprise_employee/cook_record = enterprise.get_employee(cook)
 	CHECK_THAT(!use(enterprise, recruit, "partner", list("id" = cook_record.uid, "partner" = TRUE)), "A co-owner can name co-owners")

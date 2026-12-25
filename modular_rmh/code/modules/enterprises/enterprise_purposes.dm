@@ -91,7 +91,7 @@
 		to_chat(sleeper, span_warning(russian ? "На счёте нет [due] за ночлег: сон не прибавил сил." : "My account cannot cover the [due] for the night: the sleep gave me no strength."))
 		return FALSE
 	if(due)
-		enterprise.earn(due)
+		enterprise.take_payment(sleeper, due)
 		enterprise.night_fees[who] = paid + due
 		enterprise.note_room_chronicle("night", room, list("paid" = due))
 		to_chat(sleeper, span_notice(russian ? "За ночлег со счёта списано [due]." : "The night has cost me [due] from my account."))
@@ -143,25 +143,17 @@
 	var/datum/enterprise/enterprise = room.enterprise
 	if(level > ENTERPRISE_MAX_LEVEL)
 		return null
-	. = list(
+	return list(
 		russian ? "Цена за ночь: бесплатно" : "Price per night: free",
 		enterprise.describe_rest(level, russian),
 	)
-	if(level < ENTERPRISE_LEVEL_WOOD)
-		return
-	var/share = "[ENTERPRISE_STAFF_BONUS_SHARE * 100]%"
-	. += russian \
-		? "Раз в день на счёт: [share] выручки, от [ENTERPRISE_STAFF_BONUS_MIN] до [ENTERPRISE_STAFF_BONUS_MAX]" \
-		: "Once a day to the account: [share] of the takings, from [ENTERPRISE_STAFF_BONUS_MIN] to [ENTERPRISE_STAFF_BONUS_MAX]"
 
 /datum/enterprise_room_template/staff_quarters/on_rest(datum/enterprise_room/room, mob/living/carbon/human/sleeper)
 	var/datum/enterprise/enterprise = room.enterprise
 	if(!enterprise.is_staff(sleeper) || room.level < ENTERPRISE_LEVEL_WOOD)
 		return FALSE
-	var/russian = get_preferred_ui_language(sleeper) == "ru"
-	enterprise.pay_staff_share(sleeper, russian)
 	if(!room.is_in_order())
-		to_chat(sleeper, span_warning(russian ? "Комната не в порядке, и сон не прибавил сил." : "The room is not in order, and the sleep gave me no strength."))
+		to_chat(sleeper, span_warning(get_preferred_ui_language(sleeper) == "ru" ? "Комната не в порядке, и сон не прибавил сил." : "The room is not in order, and the sleep gave me no strength."))
 		return FALSE
 	return enterprise.give_rest_buff(sleeper, room.level)
 
@@ -415,7 +407,6 @@
 /datum/enterprise
 	var/list/rested_today = list()
 	var/list/night_fees = list()
-	var/list/staff_shares = list()
 	var/list/rest_stats = list(
 		"Endurance +1, Constitution +1",
 		"Strength +1, Endurance +1",
@@ -479,20 +470,6 @@
 	if(!buff_type)
 		return FALSE
 	sleeper.apply_status_effect(buff_type)
-	return TRUE
-
-/datum/enterprise/proc/get_staff_bonus()
-	return clamp(round(earned_today * ENTERPRISE_STAFF_BONUS_SHARE), ENTERPRISE_STAFF_BONUS_MIN, ENTERPRISE_STAFF_BONUS_MAX)
-
-/datum/enterprise/proc/pay_staff_share(mob/living/carbon/human/sleeper, russian)
-	var/datum/weakref/who = WEAKREF(sleeper)
-	if(staff_shares[who])
-		return FALSE
-	var/bonus = get_staff_bonus()
-	if(!SStreasury.give_money_account(bonus, sleeper, "[name] wages"))
-		return FALSE
-	staff_shares[who] = TRUE
-	to_chat(sleeper, span_notice(russian ? "За день работы на счёт пришло [bonus]." : "The day's work has brought [bonus] to my account."))
 	return TRUE
 
 /datum/enterprise/proc/handle_rest(mob/living/carbon/human/sleeper)

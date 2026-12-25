@@ -4,7 +4,6 @@
 
 /datum/enterprise_check/money/conduct()
 	var/mob/living/carbon/human/owner = stage.hire_owner()
-	var/mob/living/carbon/human/stranger = stage.hire(null, owner)
 	CHECK_THAT(enterprise.earn(100), "The house cannot earn")
 	CHECK_THAT(!enterprise.earn(0) && !enterprise.earn(-5), "The house earns nothing or less")
 	CHECK_SAME(enterprise.book_balance, 100, "The book")
@@ -15,12 +14,6 @@
 	CHECK_THAT(enterprise.pay(owner, 120, "a check"), "The house cannot pay from the book and the account")
 	CHECK_SAME(enterprise.book_balance, 0, "The book after the payment")
 	CHECK_SAME(get_bank(owner), 30, "The account after the payment")
-	var/obj/structure/fake_machine/enterprise_ledger/ledger = enterprise.ledgers[1]
-	var/obj/item/coin/silver/purse = new(get_turf(owner), 3)
-	for(var/mob/living/carbon/human/payer as anything in list(stranger, owner))
-		ledger.item_interaction(payer, purse)
-		CHECK_THAT(!QDELETED(purse) && enterprise.book_balance == 0, "Coins can be put into the till")
-	qdel(purse)
 	enterprise.book_balance = 50
 	for(var/amount in list(1, 9, 10, 57, 100, 1234))
 		var/list/coins = enterprise_make_coins(amount, get_turf(owner))
@@ -93,6 +86,7 @@
 	name_ru = "Уровень владельца, дары и сохранение между раундами"
 	needs_purposes = list(ENTERPRISE_PURPOSE_GUEST_ROOM)
 	var/owner_key = "enterprisecheckowner"
+	var/heir_key = "enterprisecheckownerheir"
 
 /datum/enterprise_check/owner_levels/conduct()
 	forget_owner()
@@ -112,6 +106,7 @@
 	check_grades(owner)
 	check_savings(owner)
 	check_growth(owner)
+	check_players(owner)
 	forget_owner()
 
 /datum/enterprise_check/owner_levels/proc/check_gift(level)
@@ -225,5 +220,70 @@
 	enterprise.welcome_owner(owner, owner_key)
 	CHECK_SAME(enterprise.owner_level, 1, "The owner level in the next round")
 
+/datum/enterprise_check/owner_levels/proc/start_round(mob/living/carbon/human/owner, gathered = 0)
+	enterprise.set_owner_level(0)
+	enterprise.owner_ckey = null
+	enterprise.earned_round = 0
+	enterprise.player_money = 0
+	enterprise.earn_from_players(gathered)
+	enterprise.welcome_owner(owner, owner_key)
+
+/datum/enterprise_check/owner_levels/proc/get_saved_players(key = owner_key)
+	return enterprise.read_saved(key, "players")?["sum"]
+
+/datum/enterprise_check/owner_levels/proc/check_players(mob/living/carbon/human/owner)
+	enterprise.save_prestige(owner_key, 0, list())
+	enterprise.save_player_money(owner_key, 0, 0)
+	start_round(owner)
+	enterprise.earn_from_players(700)
+	CHECK_THAT(enterprise.bank_experience(), "The money from townsfolk is not saved at the end of the round")
+	CHECK_SAME(get_saved_players(), 700, "The money from townsfolk in the save")
+	start_round(owner)
+	enterprise.earn_from_players(100)
+	CHECK_SAME(enterprise.earned_round, 50, "The takings of the second round after 700 of 750 in the first one")
+	enterprise.bank_experience()
+	CHECK_SAME(get_saved_players(), 750, "The money from townsfolk in the save after two rounds")
+	start_round(owner)
+	enterprise.earn_from_players(100)
+	CHECK_SAME(enterprise.earned_round, 0, "The takings of a round after the limit was reached")
+	enterprise.earn(enterprise.prestige_thresholds[1])
+	enterprise.bank_experience()
+	start_round(owner)
+	CHECK_SAME(enterprise.owner_level, 1, "The level of an owner whose guests paid for it")
+	enterprise.earn_from_players(1000)
+	CHECK_SAME(enterprise.earned_round, 1000, "The takings on a new level that knows nothing of the old limit")
+	enterprise.save_prestige(owner_key, 0, list())
+	enterprise.save_player_money(owner_key, 0, 700)
+	start_round(owner, 600)
+	CHECK_SAME(enterprise.earned_round, 50, "The takings gathered before the owner came")
+	enterprise.coins_out = 40
+	enterprise.earn(10)
+	enterprise.welcome_owner(owner, owner_key)
+	CHECK_SAME(enterprise.coins_out, 40, "The coins taken out of the till after the owner came back")
+	CHECK_SAME(enterprise.earned_round, 60, "The takings after the owner came back")
+	enterprise.welcome_owner(owner, heir_key)
+	CHECK_SAME(get_saved_players(), 750, "The money from townsfolk in the save of an owner who gave way to another one")
+	CHECK_SAME(enterprise.player_money + enterprise.coins_out + enterprise.earned_round, 0, "What the next owner inherits")
+	enterprise.earn_from_players(100)
+	CHECK_SAME(enterprise.earned_round, 100, "The takings of the next owner")
+	check_journal(owner)
+
+/datum/enterprise_check/owner_levels/proc/check_journal(mob/living/carbon/human/owner)
+	var/mob/living/carbon/human/payer = stage.hire(null, owner)
+	enterprise.save_prestige(owner_key, 0, list())
+	enterprise.save_player_money(owner_key, 0, 0)
+	start_round(owner)
+	enterprise.take_payment(payer, 300)
+	enterprise.owner_ckey = null
+	CHECK_THAT(enterprise.recover_journal(), "The money from townsfolk cannot be read back after a crash")
+	CHECK_SAME(get_saved_players(), 300, "The money from townsfolk in the save after a crash")
+	start_round(owner)
+	enterprise.take_payment(payer, 100)
+	CHECK_THAT(fexists(enterprise.get_journal_path()), "The payment is not written down in case of a crash")
+	enterprise.return_payment(payer, 100)
+	CHECK_SAME(enterprise.earned_round, 0, "The takings after the only payment went back")
+	CHECK_THAT(!fexists(enterprise.get_journal_path()), "A payment that went back would be counted after a crash")
+
 /datum/enterprise_check/owner_levels/proc/forget_owner()
 	forget_saves(owner_key)
+	forget_saves(heir_key)

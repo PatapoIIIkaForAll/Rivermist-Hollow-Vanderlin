@@ -16,6 +16,7 @@
 		"set_open",
 		"set_zone",
 		"withdraw",
+		"deposit",
 		"offer_job",
 		"dismiss",
 		"recall",
@@ -31,12 +32,14 @@
 		"cook_clear",
 		"commission_give",
 		"commission_take",
-		"request_post",
-		"request_cancel",
+		"commission_ask",
+		"commission_cancel",
 		"survey_again",
 		"call_guest",
 		"menu_set",
+		"menu_ready",
 		"menu_clear",
+		"refresh",
 		"nonsense",
 	)
 	var/list/room_actions = list(
@@ -102,7 +105,7 @@
 
 /datum/enterprise_check/windows/proc/check_book(mob/living/carbon/human/viewer)
 	var/list/shown = read_window(enterprise, viewer)
-	for(var/key in list("pages", "can_manage", "is_staff", "shifts", "book_balance", "guests", "menu", "annex", "chronicle"))
+	for(var/key in list("pages", "can_manage", "is_staff", "house", "shifts", "book_balance", "guests", "menu", "annex", "chronicle"))
 		CHECK_THAT(!isnull(shown[key]), "The book does not send [key]")
 	CHECK_SAME(!!shown["can_manage"], enterprise.is_manager(viewer), "The right to manage in the book")
 	CHECK_SAME(length(shown["shifts"]), length(enterprise.shift_types), "The shifts in the book")
@@ -155,6 +158,7 @@
 		"page",
 		"room",
 		"shift",
+		"tip",
 		"z",
 	)
 	for(var/oddity in oddities)
@@ -179,6 +183,7 @@
 		"earned_round" = "earned_round",
 		"earned_today" = "earned_today",
 		"owner_level" = "owner_level",
+		"players" = "player_money",
 	)
 	for(var/field in fields)
 		use(enterprise, owner, "debug_set", list("field" = field, "value" = 3))
@@ -202,7 +207,7 @@
 	use(enterprise, owner, "debug_clear_patrons")
 	CHECK_SAME(length(enterprise.patrons), 0, "The guests after the debug page sent them away")
 	CHECK_THAT(isnull(enterprise.brawl), "The brawl goes on without guests")
-	for(var/action in list("debug_new_day", "debug_evening", "debug_orders", "debug_tired", "debug_grant", "debug_shift_rest"))
+	for(var/action in list("debug_new_day", "debug_evening", "debug_night", "debug_orders", "debug_tired", "debug_grant", "debug_shift_rest"))
 		use(enterprise, owner, action)
 #else
 	CHECK_THAT(!("debug" in read_window(enterprise, owner)["pages"]), "The debug page is in a build for players")

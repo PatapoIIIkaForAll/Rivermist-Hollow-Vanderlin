@@ -43,6 +43,7 @@ const STRINGS = {
     done: 'Done',
     give: 'Hand in',
     take: 'Pick up',
+    tip: (most: number) => `A tip, up to ${most}:`,
     cancel: 'Call off',
     ready: 'Ready',
     left: (minutes: number) => `${minutes} min left`,
@@ -64,6 +65,7 @@ const STRINGS = {
     done: 'Сдано',
     give: 'Сдать',
     take: 'Забрать',
+    tip: (most: number) => `Чаевые, до ${most}:`,
     cancel: 'Отменить',
     ready: 'Готово',
     left: (minutes: number) => `ещё ${minutes} мин`,
@@ -135,6 +137,37 @@ const RequestForm = (props: {
   );
 };
 
+const PickUp = (props: { t: Texts; commission: CommissionInfo }) => {
+  const { t, commission } = props;
+  const { act } = useBackend();
+  const [asked, setAsked] = useState(0);
+  const most = commission.tip_max;
+  const tip = Math.min(asked, most);
+  return (
+    <div className="QuestBoard__Request">
+      {!!most && (
+        <>
+          <span>{t.tip(most)}</span>
+          <NumberInput
+            width="4em"
+            minValue={0}
+            maxValue={most}
+            step={1}
+            value={tip}
+            onChange={setAsked}
+          />
+        </>
+      )}
+      <Button
+        icon="basket-shopping"
+        onClick={() => act('commission_take', { id: commission.id, tip })}
+      >
+        {t.take}
+      </Button>
+    </div>
+  );
+};
+
 const CommissionRow = (props: {
   t: Texts;
   russian: boolean;
@@ -174,12 +207,7 @@ const CommissionRow = (props: {
           </Button>
         )}
         {!!commission.mine && !!commission.ready && (
-          <Button
-            icon="basket-shopping"
-            onClick={() => send('commission_take')}
-          >
-            {t.take}
-          </Button>
+          <PickUp t={t} commission={commission} />
         )}
         {!!commission.mine && !commission.ready && !commission.given && (
           <Button icon="xmark" onClick={() => send('commission_cancel')}>

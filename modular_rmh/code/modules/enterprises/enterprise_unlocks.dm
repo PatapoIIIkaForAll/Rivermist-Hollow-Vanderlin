@@ -59,6 +59,7 @@
 	if(level == owner_level)
 		return FALSE
 	owner_level = level
+	player_money = 0
 	trim_menu()
 	schedule_evictions()
 	for(var/datum/enterprise_room/room as anything in rooms)

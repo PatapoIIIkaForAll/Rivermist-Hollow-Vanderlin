@@ -61,7 +61,7 @@
 /datum/enterprise_check/shifts/proc/check_shift(datum/enterprise_shift/shift, mob/living/carbon/human/worker)
 	var/what = "The [shift.id] shift"
 	CHECK_NEEDED(use(enterprise, worker, "shift_start", list("shift" = shift.id)), "[what] did not start")
-	CHECK_THAT(shift.active && shift.is_worker(worker) && shift.is_attended(), "[what] does not know its worker")
+	CHECK_THAT(shift.active && shift.is_worker(worker) && shift.is_present(worker), "[what] does not know its worker")
 	var/money = enterprise.book_balance
 	var/list/mob/living/simple_animal/enterprise_patron/guests = list()
 	for(var/index in 1 to shift.crowd)
@@ -90,7 +90,7 @@
 	CHECK_SAME(enterprise.book_balance, money + shift.earned, "[what]: the book after the meals")
 	CHECK_THAT(shift.earned > 0, "[what] has earned nothing")
 	var/list/shown = find_shown(shift, worker)
-	CHECK_THAT(shown["active"] && shown["mine"] && shown["served"] == shift.served, "[what] is shown wrong in the book")
+	CHECK_THAT(shown["active"] && shown["mine"] && shown["short"] && shown["served"] == shift.served, "[what] is shown wrong in the book")
 	CHECK_THAT(use(enterprise, worker, "shift_stop", list("shift" = shift.id)), "[what] cannot be stopped")
 	CHECK_THAT(shift.closing, "[what] does not close")
 	clear_guests()
@@ -158,7 +158,7 @@
 /datum/enterprise_check/shifts/proc/check_absence(datum/enterprise_shift/shift, mob/living/carbon/human/worker)
 	CHECK_NEEDED(use(enterprise, worker, "shift_start", list("shift" = shift.id)), "The shift did not start for the last time")
 	stage.audience.present -= worker
-	CHECK_THAT(!shift.is_attended(), "The shift does not notice that the worker is away")
+	CHECK_THAT(!shift.is_present(worker), "The shift does not notice that the worker is away")
 	shift.next_guest = INFINITY
 	shift.tick()
 	CHECK_THAT(!shift.closing, "The shift closes as soon as the worker is away")
