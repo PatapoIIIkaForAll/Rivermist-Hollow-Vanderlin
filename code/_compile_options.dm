@@ -108,11 +108,11 @@
 //RMH EDITED END
 
 #ifdef LOWMEMORYMODE
-#if defined(TAVERN_TEST) //RMH EDITED - was #ifdef ABSOLUTE_MINIMUM_MODE, the tavern map is asked first
-#define FORCE_MAP "tavern_test"
-#define FORCE_MAP_DIRECTORY "_maps"
-#elif defined(ABSOLUTE_MINIMUM_MODE)
+#ifdef ABSOLUTE_MINIMUM_MODE
 #define FORCE_MAP "minimal_test"
+#define FORCE_MAP_DIRECTORY "_maps"
+#elif defined(TAVERN_TEST) //RMH EDITED - the tavern map, only when ABSOLUTE_MINIMUM_MODE is off
+#define FORCE_MAP "tavern_test"
 #define FORCE_MAP_DIRECTORY "_maps"
 #else
 #define FORCE_MAP "roguetest"

@@ -1270,6 +1270,16 @@ $tiers: (
   scrollbar-gutter: stable;
 }
 
+.RmhTavern__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
 .RmhTavern__windowFoot {
   display: flex;
   flex: 0 0 auto;

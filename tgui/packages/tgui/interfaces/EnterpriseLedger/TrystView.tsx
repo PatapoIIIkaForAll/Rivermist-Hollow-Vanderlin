@@ -1,7 +1,7 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
 import { useEffect, useState } from 'react';
-import { Box, Button, ProgressBar, Stack } from 'tgui-core/components';
+import { Box, Button, ProgressBar } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
@@ -21,10 +21,10 @@ const Countdown = (props: { start: number; locale: Locale }) => {
 };
 
 const Ecstasy = (props: { name: string; value: number }) => (
-  <Stack.Item>
+  <div>
     <Box mb={0.5}>{props.name}</Box>
-    <ProgressBar value={props.value} maxValue={100} color="pink" />
-  </Stack.Item>
+    <ProgressBar value={props.value} maxValue={100} />
+  </div>
 );
 
 export const EnterpriseTrystView = (props: { locale: Locale }) => {
@@ -36,34 +36,41 @@ export const EnterpriseTrystView = (props: { locale: Locale }) => {
     <Window
       title={text.title}
       width={380}
-      height={mutual ? 260 : 210}
+      height={mutual ? 274 : 228}
       theme="rmh-tavern"
     >
       <Window.Content>
         <div className="RmhTavern RmhTavern--window">
-          <Stack vertical>
-            <Ecstasy name={data.partner} value={data.partner_pct} />
-            {mutual && <Ecstasy name={text.you} value={data.own_pct} />}
-            <Stack.Item>
+          <div className="RmhTavern__windowBody">
+            <div className="RmhTavern__stack">
+              <Ecstasy name={data.partner} value={data.partner_pct} />
+              {mutual && <Ecstasy name={text.you} value={data.own_pct} />}
               <Countdown key={data.left} start={data.left} locale={locale} />
-            </Stack.Item>
-            <Stack.Item>
-              {(data.steps || []).map((step) => (
-                <Button
-                  key={step}
-                  selected={data.last === step}
-                  onClick={() => act('step', { id: step })}
-                >
-                  {text.steps[step]}
-                </Button>
-              ))}
-            </Stack.Item>
-            <Stack.Item>
-              <Button icon="door-open" onClick={() => act('leave')}>
-                {text.leave}
-              </Button>
-            </Stack.Item>
-          </Stack>
+              <div className="RmhTavern__steps">
+                {(data.steps || []).map((step) => (
+                  <Button
+                    key={step}
+                    fluid
+                    textAlign="center"
+                    selected={data.last === step}
+                    onClick={() => act('step', { id: step })}
+                  >
+                    {text.steps[step]}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="RmhTavern__windowFoot">
+            <Button
+              fluid
+              icon="door-open"
+              textAlign="center"
+              onClick={() => act('leave')}
+            >
+              {text.leave}
+            </Button>
+          </div>
         </div>
       </Window.Content>
     </Window>
