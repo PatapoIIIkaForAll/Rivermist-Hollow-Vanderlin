@@ -306,9 +306,9 @@
 	var/datum/enterprise/enterprise = hand.enterprise
 	var/obj/item/dish = (order.dish_type && !order.find_served(FALSE)) ? enterprise.find_ready_dish(order.dish_type) : null
 	spot = dish ? enterprise.get_note_stand(get_turf(dish), worker) : enterprise.find_bar_stand(worker)
-	var/turf/table = order.get_nearest_spot()
+	var/turf/table = order?.get_nearest_spot()
 	table_stand = table ? enterprise.get_note_stand(table, worker) : null
-	if(!spot || !table_stand)
+	if(order && (!spot || !table_stand))
 		order.retry_at = world.time + ENTERPRISE_HAND_CLEAN_TIME
 
 /datum/enterprise_chore/carry/Destroy()

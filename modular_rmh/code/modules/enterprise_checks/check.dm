@@ -66,6 +66,21 @@
 		stoplag(world.tick_lag * 2)
 	return ready.Invoke()
 
+/datum/enterprise_check/proc/start_slowly(datum/callback/action)
+	var/limit = Master.current_ticklimit
+	Master.current_ticklimit = 0
+	action.InvokeAsync()
+	Master.current_ticklimit = limit
+
+/datum/enterprise_check/proc/do_at_once(datum/callback/action)
+	var/limit = Master.current_ticklimit
+	Master.current_ticklimit = INFINITY
+	. = action.Invoke()
+	Master.current_ticklimit = limit
+
+/datum/enterprise_check/proc/is_planner_awake()
+	return SSai_controllers.state != SS_SLEEPING
+
 /datum/enterprise_check/proc/use(datum/target, mob/user, action, list/params)
 	enterprise.pressed -= user.ckey
 	return use_at_once(target, user, action, params)
@@ -138,10 +153,11 @@
 /datum/enterprise_check/proc/has_asked(mob/living/simple_animal/enterprise_patron/guest, line_id)
 	var/datum/enterprise_order/order = guest.meal_order
 	var/what = (order.dish_name && order.drink_name) ? "[order.dish_name] and the [order.drink_name]" : order.get_title()
-	for(var/line in guest.get_lines(line_id) | GLOB.enterprise_folk_lines[line_id])
-		for(var/said in guest.remarks)
-			if(findtext(said, replacetext(line, "%WHAT", what)))
-				return TRUE
+	for(var/section in list(line_id, "[line_id]/[guest.get_line_key()]"))
+		for(var/line in GLOB.enterprise_folk_lines[section])
+			for(var/said in guest.remarks)
+				if(findtext(said, replacetext(line, "%WHAT", what)))
+					return TRUE
 	return FALSE
 
 /datum/enterprise_check/proc/invite(patron_type = /mob/living/simple_animal/enterprise_patron, list/goals)
@@ -158,13 +174,14 @@
 	return guest
 
 /datum/enterprise_check/proc/settle(mob/living/simple_animal/enterprise_patron/guest)
+	wait_until(CALLBACK(src, PROC_REF(is_planner_awake)))
 	for(var/attempt in 1 to 3)
 		if(QDELETED(guest) || guest.leaving)
 			return FALSE
 		guest.goal_stage = ENTERPRISE_PATRON_STAGE_SEEK
 		guest.stop_walking()
 		var/datum/ai_planning_subtree/enterprise_patron/plan = get_plan(guest)
-		var/turf/target = plan?.find_target(guest)
+		var/turf/target = plan ? do_at_once(CALLBACK(plan, TYPE_PROC_REF(/datum/ai_planning_subtree/enterprise_patron, find_target), guest)) : null
 		if(!target)
 			return FALSE
 		guest.forceMove(target)

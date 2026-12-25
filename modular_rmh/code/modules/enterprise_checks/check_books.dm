@@ -203,10 +203,18 @@
 	CHECK_THAT(length(pictures.assets), "The handbook has no pictures")
 	for(var/russian in list(FALSE, TRUE))
 		var/chapter = -1
+		var/rows = 0
 		for(var/line in enterprise_read_lines(enterprise_book_path(russian)))
 			var/mark = copytext(line, 1, 3)
-			if(mark == "# ")
-				chapter++
+			switch(mark)
+				if("# ")
+					chapter++
+					rows = 0
+				if("##")
+					rows = 0
+				if("! ")
+					rows++
+					CHECK_THAT(rows <= CHECK_SHEET_PICTURES, "A sheet in the chapter [chapter] of the handbook is longer than its page")
 			var/list/keys = enterprise_book_picture_keys(line)
 			for(var/key in keys)
 				var/list/look = enterprise_book_look(key)

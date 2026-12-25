@@ -25,7 +25,7 @@
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(ENTERPRISE_PATRON_STAGE_SEEK)
 			var/turf/target = find_target(patron)
-			if(QDELETED(patron) || patron.get_goal() != goal)
+			if(QDELETED(patron) || patron.get_goal() != goal || patron.goal_stage != ENTERPRISE_PATRON_STAGE_SEEK)
 				return SUBTREE_RETURN_FINISH_PLANNING
 			if(!target)
 				nothing_found(patron)
@@ -93,7 +93,7 @@
 		if(patron.table_set)
 			break
 		var/datum/enterprise_seating/free_set = house.find_seating(FALSE, house.get_claimed_seats(patron), patron, patron.slip_stay > 0)
-		if(!free_set)
+		if(!free_set || patron.get_goal() != goal)
 			return null
 		patron.take_seat(free_set)
 	return patron.claim_seat(patron.table_set?.get_free_chair(house.get_claimed_seats(patron), patron))

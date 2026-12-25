@@ -11,6 +11,7 @@
 		CHECK_SAME(enterprise.owner_level, level, "The owner level")
 		check_level(level, owner)
 		CHECK_TICK
+	check_book()
 
 /datum/enterprise_check/unlocks/proc/list_ids(list/rows, key = "id")
 	. = list()
@@ -72,7 +73,6 @@
 		CHECK_THAT(kind["weight"] > 0, "[what] sees [kind["id"]] who never comes")
 	check_guest(level, mood, trouble)
 	check_meal(level, kitchen)
-	check_book(level)
 
 /datum/enterprise_check/unlocks/proc/check_guest(level, mood, trouble)
 	var/mob/living/simple_animal/enterprise_patron/guest = invite()
@@ -117,24 +117,21 @@
 /datum/enterprise_check/unlocks/proc/count_in(text, part)
 	return length(splittext(text, part)) - 1
 
-/datum/enterprise_check/unlocks/proc/check_book(level)
+/datum/enterprise_check/unlocks/proc/check_book()
 	var/list/english = enterprise_book_sheets(enterprise, FALSE)
 	var/list/russian = enterprise_book_sheets(enterprise, TRUE)
-	var/top = length(enterprise.prestige_thresholds)
-	CHECK_SAME(length(russian), length(english), "The sheets of the two handbooks on the level [level]")
+	CHECK_SAME(length(russian), length(english), "The sheets of the two handbooks")
 	for(var/list/sheets as anything in list(english, russian))
 		var/in_russian = sheets == russian
-		var/what = "The [in_russian ? "Russian" : "English"] handbook on the level [level]"
+		var/what = "The [in_russian ? "Russian" : "English"] handbook"
 		var/text = sheets.Join()
-		for(var/chapter in 0 to top)
+		for(var/chapter in 0 to length(enterprise.prestige_thresholds))
 			CHECK_SAME(count_in(text, "<h2>[in_russian ? "Глава" : "Chapter"] [chapter]. "), 1, "[what]: the opening of the chapter [chapter]")
-		CHECK_SAME(count_in(text, "<b>[in_russian ? "Открыто" : "Open"]</b>"), level + 1, "[what]: the chapters that are open")
-		CHECK_SAME(count_in(text, "<b>[in_russian ? "Закрыто" : "Closed"]</b>"), top - level, "[what]: the chapters that are closed")
 		for(var/index in 1 to length(sheets))
 			var/sheet = sheets[index]
 			CHECK_SAME(copytext(sheet, 1, 5), "<h2>", "[what]: the start of the sheet [index]")
 			CHECK_SAME(is_russian(sheet), in_russian, "[what]: the language of the sheet [index]")
-			for(var/leftover in list("{", "}", " | ", "<br><br>", "<p></p>"))
+			for(var/leftover in list("{", "}", "%", " | ", "<br><br>", "<p></p>"))
 				CHECK_THAT(!findtext(sheet, leftover), "[what]: the sheet [index] keeps [leftover]")
 			for(var/tag in list("ul", "table", "p", "h2"))
 				CHECK_SAME(count_in(sheet, "<[tag]>"), count_in(sheet, "</[tag]>"), "[what]: the closed tags [tag] on the sheet [index]")

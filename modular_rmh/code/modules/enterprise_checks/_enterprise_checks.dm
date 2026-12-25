@@ -24,6 +24,7 @@
 #define CHECK_FAILURES_MAX 12
 #define CHECK_PACE (0.1 SECONDS)
 #define CHECK_PURSE 5000
+#define CHECK_SHEET_PICTURES 5
 #define CHECK_TREASURY 100000
 #define CHECK_REPORT_PATH "data/enterprise_check.json"
 #define CHECK_TRAIT_SOURCE "enterprise_check"
@@ -75,6 +76,7 @@
 #undef CHECK_FAILURES_MAX
 #undef CHECK_PACE
 #undef CHECK_PURSE
+#undef CHECK_SHEET_PICTURES
 #undef CHECK_TREASURY
 #undef CHECK_REPORT_PATH
 #undef CHECK_TRAIT_SOURCE

@@ -105,8 +105,10 @@
 	return (name && translated) ? "<span title=\"[enterprise_name_of(named_type, TRUE)]\">[name]</span>" : name
 
 /datum/enterprise_order/proc/choose_spot()
-	note_spot = enterprise.find_bar_stand(patron) || note_spot
-	note_table = enterprise.get_bar_piece(note_spot) || note_table
+	var/datum/enterprise/house = enterprise
+	note_spot = house.find_bar_stand(patron) || note_spot
+	if(note_spot)
+		note_table = house.get_bar_piece(note_spot) || note_table
 	return note_spot
 
 /datum/enterprise_order/proc/post_note()
@@ -497,7 +499,7 @@
 	return (lodging["taken"] + 1) * 2 <= lodging["rooms"]
 
 /datum/enterprise/proc/make_order(mob/living/simple_animal/enterprise_patron/patron, morning)
-	if(!find_bar_stand(patron))
+	if(!find_bar_stand(patron) || patron.leaving || patron.enterprise != src)
 		return null
 	var/list/drinks = get_offer(ENTERPRISE_MENU_BAR)
 	var/dish = pick_order(ENTERPRISE_MENU_KITCHEN, patron, patron.purse - get_cheapest_price(drinks))

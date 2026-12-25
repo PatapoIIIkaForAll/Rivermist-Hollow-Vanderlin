@@ -149,6 +149,8 @@
 	if(!chore && world.time >= next_search)
 		next_search = world.time + ENTERPRISE_HAND_SEARCH_TIME
 		take_chore(hand.find_chore())
+		if(!hand || leaving || floored_until)
+			return null
 	var/atom/goal = chore ? chore.get_spot() : hand.get_home()
 	near = chore?.near || is_crowded(goal)
 	if(!goal || is_at(goal))

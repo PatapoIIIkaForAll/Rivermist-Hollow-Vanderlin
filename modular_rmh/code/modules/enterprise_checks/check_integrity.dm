@@ -28,6 +28,7 @@
 		if(guest.room_key)
 			CHECK_THAT(guest.room_key.loc == guest, "[who] does not carry its own key")
 		if(guest.table_set)
+			CHECK_THAT(!guest.leaving, "[who] is on the way out and still holds a table")
 			CHECK_THAT(guest.table_set.get_patron() == guest, "[who] holds a table that does not know it")
 			CHECK_THAT(guest.table_set in guest.table_set.room?.seatings, "[who] holds a table that is gone")
 		if(guest.meal_order)

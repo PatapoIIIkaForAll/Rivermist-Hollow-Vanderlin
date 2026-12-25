@@ -94,7 +94,6 @@
 	var/list/usual_whims = enterprise.whim_chances
 	enterprise.whim_chances = list(100)
 	CHECK_SAME(enterprise.pick_order(ENTERPRISE_MENU_BAR, guest, CHECK_PURSE), regular.favourite, "The choice of the regular whose favourite is on the menu")
-	enterprise.whim_chances = usual_whims
 	var/list/shown = enterprise.get_regulars_data()[1]
 	CHECK_SAME(shown["state"], "here", "The state of the regular in the book")
 	CHECK_THAT(shown["offered"], "The favourite on the menu is shown as missing")
@@ -108,6 +107,8 @@
 	CHECK_THAT(!shown["offered"], "The favourite off the menu is shown as served")
 	var/other = enterprise.pick_from_offer(enterprise.get_offer(ENTERPRISE_MENU_BAR), guest, CHECK_PURSE)
 	CHECK_THAT(other && other != regular.favourite, "The regular asks for what is off the menu")
+	CHECK_SAME(enterprise.pick_order(ENTERPRISE_MENU_BAR, guest, CHECK_PURSE), regular.favourite, "The choice of the regular past the menu")
+	enterprise.whim_chances = usual_whims
 	listing.Cut()
 	listing += listed
 	CHECK_NEEDED(seat_to_wait(guest), "The regular asks for nothing")

@@ -152,6 +152,8 @@
 	name_ru = "Наёмные за работой: от заказа до чистого стола"
 	needs = list("hand_types", "guest_kinds")
 	slow = TRUE
+	var/planning = FALSE
+	var/atom/planned
 
 /datum/enterprise_check/hand_work/conduct()
 	var/mob/living/carbon/human/owner = stage.hire_owner()
@@ -164,6 +166,7 @@
 	check_bouncer(owner)
 	check_call(owner)
 	check_delivery(owner)
+	check_called_away(owner)
 
 /datum/enterprise_check/proc/stock_up(drink_type, amount = 300)
 	RETURN_TYPE(/obj/structure/fermentation_keg)
@@ -308,6 +311,50 @@
 	enterprise.return_advances()
 	CHECK_SAME(get_bank(buyer), price * 3, "The account after the cook was gone and the money came back")
 	CHECK_SAME(length(enterprise.cook_queue), 0, "The queue without a cook")
+
+/datum/enterprise_check/hand_work/proc/check_called_away(mob/living/carbon/human/owner)
+	clear_guests()
+	var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(ENTERPRISE_PATRON_GOAL_ORDER))
+	CHECK_NEEDED(seat_to_wait(guest), "The guest whose waitress is called away asks for nothing")
+	guest.meal_order.deadline = world.time + 10 MINUTES
+	stock_up(guest.meal_order.drink_type)
+	var/dish_type = guest.meal_order.dish_type
+	var/obj/item/dish = new dish_type(enterprise.get_pass_turf())
+	var/errors = GLOB.total_runtimes
+	var/datum/enterprise_hand/struck = start_planning(owner, /datum/enterprise_chore/carry)
+	CHECK_NEEDED(struck, "No waitress has gone for the dish of a guest")
+	struck.body.fall_down(1 MINUTES)
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_planned))), "The struck waitress is still thinking")
+	CHECK_THAT(!planned && !struck.body.chore, "The struck waitress goes on with her work")
+	qdel(struck)
+	guest.leave()
+	enterprise.order_delivery(dish, owner)
+	var/datum/enterprise_hand/gone = start_planning(owner, /datum/enterprise_chore/deliver)
+	CHECK_NEEDED(gone, "No waitress has gone for the dish of a buyer")
+	qdel(gone.body)
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_planned))), "The waitress who is gone is still thinking")
+	CHECK_SAME(GLOB.total_runtimes, errors, "The errors after the waitresses were called away")
+	qdel(gone)
+	qdel(dish)
+
+/datum/enterprise_check/hand_work/proc/start_planning(mob/living/carbon/human/owner, chore_type)
+	RETURN_TYPE(/datum/enterprise_hand)
+	var/datum/enterprise_hand/waitress = hire_hand(/datum/enterprise_hand/waitress, 3, owner)
+	if(!waitress)
+		return null
+	waitress.body.ai_controller.set_ai_status(AI_STATUS_OFF)
+	start_slowly(CALLBACK(src, PROC_REF(plan_work), waitress.body))
+	CHECK_THAT(planning, "The waitress finds the way at once, nothing can happen meanwhile")
+	CHECK_THAT(istype(waitress.body.chore, chore_type), "The waitress is up to [waitress.body.chore?.type] instead of [chore_type]")
+	return waitress
+
+/datum/enterprise_check/hand_work/proc/plan_work(mob/living/simple_animal/enterprise_folk/worker/worker)
+	planning = TRUE
+	planned = worker.plan()
+	planning = FALSE
+
+/datum/enterprise_check/hand_work/proc/has_planned()
+	return !planning
 
 /datum/enterprise_check/hand_work/proc/check_delivery(mob/living/carbon/human/owner)
 	var/datum/enterprise_hand/waitress = hire_hand(/datum/enterprise_hand/waitress, 3, owner)

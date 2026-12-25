@@ -104,7 +104,7 @@
 /datum/enterprise_chore/deliver/take()
 	var/obj/item/dish = delivery.dish_ref.resolve()
 	spot = dish ? hand.enterprise.get_note_stand(get_turf(dish), worker) : null
-	if(!spot)
+	if(!spot && delivery)
 		delivery.retry_at = world.time + ENTERPRISE_HAND_CLEAN_TIME
 
 /datum/enterprise_chore/deliver/give_up()

@@ -2,6 +2,8 @@
 	name = "Who comes and when"
 	name_ru = "Кто и когда приходит"
 	needs = list("guest_kinds")
+	var/searching = FALSE
+	var/turf/place_found
 
 /datum/enterprise_check/arrivals/conduct()
 	var/mob/living/carbon/human/owner = stage.hire_owner()
@@ -41,6 +43,10 @@
 		check_lines(guest)
 		guest?.leave()
 	check_crowded_door()
+	for(var/goal in list(ENTERPRISE_PATRON_GOAL_TABLE, ENTERPRISE_PATRON_GOAL_BAR))
+		check_survey_on_the_way(goal)
+	check_leaving_on_the_way()
+	check_seated_on_the_way()
 
 /datum/enterprise_check/arrivals/proc/check_crowded_door()
 	var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(ENTERPRISE_PATRON_GOAL_BAR))
@@ -59,6 +65,56 @@
 		stage.dismiss(bystander)
 	if(!QDELETED(guest))
 		guest.leave()
+
+/datum/enterprise_check/arrivals/proc/check_survey_on_the_way(goal)
+	var/mob/living/simple_animal/enterprise_patron/guest = start_search(goal)
+	CHECK_NEEDED(guest, "Nobody has come to look for a place")
+	enterprise.survey()
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_looked))), "A guest is still looking for the [goal]")
+	CHECK_THAT(place_found, "A guest found no [goal] because the rooms were looked over again on the way")
+	CHECK_SAME(!!guest.table_set, goal == ENTERPRISE_PATRON_GOAL_TABLE, "Whether the guest who looked for the [goal] holds a table")
+	check_integrity()
+	guest.leave()
+
+/datum/enterprise_check/arrivals/proc/check_leaving_on_the_way()
+	var/mob/living/simple_animal/enterprise_patron/guest = start_search(ENTERPRISE_PATRON_GOAL_TABLE)
+	CHECK_NEEDED(guest, "Nobody has come to change their mind")
+	guest.start_leaving()
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_looked))), "A guest who is leaving is still looking for a table")
+	CHECK_THAT(!place_found && !guest.table_set, "A guest who is leaving has taken a table")
+	check_integrity()
+	guest.leave()
+
+/datum/enterprise_check/arrivals/proc/check_seated_on_the_way()
+	var/mob/living/simple_animal/enterprise_patron/guest = start_search(ENTERPRISE_PATRON_GOAL_BAR, TRUE)
+	CHECK_NEEDED(guest, "Nobody has come to be seated by hand")
+	CHECK_THAT(settle(guest), "A guest who is still looking for a place cannot be seated")
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_looked))), "A guest who has sat down is still looking for a place")
+	CHECK_SAME(guest.goal_stage, ENTERPRISE_PATRON_STAGE_STAY, "What a guest does who sat down before the search was over")
+	guest.leave()
+
+/datum/enterprise_check/arrivals/proc/start_search(goal, whole = FALSE)
+	RETURN_TYPE(/mob/living/simple_animal/enterprise_patron)
+	var/mob/living/simple_animal/enterprise_patron/guest = invite(goals = list(goal))
+	if(!guest)
+		return null
+	guest.ai_controller.set_ai_status(AI_STATUS_OFF)
+	place_found = null
+	start_slowly(CALLBACK(src, PROC_REF(look_for_place), guest, whole))
+	CHECK_THAT(searching, "The way to the [goal] is found at once, nothing can happen meanwhile")
+	return guest
+
+/datum/enterprise_check/arrivals/proc/look_for_place(mob/living/simple_animal/enterprise_patron/guest, whole)
+	var/datum/ai_planning_subtree/enterprise_patron/plan = get_plan(guest)
+	searching = TRUE
+	if(whole)
+		plan.SelectBehaviors(guest.ai_controller, 1)
+	else
+		place_found = plan.find_target(guest)
+	searching = FALSE
+
+/datum/enterprise_check/arrivals/proc/has_looked()
+	return !searching
 
 /datum/enterprise_check/arrivals/proc/has_settled(mob/living/simple_animal/enterprise_patron/guest)
 	return QDELETED(guest) || guest.leaving || guest.goal_stage == ENTERPRISE_PATRON_STAGE_STAY

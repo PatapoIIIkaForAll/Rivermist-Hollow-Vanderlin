@@ -123,7 +123,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__dishPrice',
       title: 'Price',
-      text: 'What the products cost on the market today, times one and a half, plus your markup. Click the price to change it. Above 120% guests grumble, below the usual they are glad.',
+      text: 'What the products cost on the market today, plus your markup. Click the price to change it. High prices annoy the guests, low ones please them.',
     },
     {
       target: "[data-guide='ready']",

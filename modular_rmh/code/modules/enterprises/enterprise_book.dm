@@ -44,49 +44,23 @@
 				assets[name] = enterprise_book_picture(key)
 	return ..()
 
-/datum/enterprise/proc/get_book_numbers(level, russian)
-	var/static/list/places = list("one place", "two places", "three places", "four places", "five places")
-	var/static/list/places_ru = list("одно место", "два места", "три места", "четыре места", "пять мест")
-	. = list(
-		"portion" = ENTERPRISE_ORDER_DRINK_PORTION,
-		"low" = ENTERPRISE_MARKUP_MIN,
-		"fair" = ENTERPRISE_MARKUP_FAIR,
-		"dear" = ENTERPRISE_MARKUP_DEAR,
-		"high" = ENTERPRISE_MARKUP_MAX,
-		"shift" = ENTERPRISE_SHIFT_LENGTH / (1 MINUTES),
-		"players" = get_player_limit(level),
-		"share" = ENTERPRISE_STAFF_SHARE,
-		"share_min" = ENTERPRISE_STAFF_SHARE_MIN,
-		"share_max" = ENTERPRISE_STAFF_SHARE_MAX,
-		"patience" = ENTERPRISE_HAND_PATIENCE,
-		"buyout" = ENTERPRISE_BUYOUT_PERCENT,
-		"water" = ENTERPRISE_WATER_CAP,
-		"places" = get_level_value(russian ? places_ru : places, get_menu_places(level)),
-		"whim" = get_whim_chance(level),
-		"evict" = get_eviction_time(level) / (1 HOURS),
-		"rent" = get_patron_rent_percent(level),
-	)
-	for(var/room_level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
+/datum/enterprise/proc/get_book_numbers()
+	. = list()
+	for(var/room_level in ENTERPRISE_LEVEL_WOOD to ENTERPRISE_MAX_LEVEL)
 		.["night[room_level]"] = get_night_price(room_level)
-		.["cost[room_level]"] = get_level_value(upgrade_costs, room_level)
-		.["rest[room_level]"] = get_level_value(russian ? rest_stats_ru : rest_stats, room_level)
-		.["kitchen[room_level]"] = get_level_value(russian ? kitchen_stats_ru : kitchen_stats, room_level)
-		.["stock[room_level]"] = get_level_value(stock_caps, room_level)
-		.["drinks[room_level]"] = get_level_entry(drink_caps, room_level)
 
 /datum/enterprise_book
-	var/datum/enterprise/enterprise
 	var/russian
 	var/list/sheets = list()
 	var/list/chapters = list()
-	var/list/numbers = list()
+	var/list/numbers
 	var/group
 	var/gap = FALSE
 	var/written = FALSE
 
 /datum/enterprise_book/New(datum/enterprise/enterprise, russian)
-	src.enterprise = enterprise
 	src.russian = russian
+	numbers = enterprise.get_book_numbers()
 	for(var/line in enterprise_read_lines(enterprise_book_path(russian)))
 		read_line(line)
 	set_group(null)
@@ -140,20 +114,8 @@
 	written = FALSE
 
 /datum/enterprise_book/proc/start_chapter(title)
-	var/level = length(chapters)
+	start_sheet("[russian ? "Глава" : "Chapter"] [length(chapters)]. [title]")
 	chapters += title
-	numbers = enterprise.get_book_numbers(level, russian)
-	start_sheet("[russian ? "Глава" : "Chapter"] [level]. [title]")
-	var/news = russian ? "Есть с самого начала." : "Here from the start."
-	if(level)
-		var/sum = enterprise.prestige_thresholds[level]
-		news = russian ? "Заработок от [sum]." : "Takings of [sum] or more."
-	write("<p><i>[news]</i> <b>[get_state(level)]</b></p>")
-
-/datum/enterprise_book/proc/get_state(level)
-	if(enterprise.owner_level >= level)
-		return russian ? "Открыто" : "Open"
-	return russian ? "Закрыто" : "Closed"
 
 /datum/enterprise_book/proc/get_picture(line)
 	var/datum/asset/simple/enterprise_handbook/pictures = get_asset_datum(/datum/asset/simple/enterprise_handbook)
@@ -166,20 +128,18 @@
 	var/list/html = list(
 		"<h2>[russian ? "Главы" : "Chapters"]</h2>",
 		"<p>[russian \
-			? "Глава здесь то же, что уровень владельца: что на нём нового и как с этим работать. Справа то, сколько таверна должна заработать при вас за все раунды." \
-			: "A chapter here is an owner level: what is new on it and how to work with it. On the right is what the tavern has to earn with you over all rounds."]</p><br>",
+			? "Глава на каждый уровень владельца: что на нём нового и как с этим работать." \
+			: "A chapter for every owner level: what is new on it and how to work with it."]</p><br>",
 		"<table>",
 	)
 	for(var/index in 1 to length(chapters))
-		var/level = index - 1
-		var/sum = level ? enterprise.prestige_thresholds[level] : 0
-		html += "<tr><td><b>[level].</b></td><td>[chapters[index]]</td><td align=\"right\">[sum]</td><td><i>[get_state(level)]</i></td></tr>"
+		html += "<tr><td><b>[index - 1].</b></td><td>[chapters[index]]</td></tr>"
 	html += "</table>"
 	return html.Join()
 
 /proc/enterprise_book_sheets(datum/enterprise/enterprise, russian)
 	var/static/list/books = list()
-	var/key = "[enterprise.type] [enterprise.owner_level] [!!russian]"
+	var/key = "[enterprise.type] [!!russian]"
 	if(!books[key])
 		var/datum/enterprise_book/book = new(enterprise, russian)
 		books[key] = book.sheets

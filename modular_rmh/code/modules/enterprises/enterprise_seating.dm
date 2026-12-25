@@ -142,7 +142,12 @@
 				best = seating
 				best_rank = rank
 		found -= best
-		if(!istype(walker) || walker.can_walk_to(best.get_free_chair(claimed, asking)))
+		if(!istype(walker))
+			return best
+		var/reachable = walker.can_walk_to(best.get_free_chair(claimed, asking))
+		if(QDELETED(best))
+			return find_seating(bar, claimed, asking, nearest)
+		if(reachable)
 			return best
 	return null
 
