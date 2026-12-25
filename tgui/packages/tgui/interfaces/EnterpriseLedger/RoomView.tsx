@@ -159,7 +159,7 @@ const InfoPage = (props: RoomPageProps) => {
         </Fact>
         <Fact label={locale.room.level}>
           <Tier level={data.level}>
-            {locale.levelNames[data.level] || data.level}
+            {locale.gradeNames[data.level] || data.level}
           </Tier>
         </Fact>
         <Fact label={locale.room.floor}>{floors}</Fact>

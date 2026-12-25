@@ -2,6 +2,12 @@ import guide from './guide.ru';
 import reviews from './reviews.ru';
 import type { Locale } from './types';
 
+const gradeNames = ['Нет', 'Бедная', 'Хорошая', 'Дорогая', 'Великолепная'];
+
+const levelNames = gradeNames.map((name, level) =>
+  level ? `${name} отделка` : 'Без отделки',
+);
+
 const locale: Locale = {
   language: 'ru',
   guide: {
@@ -43,7 +49,8 @@ const locale: Locale = {
     },
   },
   purposeUnknown: 'Комната',
-  levelNames: ['Без отделки', 'Дерево', 'Железо и бронза', 'Серебро', 'Золото'],
+  levelNames,
+  gradeNames,
   guestKinds: {
     traveller: 'Путник',
     labourer: 'Работяга',
@@ -108,7 +115,7 @@ const locale: Locale = {
     parts: 'Состоит из',
     size: 'Размер',
     beds: 'Кровати',
-    level: 'Уровень',
+    level: 'Отделка',
     effect: 'Что даёт',
     effectNone: 'Ничего',
     seatings: 'Столов со стульями',
@@ -602,7 +609,7 @@ const locale: Locale = {
   formatTaskTrouble: (guest, trouble) => `${guest} ${trouble}`,
   formatTaskCalls: (left) => `Можно позвать гостей: ещё ${left}`,
   formatTaskUpgrade: (room, level) =>
-    `«${room}» можно поднять до уровня ${level}`,
+    `«${room}» можно улучшить: ${levelNames[level].toLowerCase()}`,
   formatTaskUpgradeCost: (cost, funds) =>
     `Стоит ${cost}, в кассе и на счёте ${funds}`,
   formatTaskDebt: (name) => `${name}: жалованье не заплачено`,
@@ -651,7 +658,7 @@ const locale: Locale = {
       case 'night':
         return `Ночлег в «${room}»: +${entry.paid}`;
       case 'upgrade':
-        return `«${room}»: новый уровень ${entry.level}`;
+        return `«${room}»: ${levelNames[entry.level || 0].toLowerCase()}`;
       case 'repair':
         return `«${room}»: починка за ${entry.paid}`;
       case 'damage':
@@ -711,7 +718,7 @@ const locale: Locale = {
       case 'guest_robbed':
         return `${guest}: гостя обокрали, платить нечем`;
       case 'hand_harassed':
-        return `${entry.who} не даёт проходу (${entry.hand}): позвали вышибалу`;
+        return `${entry.hand}: ${entry.who} не даёт проходу`;
       case 'indecency':
         return `Непристойность на людях: ${entry.who} и ${entry.hand}`;
       case 'regular_new':

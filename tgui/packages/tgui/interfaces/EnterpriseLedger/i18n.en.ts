@@ -2,6 +2,8 @@ import guide from './guide.en';
 import reviews from './reviews.en';
 import type { Locale } from './types';
 
+const levelNames = ['Bare', 'Poor', 'Good', 'Fine', 'Splendid'];
+
 const locale: Locale = {
   language: 'en',
   guide: {
@@ -43,7 +45,8 @@ const locale: Locale = {
     },
   },
   purposeUnknown: 'Room',
-  levelNames: ['Bare', 'Wood', 'Iron and bronze', 'Silver', 'Gold'],
+  levelNames,
+  gradeNames: levelNames,
   guestKinds: {
     traveller: 'Traveller',
     labourer: 'Labourer',
@@ -108,7 +111,7 @@ const locale: Locale = {
     parts: 'Made of',
     size: 'Size',
     beds: 'Beds',
-    level: 'Level',
+    level: 'Furnishing',
     effect: 'What it gives',
     effectNone: 'Nothing',
     seatings: 'Table sets',
@@ -602,7 +605,8 @@ const locale: Locale = {
   formatTaskMood: (guest, mood) => `${guest}: ${mood.toLowerCase()} mood`,
   formatTaskTrouble: (guest, trouble) => `${guest} ${trouble}`,
   formatTaskCalls: (left) => `You can send for ${left} more guests`,
-  formatTaskUpgrade: (room, level) => `${room} can go up to level ${level}`,
+  formatTaskUpgrade: (room, level) =>
+    `${room} can be upgraded: ${levelNames[level].toLowerCase()}`,
   formatTaskUpgradeCost: (cost, funds) =>
     `It costs ${cost}; the till and your account hold ${funds}`,
   formatTaskDebt: (name) => `${name}: the wage is not paid`,
@@ -651,7 +655,7 @@ const locale: Locale = {
       case 'night':
         return `A night in ${room}: +${entry.paid}`;
       case 'upgrade':
-        return `${room} is now level ${entry.level}`;
+        return `${room} is now ${levelNames[entry.level || 0].toLowerCase()}`;
       case 'repair':
         return `${room} put in order for ${entry.paid}`;
       case 'damage':
@@ -711,7 +715,7 @@ const locale: Locale = {
       case 'guest_robbed':
         return `${guest}: robbed, with nothing to pay with`;
       case 'hand_harassed':
-        return `${entry.who} would not leave ${entry.hand} alone: the bouncer was called`;
+        return `${entry.who} would not leave ${entry.hand} alone`;
       case 'indecency':
         return `Indecency in public: ${entry.who} and ${entry.hand}`;
       case 'regular_new':

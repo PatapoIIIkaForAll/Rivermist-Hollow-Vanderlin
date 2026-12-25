@@ -381,7 +381,7 @@
 		if(get_keg_cap())
 			lines += russian ? "Для пустой бочки места на складе нет." : "There is no room left for the empty keg."
 		else
-			lines += russian ? "Пустые бочки здесь хранят с первого уровня склада." : "Empty kegs are kept here from the store's first level."
+			lines += russian ? "Пустую бочку держать негде: склад без отделки." : "There is nowhere to keep the empty keg: the store is bare."
 	if(!length(lines))
 		lines += russian ? "Напиток слит в хранилище." : "The drink is poured into the store."
 	to_chat(user, span_notice(jointext(lines, " ")))

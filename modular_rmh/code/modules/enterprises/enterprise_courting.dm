@@ -58,7 +58,7 @@
 	var/list/tryst_favourites = list("calm" = "whisper", "cheerful" = "embrace", "flirty" = "tease", "gruff" = "caress")
 
 /datum/enterprise/proc/report_indecency(mob/living/carbon/human/offender, mob/living/partner)
-	raise_alarm(offender)
+	var/chased = raise_alarm(offender)
 	note_chronicle("indecency", list("who" = offender.real_name, "hand" = partner.name))
 	for(var/mob/living/simple_animal/enterprise_patron/patron in viewers(ENTERPRISE_PATRON_SIGHT_RANGE, offender))
 		if(patron.stat == CONSCIOUS)
@@ -66,7 +66,9 @@
 			patron.change_mood(-1, ENTERPRISE_MOOD_CAUSE_INDECENCY)
 	log_game("[name]: [key_name(offender)] slipped away with [partner.name] in sight of others.")
 	var/russian = get_preferred_ui_language(offender) == "ru"
-	to_chat(offender, span_boldwarning(russian ? "Нас видели. Непристойность на людях: гости возмущены, сюда идёт вышибала." : "We were seen. Indecency in public: the guests are outraged, and the bouncer is on the way."))
+	to_chat(offender, span_boldwarning(russian \
+		? "Нас видели. Непристойность на людях: гости возмущены[chased ? ", сюда идёт вышибала" : ""]." \
+		: "We were seen. Indecency in public: the guests are outraged[chased ? ", and the bouncer is on the way" : ""]."))
 
 /datum/enterprise/proc/is_den(atom/place)
 	var/datum/enterprise_room/room = get_room(place)
@@ -198,9 +200,11 @@
 	body.remark(ENTERPRISE_WORK_LINE_BACK_OFF)
 	change_mood(-1)
 	enterprise.note_chronicle("hand_harassed", list("who" = who, "hand" = name))
-	enterprise.raise_alarm(suitor)
+	var/chased = enterprise.raise_alarm(suitor)
 	var/russian = get_preferred_ui_language(suitor) == "ru"
-	to_chat(suitor, span_warning(russian ? "Мне трижды отказали, а я не отстаю. Теперь [name] знать меня не хочет, и сюда зовут вышибалу." : "I was turned down three times and kept pressing. Now [name] wants nothing to do with me, and the bouncer is called."))
+	to_chat(suitor, span_warning(russian \
+		? "Мне трижды отказали, а я не отстаю. Теперь [name] знать меня не хочет[chased ? ", и сюда зовут вышибалу" : ""]." \
+		: "I was turned down three times and kept pressing. Now [name] wants nothing to do with me[chased ? ", and the bouncer is called" : ""]."))
 	return TRUE
 
 /datum/enterprise_hand/proc/slip_away(mob/living/carbon/human/suitor, russian)
@@ -217,7 +221,7 @@
 		body.remark(ENTERPRISE_WORK_LINE_NOT_HERE)
 		return FALSE
 	if(witness && !enterprise.audience.agrees(suitor, \
-		russian ? "Нас видят. На людях это непристойность: гости возмутятся, и позовут вышибалу. Всё равно?" : "We are being watched. In public this is indecency: the guests take offence and the bouncer is called. Go on anyway?", \
+		russian ? "Нас видят. На людях это непристойность, гости возмутятся. Всё равно?" : "We are being watched. In public this is indecency, and the guests take offence. Go on anyway?", \
 		russian ? "На людях" : "In public", russian ? "Всё равно" : "Go on", russian ? "Не здесь" : "Not here"))
 		return FALSE
 	if(QDELETED(body) || QDELETED(suitor) || get_dist(suitor, body) > 1 || !may_be_courted_by(suitor) || tryst)

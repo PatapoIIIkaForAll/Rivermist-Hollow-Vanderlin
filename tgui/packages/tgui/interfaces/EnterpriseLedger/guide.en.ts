@@ -30,7 +30,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='cash']",
       title: 'Till',
+      text: 'It pays wages and repairs. Only the owner can take money out, and anyone on the staff may put coins in: here or with a click on the ledger. Money from townsfolk counts as takings only up to the limit written under the sum. Money taken out and put back does not count as takings.',
+      until: 'grades',
+    },
+    {
+      target: "[data-guide='cash']",
+      title: 'Till',
       text: 'It pays wages, repairs, upgrades and products. Only the owner can take money out, and anyone on the staff may put coins in: here or with a click on the ledger. Money from townsfolk counts as takings only up to the limit written under the sum. Money taken out and put back does not count as takings.',
+      since: 'grades',
       until: 'gold',
     },
     {
@@ -113,7 +120,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__menuCard',
       title: 'Menu',
-      text: 'Guests choose from here, and more often what is already cooked or poured. While a section is empty, they ask for anything.',
+      text: 'Guests choose from here, and more often what is ready. While a section is empty, they ask for anything.',
     },
     {
       target: "[data-guide='places']",
@@ -128,7 +135,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='ready']",
       title: 'What is ready',
-      text: 'Fills the empty lines with what is cooked or poured right now, the dearest first.',
+      text: 'Fills the empty lines with what is ready right now, the dearest first.',
     },
     {
       target: "[data-guide='markup']",
@@ -199,7 +206,14 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: '.RmhTavern__personActs',
       title: 'Rights',
+      text: 'The crown makes a person a co-owner who can hire and take money. The red button dismisses.',
+      until: 'grades',
+    },
+    {
+      target: '.RmhTavern__personActs',
+      title: 'Rights',
       text: 'The crown makes a person a co-owner who can hire, take money and upgrade rooms. The red button dismisses.',
+      since: 'grades',
     },
     {
       target: "[data-guide='recruits']",
@@ -253,12 +267,26 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='map']",
       title: 'Plan',
+      text: 'Hold the left button to drag the plan, zoom with the wheel. Click a room and its menu opens beside it: repair or see what is inside.',
+      until: 'grades',
+    },
+    {
+      target: "[data-guide='map']",
+      title: 'Plan',
       text: 'Hold the left button to drag the plan, zoom with the wheel. Click a room and its menu opens beside it: upgrade, repair or see what is inside.',
+      since: 'grades',
+    },
+    {
+      target: "[data-guide='legend']",
+      title: 'Rooms on this floor',
+      text: 'Hover to find a room on the plan. Click to choose it. Red marks rooms with broken or missing things, blood or bodies. Until it is cleared up, such a room does nothing.',
+      until: 'grades',
     },
     {
       target: "[data-guide='legend']",
       title: 'Rooms on this floor',
       text: 'Hover to find a room on the plan. Click to choose it. Red marks rooms with broken or missing things, blood or bodies. Until it is cleared up, such a room does nothing and cannot be upgraded.',
+      since: 'grades',
     },
   ],
   prestige: [
@@ -277,7 +305,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='grades']",
       title: 'Saved upgrades',
-      text: 'The first upgrade you buy of each level stays with you. Next round you can put it into any room once, for free.',
+      text: 'The first upgrade of each kind that you buy stays with you. Next round you can put it into any room once, for free.',
     },
     {
       target: "[data-guide='perks']",

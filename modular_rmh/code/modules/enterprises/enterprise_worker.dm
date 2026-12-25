@@ -270,10 +270,12 @@
 	return found
 
 /datum/enterprise/proc/raise_alarm(mob/living/offender)
+	. = FALSE
 	if(ishuman(offender))
 		offenders[WEAKREF(offender)] = world.time + ENTERPRISE_OFFENDER_TIME
 	for(var/datum/enterprise_hand/bouncer/hand in hands)
-		hand.hurry()
+		if(hand.hurry())
+			. = TRUE
 
 /datum/enterprise_chore
 	var/id = "work"

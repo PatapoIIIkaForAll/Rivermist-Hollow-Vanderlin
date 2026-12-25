@@ -202,26 +202,23 @@
 	var/datum/asset/simple/enterprise_handbook/pictures = get_asset_datum(/datum/asset/simple/enterprise_handbook)
 	CHECK_THAT(length(pictures.assets), "The handbook has no pictures")
 	for(var/russian in list(FALSE, TRUE))
-		var/chapter = -1
 		var/rows = 0
-		for(var/line in enterprise_read_lines(enterprise_book_path(russian)))
-			var/mark = copytext(line, 1, 3)
+		for(var/datum/enterprise_book_line/line as anything in enterprise_book_lines(russian))
+			CHECK_THAT(line.since <= line.until, "A line in the chapter [line.chapter] of the handbook is never shown: [line.text]")
+			var/mark = copytext(line.text, 1, 3)
 			switch(mark)
-				if("# ")
-					chapter++
-					rows = 0
-				if("##")
+				if("# ", "##")
 					rows = 0
 				if("! ")
 					rows++
-					CHECK_THAT(rows <= CHECK_SHEET_PICTURES, "A sheet in the chapter [chapter] of the handbook is longer than its page")
-			var/list/keys = enterprise_book_picture_keys(line)
+					CHECK_THAT(rows <= CHECK_SHEET_PICTURES, "A sheet in the chapter [line.chapter] of the handbook is longer than its page")
+			var/list/keys = enterprise_book_picture_keys(line.text)
 			for(var/key in keys)
 				var/list/look = enterprise_book_look(key)
 				CHECK_THAT(icon_exists(look["icon"], look["icon_state"]), "The handbook shows [key], which has no picture")
 				CHECK_THAT(pictures.assets[enterprise_book_picture_name(key)], "The picture [key] of the handbook is not sent to the reader")
 			if(mark == "= ")
-				check_furniture(keys, chapter)
+				check_furniture(keys, line.chapter)
 
 /datum/enterprise_check/handbook/proc/check_furniture(list/keys, level)
 	var/list/improved = list()

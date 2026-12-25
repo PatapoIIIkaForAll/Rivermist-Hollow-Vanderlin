@@ -692,6 +692,7 @@ export type Locale = {
   enterprisePurposes: Record<string, Record<string, string>>;
   purposeUnknown: string;
   levelNames: string[];
+  gradeNames: string[];
   guestKinds: Record<string, string>;
   labels: {
     roleManager: string;

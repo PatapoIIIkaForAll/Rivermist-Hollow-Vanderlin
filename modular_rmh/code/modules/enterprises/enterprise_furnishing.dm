@@ -239,14 +239,14 @@
 		return FALSE
 	if(with_grade)
 		if(!spend_grade(target))
-			to_chat(user, span_warning(russian ? "Сохранённого улучшения этого уровня нет." : "There is no saved upgrade of that level."))
+			to_chat(user, span_warning(russian ? "Такого сохранённого улучшения нет." : "There is no such saved upgrade."))
 			return FALSE
 	else
 		var/yes = russian ? "Улучшить" : "Upgrade"
 		var/no = russian ? "Отмена" : "Cancel"
 		var/question = russian \
-			? "Улучшить комнату «[title]» до уровня [target] за [cost]? Деньги возьмут из кассы, а если их не хватит, с вашего счёта." \
-			: "Upgrade [title] to level [target] for [cost]? The money comes from the till, and if that is short, from your account."
+			? "Улучшить комнату «[title]» за [cost]? Деньги возьмут из кассы, а если их не хватит, с вашего счёта." \
+			: "Upgrade [title] for [cost]? The money comes from the till, and if that is short, from your account."
 		if(!audience.agrees(user, question, russian ? "Улучшение" : "Upgrade", yes, no))
 			return FALSE
 		if(QDELETED(room) || QDELETED(user) || room.enterprise != src || !can_run_rooms(user) || room.level + 1 != target)
@@ -260,7 +260,7 @@
 	for(var/datum/enterprise_room/member as anything in room.get_members())
 		member.set_level(target)
 	note_room_chronicle("upgrade", room, list("level" = target))
-	to_chat(user, span_notice(russian ? "Комната «[title]» теперь уровня [target]." : "[title] is now level [target]."))
+	to_chat(user, span_notice(russian ? "Комната «[title]» обставлена заново." : "[title] is furnished anew."))
 	redraw(room)
 	return TRUE
 

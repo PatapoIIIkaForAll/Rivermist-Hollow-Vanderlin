@@ -79,14 +79,14 @@ export const UpgradePage = (props: UpgradeProps) => {
       <div className="RmhTavern__compare">
         <div className="RmhTavern__effect">
           <div className="RmhTavern__overline">
-            {locale.room.effectNow} · {locale.levelNames[data.level]}
+            {locale.room.effectNow} · {locale.gradeNames[data.level]}
           </div>
           <EffectLines locale={locale} lines={data.effect} />
         </div>
         {canGoUp && (
           <div className="RmhTavern__effect RmhTavern__effect--next">
             <div className="RmhTavern__overline">
-              {locale.room.effectNext} · {locale.levelNames[data.level + 1]}
+              {locale.room.effectNext} · {locale.gradeNames[data.level + 1]}
             </div>
             <EffectLines locale={locale} lines={data.next_effect} />
           </div>

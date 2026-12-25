@@ -436,10 +436,12 @@
 	return enterprise.find_hall_spot(enterprise.get_entrance_turf(), 2, body)
 
 /datum/enterprise_hand/bouncer/proc/hurry()
-	if(!on_duty || resting || !body || istype(body.chore, /datum/enterprise_chore/chase))
-		return
-	body.drop_chore()
-	body.next_search = 0
+	if(!on_duty || resting || !body)
+		return FALSE
+	if(!istype(body.chore, /datum/enterprise_chore/chase))
+		body.drop_chore()
+		body.next_search = 0
+	return TRUE
 
 /datum/enterprise_hand/bouncer/proc/find_troublemaker()
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in enterprise.patrons)

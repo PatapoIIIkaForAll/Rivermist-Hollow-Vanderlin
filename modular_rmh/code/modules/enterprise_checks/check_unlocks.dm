@@ -3,6 +3,15 @@
 	name_ru = "Что открывается с уровнем владельца"
 	house_types = list(/datum/enterprise/tavern)
 	place = CHECK_ON_POLYGON | CHECK_ON_PREMISES
+	var/list/words = list(
+		ENTERPRISE_FEATURE_KITCHEN = list("kitchen", "cook", "dish", "кухн", "повар", "блюд"),
+		ENTERPRISE_FEATURE_COMMISSIONS = list("commission", "поручени"),
+		ENTERPRISE_FEATURE_GRADES = list("upgrad", "улучш"),
+		ENTERPRISE_FEATURE_STORES = list("storeroom", "cellar", "склад", "погреб"),
+		ENTERPRISE_FEATURE_MOOD = list("mood", "review", "настроени", "отзыв"),
+		ENTERPRISE_FEATURE_TROUBLE = list("bouncer", "rowdy", "brawl", "вышибал", "буйн", "буян", "потасов"),
+		ENTERPRISE_FEATURE_GOLD = list("splendid", "splendour", "великолеп"),
+	)
 
 /datum/enterprise_check/unlocks/conduct()
 	var/mob/living/carbon/human/owner = stage.hire_owner()
@@ -11,7 +20,8 @@
 		CHECK_SAME(enterprise.owner_level, level, "The owner level")
 		check_level(level, owner)
 		CHECK_TICK
-	check_book()
+		check_book(level)
+		CHECK_TICK
 
 /datum/enterprise_check/unlocks/proc/list_ids(list/rows, key = "id")
 	. = list()
@@ -117,21 +127,27 @@
 /datum/enterprise_check/unlocks/proc/count_in(text, part)
 	return length(splittext(text, part)) - 1
 
-/datum/enterprise_check/unlocks/proc/check_book()
+/datum/enterprise_check/unlocks/proc/check_book(level)
 	var/list/english = enterprise_book_sheets(enterprise, FALSE)
 	var/list/russian = enterprise_book_sheets(enterprise, TRUE)
-	CHECK_SAME(length(russian), length(english), "The sheets of the two handbooks")
+	CHECK_SAME(length(russian), length(english), "The sheets of the two handbooks on the level [level]")
 	for(var/list/sheets as anything in list(english, russian))
 		var/in_russian = sheets == russian
-		var/what = "The [in_russian ? "Russian" : "English"] handbook"
+		var/what = "The [in_russian ? "Russian" : "English"] handbook on the level [level]"
 		var/text = sheets.Join()
 		for(var/chapter in 0 to length(enterprise.prestige_thresholds))
-			CHECK_SAME(count_in(text, "<h2>[in_russian ? "Глава" : "Chapter"] [chapter]. "), 1, "[what]: the opening of the chapter [chapter]")
+			CHECK_SAME(count_in(text, "<h2>[in_russian ? "Глава" : "Chapter"] [chapter]. "), chapter <= level ? 1 : 0, "[what]: the opening of the chapter [chapter]")
+			CHECK_SAME(count_in(text, "<b>[chapter].</b>"), chapter <= level ? 1 : 0, "[what]: the chapter [chapter] in the contents")
+		for(var/feature in words)
+			if(enterprise.has_feature(feature))
+				continue
+			for(var/word in words[feature])
+				CHECK_THAT(!findtext(text, word), "[what] says \"[word]\" while [feature] is closed")
 		for(var/index in 1 to length(sheets))
 			var/sheet = sheets[index]
 			CHECK_SAME(copytext(sheet, 1, 5), "<h2>", "[what]: the start of the sheet [index]")
 			CHECK_SAME(is_russian(sheet), in_russian, "[what]: the language of the sheet [index]")
-			for(var/leftover in list("{", "}", "%", " | ", "<br><br>", "<p></p>"))
+			for(var/leftover in list("{", "}", "\[", "\]", "%", " | ", "<br><br>", "<p></p>"))
 				CHECK_THAT(!findtext(sheet, leftover), "[what]: the sheet [index] keeps [leftover]")
 			for(var/tag in list("ul", "table", "p", "h2"))
 				CHECK_SAME(count_in(sheet, "<[tag]>"), count_in(sheet, "</[tag]>"), "[what]: the closed tags [tag] on the sheet [index]")

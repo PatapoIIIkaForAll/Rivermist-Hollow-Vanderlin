@@ -1,7 +1,41 @@
 #define ENTERPRISE_BOOK_PICTURE_SIZE 64
 
-/proc/enterprise_book_path(russian)
-	return "strings/enterprises/handbook_[russian ? "ru" : "en"].txt"
+/datum/enterprise_book_line
+	var/text
+	var/chapter
+	var/since
+	var/until = INFINITY
+
+/datum/enterprise_book_line/New(line, chapter)
+	src.chapter = chapter
+	since = chapter
+	text = line
+	if(copytext(line, 1, 2) != "\[")
+		return
+	var/close = findtext(line, "\]")
+	var/list/span = splittext(copytext(line, 2, close), "-")
+	since = max(chapter, text2num(span[1]))
+	if(length(span) > 1)
+		until = text2num(span[2])
+	else if(!findtext(span[1], "+"))
+		until = text2num(span[1])
+	text = copytext(line, close + 2)
+
+/datum/enterprise_book_line/proc/is_known(level)
+	return level >= since && level <= until
+
+/proc/enterprise_book_lines(russian)
+	var/static/list/books = list()
+	var/language = russian ? "ru" : "en"
+	if(!books[language])
+		var/list/datum/enterprise_book_line/lines = list()
+		var/chapter = -1
+		for(var/line in enterprise_read_lines("strings/enterprises/handbook_[language].txt"))
+			if(copytext(line, 1, 3) == "# ")
+				chapter++
+			lines += new /datum/enterprise_book_line(line, chapter)
+		books[language] = lines
+	return books[language]
 
 /proc/enterprise_book_picture_keys(line)
 	switch(copytext(line, 1, 3))
@@ -37,8 +71,8 @@
 /datum/asset/simple/enterprise_handbook
 
 /datum/asset/simple/enterprise_handbook/register()
-	for(var/line in enterprise_read_lines(enterprise_book_path(FALSE)))
-		for(var/key in enterprise_book_picture_keys(line))
+	for(var/datum/enterprise_book_line/line as anything in enterprise_book_lines(FALSE))
+		for(var/key in enterprise_book_picture_keys(line.text))
 			var/name = enterprise_book_picture_name(key)
 			if(!assets[name])
 				assets[name] = enterprise_book_picture(key)
@@ -61,10 +95,11 @@
 /datum/enterprise_book/New(datum/enterprise/enterprise, russian)
 	src.russian = russian
 	numbers = enterprise.get_book_numbers()
-	for(var/line in enterprise_read_lines(enterprise_book_path(russian)))
-		read_line(line)
+	for(var/datum/enterprise_book_line/line as anything in enterprise_book_lines(russian))
+		if(line.is_known(enterprise.owner_level))
+			read_line(line.text)
 	set_group(null)
-	sheets.Insert(1, get_contents())
+	sheets.Insert(1, get_contents(enterprise.owner_level < length(enterprise.prestige_thresholds)))
 
 /datum/enterprise_book/proc/read_line(line)
 	if(!length(line))
@@ -124,12 +159,15 @@
 		var/name = enterprise_book_picture_name(key)
 		. += "<img src=\"[SSassets.transport.get_asset_url(name, pictures.assets[name])]\" width=\"[ENTERPRISE_BOOK_PICTURE_SIZE]\" height=\"[ENTERPRISE_BOOK_PICTURE_SIZE]\" align=\"top\">"
 
-/datum/enterprise_book/proc/get_contents()
+/datum/enterprise_book/proc/get_contents(growing)
+	var/text = russian \
+		? "Глава на каждый уровень владельца: что на нём нового и как с этим работать." \
+		: "A chapter for every owner level: what is new on it and how to work with it."
+	if(growing)
+		text += russian ? " Новый уровень прибавит главу." : " A new level adds a chapter."
 	var/list/html = list(
 		"<h2>[russian ? "Главы" : "Chapters"]</h2>",
-		"<p>[russian \
-			? "Глава на каждый уровень владельца: что на нём нового и как с этим работать." \
-			: "A chapter for every owner level: what is new on it and how to work with it."]</p><br>",
+		"<p>[text]</p><br>",
 		"<table>",
 	)
 	for(var/index in 1 to length(chapters))
@@ -139,7 +177,7 @@
 
 /proc/enterprise_book_sheets(datum/enterprise/enterprise, russian)
 	var/static/list/books = list()
-	var/key = "[enterprise.type] [!!russian]"
+	var/key = "[enterprise.type] [!!russian] [enterprise.owner_level]"
 	if(!books[key])
 		var/datum/enterprise_book/book = new(enterprise, russian)
 		books[key] = book.sheets
