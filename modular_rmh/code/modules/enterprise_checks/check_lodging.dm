@@ -54,8 +54,11 @@
 	CHECK_THAT(has_chronicle("rent"), "The rent is not in the chronicle")
 
 /datum/enterprise_check/tenants/proc/check_eviction(datum/enterprise_room/room, mob/living/carbon/human/guest, obj/item/key/key)
-	var/obj/item/candle/left_behind = new(stage.get_free_turf(room))
+	var/turf/spot = stage.get_free_turf(room)
 	var/obj/structure/closet/closet = room.get_interior(/obj/structure/closet)[1]
+	var/list/blankets = list(new /obj/item/bedsheet/wool(spot), new /obj/item/bedsheet/pelt(closet))
+	enterprise.mark_start_stock(room.turfs)
+	var/obj/item/bedsheet/wool/left_behind = new(spot)
 	var/obj/item/candle/hidden = new(closet)
 	enterprise.check_tenants()
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant before the time is up")
@@ -72,6 +75,8 @@
 	CHECK_THAT(enterprise.get_room(guest) != room, "The evicted tenant still sleeps in the room")
 	for(var/obj/item/thing as anything in list(left_behind, hidden))
 		CHECK_THAT(!QDELETED(thing) && isturf(thing.loc) && enterprise.get_room(thing) != room, "The things of the evicted tenant were not put out")
+	for(var/obj/item/blanket as anything in blankets)
+		CHECK_THAT(!QDELETED(blanket) && enterprise.get_room(blanket) == room, "The eviction carried out a blanket of the house")
 	enterprise.check_rooms(room.get_members())
 	CHECK_THAT(room.is_in_order(), "The eviction took the furniture as well: [room.describe_damage()]")
 
