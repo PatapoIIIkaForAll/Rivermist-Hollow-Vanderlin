@@ -67,6 +67,7 @@
 		if(lodger)
 			CHECK_THAT(lodger.lodging == room, "[what] keeps a lodger who lives elsewhere")
 			CHECK_THAT(!room.tenant_name, "[what] is let twice")
+		check_room_keys(room, what)
 		for(var/datum/enterprise_seating/seating as anything in room.seatings)
 			var/mob/living/simple_animal/enterprise_patron/sitter = seating.get_patron()
 			if(sitter)
@@ -77,6 +78,22 @@
 			CHECK_THAT(enterprise.fixture_refs[item.thing] == item, "The record of [item.fixture_type] has lost its thing")
 	var/list/lodging = enterprise.get_lodging_data()
 	CHECK_THAT(lodging["taken"] <= lodging["cap"], "The guests have taken [lodging["taken"]] rooms of [lodging["cap"]] allowed")
+
+/datum/enterprise_check/proc/check_room_keys(datum/enterprise_room/room, what)
+	var/count = length(room.get_keys())
+	CHECK_THAT(room.tenant_name || !count, "[what] is free and still counts [count] keys")
+	CHECK_THAT(count <= room.count_listed(/obj/structure/bed) + 1, "[what] has [count] keys for [room.beds] beds")
+	if(!room.lock_id)
+		return
+	var/on_sale = 0
+	for(var/obj/structure/fake_machine/vendor/vendor as anything in enterprise.get_key_vendors())
+		for(var/obj/item/key/key in vendor.held_items)
+			if(room.lock_id in key.get_access())
+				on_sale++
+	CHECK_THAT(on_sale <= 1, "[what] is on sale [on_sale] times")
+	var/mob/living/lodger = room.get_tenant()
+	if(lodger)
+		CHECK_THAT(enterprise.get_rented_room(lodger) == room, "[what] is the second room of [lodger.real_name]")
 
 /datum/enterprise_check/proc/check_stock_limits(datum/enterprise_stock/stock, what)
 	if(!stock)

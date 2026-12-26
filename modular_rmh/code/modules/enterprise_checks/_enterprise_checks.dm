@@ -47,6 +47,7 @@
 #include "check_host.dm"
 #include "check_house.dm"
 #include "check_integrity.dm"
+#include "check_keys.dm"
 #include "check_lodging.dm"
 #include "check_money.dm"
 #include "check_orders.dm"

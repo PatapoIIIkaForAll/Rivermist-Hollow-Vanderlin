@@ -59,9 +59,15 @@
 	enterprise.check_tenants()
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant before the time is up")
 	room.tenant_seen = world.time - enterprise.get_eviction_time() - 1 SECONDS
+	guest.last_client_interact = room.tenant_seen
+	stage.audience.present += guest
+	enterprise.check_tenants()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who is here but has not slept in the room for long")
+	stage.audience.present -= guest
 	enterprise.check_tenants()
 	CHECK_THAT(isnull(room.tenant_name), "A tenant who was away too long is still there")
 	CHECK_THAT(QDELETED(key), "The evicted tenant keeps the key")
+	CHECK_THAT(enterprise.find_stock_key(room), "There is no key on sale after the eviction")
 	CHECK_THAT(enterprise.get_room(guest) != room, "The evicted tenant still sleeps in the room")
 	for(var/obj/item/thing as anything in list(left_behind, hidden))
 		CHECK_THAT(!QDELETED(thing) && isturf(thing.loc) && enterprise.get_room(thing) != room, "The things of the evicted tenant were not put out")

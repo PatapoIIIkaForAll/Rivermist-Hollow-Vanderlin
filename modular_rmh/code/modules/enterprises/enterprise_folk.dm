@@ -105,6 +105,9 @@
 	if(istype(ai_controller))
 		ai_controller.movement_delay = delay
 
+/mob/living/simple_animal/enterprise_folk/PushAM(atom/movable/AM, force = move_force)
+	return isobj(AM) ? FALSE : ..()
+
 /mob/living/simple_animal/enterprise_folk/Moved(atom/old_loc, movement_dir, forced)
 	. = ..()
 	moved_at = world.time

@@ -76,6 +76,7 @@
 			room.apply_inventory_level(max(room.level, ENTERPRISE_LEVEL_WOOD))
 	for(var/datum/enterprise_room/room as anything in rooms)
 		room.template?.on_survey(room)
+	watch_key_desks()
 	refresh_decor()
 	for(var/datum/enterprise_floor/floor as anything in floors)
 		floor?.mark_stale()

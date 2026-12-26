@@ -51,6 +51,8 @@
 		"morning_orders" = 2,
 		"upkeep" = 3,
 		"lock_door" = 2,
+		"use_keys" = 10,
+		"lose_tenant" = 2,
 		"sell_goods" = 3,
 		"read_book" = 6,
 	)
@@ -359,6 +361,32 @@
 
 /datum/enterprise_check/chaos/proc/lock_door()
 	lock_ways(prob(30))
+
+/datum/enterprise_check/chaos/proc/use_keys()
+	var/obj/structure/fake_machine/vendor/vendor = enterprise.get_key_desk()
+	if(!vendor)
+		return
+	stand_by(stranger, vendor)
+	vendor.budget = 1000
+	var/datum/enterprise_room/rented = enterprise.get_rented_room(stranger)
+	var/datum/enterprise_room/room = rented || pick(get_rooms(ENTERPRISE_PURPOSE_GUEST_ROOM))
+	if(room)
+		enterprise.use_key_desk(stranger, room, vendor, rented ? pick("copy", "copy", "copy", "rent", "leave") : "rent")
+	if(prob(40))
+		clean_hands(stranger)
+	else
+		stranger.drop_all_held_items()
+	enterprise.get_key_desk_page(stranger, vendor)
+
+/datum/enterprise_check/chaos/proc/lose_tenant()
+	stage.audience.present -= stranger
+	stranger.last_client_interact = world.time - 72 HOURS
+	var/datum/enterprise_room/rented = enterprise.get_rented_room(stranger)
+	if(rented)
+		rented.tenant_seen = stranger.last_client_interact
+	enterprise.check_tenants()
+	stranger.last_client_interact = world.time
+	stage.audience.present += stranger
 
 /datum/enterprise_check/chaos/proc/sell_goods()
 	var/datum/enterprise_room/room = get_room(ENTERPRISE_PURPOSE_STORAGE)

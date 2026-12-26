@@ -23,6 +23,7 @@
 		lock_ids = key_lock.lockid_list.Copy()
 	if(istype(source, /obj/structure/table))
 		table_use = judge_table(source)
+	fasten(source)
 
 /datum/enterprise_fixture/Destroy()
 	thing = null
@@ -60,7 +61,26 @@
 		key_lock.lockid_list = lock_ids.Copy()
 	if(istype(replacement, /obj/structure/fermentation_keg))
 		replacement.reagents?.clear_reagents()
+	fasten(replacement)
 	return replacement
+
+/datum/enterprise_fixture/proc/fasten(obj/found)
+	if(istype(found, /obj/structure/mannequin))
+		found.set_anchored(TRUE)
+
+/datum/enterprise_fixture/proc/bring_home(datum/enterprise/enterprise)
+	var/obj/found = get_thing()
+	if(!found || !isturf(found.loc) || !enterprise.contains(found))
+		return null
+	found.pulledby?.stop_pulling()
+	found.unbuckle_all_mobs(TRUE)
+	found.forceMove(home)
+	found.setDir(dir || initial(found.dir))
+	found.pixel_x = pixel_x
+	found.pixel_y = pixel_y
+	fasten(found)
+	mend(found)
+	return found
 
 /datum/enterprise_fixture/proc/mend(obj/found)
 	if(found.uses_integrity)
@@ -319,10 +339,12 @@
 					item.mend(found)
 					restored++
 				continue
-			var/obj/replacement = item.make_new()
+			var/obj/replacement = item.bring_home(enterprise)
+			if(!replacement)
+				replacement = item.make_new()
+				enterprise.mark_stock(replacement)
 			group.family?.dress(replacement, level)
 			enterprise.bind_fixture(item, replacement)
-			enterprise.mark_stock(replacement)
 			restored++
 			if(istype(replacement, /obj/structure/door))
 				doors |= WEAKREF(replacement)
@@ -372,12 +394,23 @@
 	var/list/obj/item/loose = list()
 	for(var/turf/member as anything in turfs)
 		for(var/obj/item/thing in member)
-			if(!known[thing] && !thing.anchored)
+			if(!known[thing] && !thing.anchored && !HAS_TRAIT(thing, TRAIT_ENTERPRISE_START_STOCK))
 				loose += thing
-	for(var/obj/structure/closet/chest in known)
-		for(var/obj/item/thing in chest)
-			loose += thing
+	for(var/obj/structure/holder in known)
+		if(!istype(holder, /obj/structure/closet) && !istype(holder, /obj/structure/mannequin))
+			continue
+		for(var/obj/item/thing in holder)
+			if(!HAS_TRAIT(thing, TRAIT_ENTERPRISE_START_STOCK))
+				loose += thing
 	return loose
+
+/datum/enterprise_room/proc/carry_out(obj/item/thing, turf/place)
+	var/obj/structure/mannequin/stand = thing.loc
+	if(istype(stand))
+		for(var/slot in stand.clothing)
+			if(stand.clothing[slot] == thing)
+				stand.MannequinUnequip(thing, slot)
+	thing.forceMove(place)
 
 /datum/enterprise
 	var/alist/fixture_refs = alist()

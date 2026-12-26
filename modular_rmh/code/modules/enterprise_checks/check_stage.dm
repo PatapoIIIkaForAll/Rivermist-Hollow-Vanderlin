@@ -2,6 +2,7 @@
 	var/list/mob/present = list()
 	var/answer = TRUE
 	var/asked = 0
+	var/list/told
 
 /datum/enterprise_audience/bots/is_here(mob/who)
 	return (who in present) || ..()
@@ -10,6 +11,13 @@
 	if(!(user in present))
 		return ..()
 	asked++
+	return answer
+
+/datum/enterprise_audience/bots/accepts(mob/user, title, lead, list/rules, question, yes, no)
+	if(!(user in present))
+		return ..()
+	asked++
+	told = rules
 	return answer
 
 /datum/enterprise_stage

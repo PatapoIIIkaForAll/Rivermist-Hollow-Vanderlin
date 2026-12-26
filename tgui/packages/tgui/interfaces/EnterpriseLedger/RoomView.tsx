@@ -109,6 +109,8 @@ const StayLeft = (props: { locale: Locale; timeLeft: number | null }) => {
 const TenantDetails = (props: { locale: Locale; tenant: TenantInfo }) => {
   const { locale, tenant } = props;
   const needs = tenant.needs || [];
+  const isAway =
+    typeof tenant.time_left === 'number' || typeof tenant.away === 'number';
 
   return (
     <div className="RmhTavern__facts">
@@ -120,9 +122,16 @@ const TenantDetails = (props: { locale: Locale; tenant: TenantInfo }) => {
           </Box>
         )}
       </Fact>
-      <Fact label={locale.room.tenantStay}>
-        <StayLeft locale={locale} timeLeft={tenant.time_left} />
-      </Fact>
+      {(!!tenant.patron || isAway) && (
+        <Fact label={locale.room.tenantStay}>
+          <StayLeft locale={locale} timeLeft={tenant.time_left} />
+        </Fact>
+      )}
+      {typeof tenant.keys === 'number' && (
+        <Fact label={locale.room.tenantKeys}>
+          {locale.formatGiven(tenant.keys, tenant.keys_max)}
+        </Fact>
+      )}
       <Fact label={locale.room.tenantRent}>{tenant.rent}</Fact>
       {tenant.away !== null && tenant.away !== undefined && (
         <Fact label={locale.room.tenantAway}>

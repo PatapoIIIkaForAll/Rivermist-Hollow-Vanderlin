@@ -73,8 +73,11 @@
 		var/obj/item/storage/keyring/ring = new owner_keyring(null)
 		for(var/obj/item/key/key in ring)
 			var/list/access = key.get_access()
-			if(access)
-				own_lock_ids |= access
+			if(!access)
+				continue
+			own_lock_ids |= access
+			for(var/lock_id in access - staff_lock_ids)
+				key_types[lock_id] = key.type
 		qdel(ring)
 	return own_lock_ids
 

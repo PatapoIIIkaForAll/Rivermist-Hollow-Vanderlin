@@ -25,6 +25,8 @@
 #include "enterprise_house.dm"
 #include "enterprise_inventory.dm"
 #include "enterprise_kegs.dm"
+#include "enterprise_key_desk.dm"
+#include "enterprise_keys.dm"
 #include "enterprise_kitchen.dm"
 #include "enterprise_ladders.dm"
 #include "enterprise_lines.dm"

@@ -593,6 +593,8 @@ export type TenantInfo = {
   away: number | null;
   half: BooleanLike;
   needs: string[];
+  keys: number | null;
+  keys_max: number;
 };
 
 export type RoomPage = 'info' | 'upgrade';
@@ -748,6 +750,7 @@ export type Locale = {
     tenantRent: string;
     tenantAway: string;
     tenantHalf: string;
+    tenantKeys: string;
     tenantNeeds: string;
     tenantNeedsNone: string;
     contents: string;

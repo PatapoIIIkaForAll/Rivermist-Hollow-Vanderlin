@@ -27,9 +27,8 @@
 	var/datum/enterprise_room/room = get_key_room(key)
 	if(!room)
 		return
-	if(is_staff(equipper))
-		if(room.tenant_key?.resolve() == key)
-			room.end_tenancy()
+	if(is_staff(equipper) && !room.is_tenant(equipper))
+		room.hand_in(key, equipper)
 		return
 	room.let_to(equipper, key)
 
@@ -82,30 +81,16 @@
 	return round(get_rest_price(room) * get_patron_rent_percent() / 100)
 
 /datum/enterprise/proc/check_tenants()
-	var/limit = get_eviction_time()
 	for(var/lock_id in guest_rooms)
 		var/datum/enterprise_room/room = guest_rooms[lock_id]
-		if(!room.tenant_name)
-			continue
-		var/obj/item/key/room_key = room.tenant_key?.resolve()
-		if(QDELETED(room_key))
-			room.end_tenancy()
-			continue
-		if(limit && world.time - room.tenant_seen > limit)
-			evict(room)
+		room.evict_when_due()
 
 /datum/enterprise/proc/evict(datum/enterprise_room/room, unpaid = FALSE)
 	var/mob/living/guest = room.get_tenant()
-	var/obj/item/key/key = room.tenant_key?.resolve()
-	if(!QDELETED(key))
-		qdel(key)
-	var/turf/hallway = room.get_door_step()
-	if(hallway)
-		for(var/obj/item/left_behind as anything in room.get_loose_items())
-			left_behind.forceMove(hallway)
-		if(guest && get_time_away(guest) && get_room(guest) == room)
-			guest.buckled?.unbuckle_mob(guest, TRUE)
-			guest.forceMove(hallway)
+	var/turf/hallway = clear_out(room)
+	if(hallway && guest && get_time_away(guest) && get_room(guest) == room)
+		guest.buckled?.unbuckle_mob(guest, TRUE)
+		guest.forceMove(hallway)
 	if(guest)
 		var/russian = get_preferred_ui_language(guest) == "ru"
 		if(unpaid)
@@ -118,6 +103,7 @@
 				: "I have been away too long: [room.name] has been cleared, and my things were put out in the hallway."))
 	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name][unpaid ? " for not paying while away" : ""]")
 	room.end_tenancy()
+	restock_key(room)
 
 /datum/enterprise/proc/check_patrons()
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
@@ -170,65 +156,72 @@
 	var/mob/living/lodger = get_patron()
 	return lodger ? lodger.name : tenant_name
 
+/datum/enterprise_room/proc/is_tenant(mob/living/who)
+	if(!tenant_name || !who)
+		return FALSE
+	var/mob/living/known = get_tenant()
+	return known ? known == who : tenant_name == who.real_name
+
+/datum/enterprise_room/proc/get_absence()
+	return min(world.time - tenant_seen, enterprise.get_time_away(get_tenant()))
+
 /datum/enterprise_room/proc/get_away_rent()
 	if(enterprise.get_time_away(get_tenant()) < ENTERPRISE_TENANT_AWAY_TIME)
 		return 0
 	return round(enterprise.get_rest_price(src) * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 
-/datum/enterprise_room/proc/let_to(mob/living/guest, obj/item/key/key)
+/datum/enterprise_room/proc/let_to(mob/living/guest, obj/item/key/key, bought = FALSE)
+	if(is_tenant(guest))
+		tenant = WEAKREF(guest)
+		if(!length(get_keys()))
+			add_key(key)
+		return TRUE
+	if(tenant_name)
+		return FALSE
+	var/russian = get_preferred_ui_language(guest) == "ru"
 	if(get_patron())
-		var/russian = get_preferred_ui_language(guest) == "ru"
 		to_chat(guest, span_warning(russian ? "Комната «[name]» занята постояльцем." : "[name] is taken by a lodger."))
 		return FALSE
-	var/datum/weakref/guest_ref = WEAKREF(guest)
-	if(tenant == guest_ref && tenant_key?.resolve() == key)
-		return TRUE
-	if(tenant != guest_ref)
-		tenant = guest_ref
-		tenant_name = guest.real_name
-		tenant_since = world.time
-		tenant_seen = world.time
-	watch_tenant_key(key)
+	var/datum/enterprise_room/rented = enterprise.get_rented_room(guest)
+	if(rented)
+		to_chat(guest, span_warning(russian ? "У меня уже есть комната «[rented.name]»." : "I already have [rented.name]."))
+		return FALSE
+	tenant = WEAKREF(guest)
+	tenant_name = guest.real_name
+	tenant_since = world.time
+	tenant_seen = world.time
+	keys = list()
+	keys_made = 0
+	spare_day = -1
+	add_key(key)
+	if(!bought)
+		var/list/rules = enterprise.get_room_rules(src, russian)
+		to_chat(guest, span_notice("[russian ? "Комната «[name]» теперь моя." : "[name] is mine now."] [rules.Join(" ")]"))
 	schedule_eviction()
 	enterprise.guests_changed()
 	SStgui.update_uis(src)
 	return TRUE
 
-/datum/enterprise_room/proc/watch_tenant_key(obj/item/key/key)
-	var/obj/item/key/old_key = tenant_key?.resolve()
-	if(old_key && old_key != key)
-		UnregisterSignal(old_key, COMSIG_PARENT_QDELETING)
-	tenant_key = key ? WEAKREF(key) : null
-	if(key)
-		RegisterSignal(key, COMSIG_PARENT_QDELETING, PROC_REF(on_tenant_key_lost), TRUE)
-
-/datum/enterprise_room/proc/on_tenant_key_lost(datum/source)
-	SIGNAL_HANDLER
-	if(tenant_name)
-		end_tenancy()
-
 /datum/enterprise_room/proc/schedule_eviction()
 	var/limit = enterprise.get_eviction_time()
 	if(!tenant_name || !limit)
 		return
-	addtimer(CALLBACK(src, PROC_REF(evict_when_due)), max(tenant_seen + limit - world.time, 1), TIMER_UNIQUE | TIMER_OVERRIDE)
+	addtimer(CALLBACK(src, PROC_REF(evict_when_due)), max(limit - get_absence(), 1), TIMER_UNIQUE | TIMER_OVERRIDE)
 
 /datum/enterprise_room/proc/evict_when_due()
 	var/limit = enterprise?.get_eviction_time()
 	if(!tenant_name || !limit)
 		return
-	if(world.time - tenant_seen <= limit)
+	if(get_absence() < limit)
 		schedule_eviction()
 		return
 	enterprise.evict(src)
 
 /datum/enterprise_room/proc/end_tenancy()
-	var/obj/item/key/old_key = tenant_key?.resolve()
-	if(old_key)
-		UnregisterSignal(old_key, COMSIG_PARENT_QDELETING)
 	tenant = null
 	tenant_name = null
-	tenant_key = null
+	keys = list()
+	keys_made = 0
 	tenant_since = 0
 	tenant_seen = 0
 	enterprise.guests_changed()
@@ -250,6 +243,8 @@
 			"away" = null,
 			"half" = FALSE,
 			"needs" = lodger.requests,
+			"keys" = null,
+			"keys_max" = 0,
 		)
 	if(!tenant_name)
 		return null
@@ -259,9 +254,11 @@
 	return list(
 		"name" = tenant_name,
 		"patron" = FALSE,
-		"time_left" = limit ? max(tenant_seen + limit - world.time, 0) : null,
+		"time_left" = (limit && away) ? max(limit - get_absence(), 0) : null,
 		"rent" = half ? get_away_rent() : enterprise.get_rest_price(src),
 		"away" = (away && away != INFINITY) ? away : null,
 		"half" = half,
 		"needs" = list(),
+		"keys" = length(get_keys()),
+		"keys_max" = get_key_limit(),
 	)

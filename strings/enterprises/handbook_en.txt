@@ -86,8 +86,12 @@ The ledger has a plan of the tavern. Click a room on it to see what is inside an
 
 [0] A bare room brings little, and nobody wakes up any fresher in it.
 
+## Tenants
+
 [0-3] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights. Gone for too long, they are moved out, and their things are left at the door.
 [4+] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights.
+
+The machine sells the keys: the better the room, the more they cost. It also gives the tenant keys for friends, replaces a lost one and takes the room back. A key can be handed to you too.
 
 ## Order and thieves
 

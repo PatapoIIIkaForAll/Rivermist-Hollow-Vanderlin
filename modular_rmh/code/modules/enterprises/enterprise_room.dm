@@ -83,7 +83,6 @@
 
 	var/datum/weakref/tenant
 	var/tenant_name
-	var/datum/weakref/tenant_key
 	var/tenant_since = 0
 	var/tenant_seen = 0
 	var/datum/weakref/patron
@@ -126,7 +125,9 @@
 	members = null
 	shown_pages = null
 	tenant = null
-	tenant_key = null
+	keys = null
+	key_entry = null
+	key_desk = null
 	patron = null
 	return ..()
 
@@ -200,12 +201,16 @@
 	if(!uid)
 		uid = former.uid
 	level = max(level, former.level)
+	spare_day = max(spare_day, former.spare_day)
+	key_entry ||= former.key_entry
+	key_desk ||= former.key_desk
 	if(former.tenant_name && !tenant_name)
 		tenant = former.tenant
 		tenant_name = former.tenant_name
 		tenant_since = former.tenant_since
 		tenant_seen = former.tenant_seen
-		watch_tenant_key(former.tenant_key?.resolve())
+		keys = former.keys.Copy()
+		keys_made = former.keys_made
 		schedule_eviction()
 	if(former.patron && !patron)
 		patron = former.patron
@@ -245,6 +250,8 @@
 	if(apply)
 		apply_inventory_level(level)
 		show_level()
+	if(lock_id)
+		enterprise.price_keys()
 	return TRUE
 
 /datum/enterprise_room/proc/raise_level(new_level, apply = TRUE)
