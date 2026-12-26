@@ -197,8 +197,9 @@ GLOBAL_LIST_INIT(container_craft_to_singleton, init_container_crafts())
 		// First validate that all requirements are still present
 		var/list/stored_items = list()
 		for(var/obj/item/item in crafter.contents)
-			stored_items |= item.type
-			stored_items[item.type]++
+			var/recipe_type = item.get_recipe_type()
+			stored_items |= recipe_type
+			stored_items[recipe_type]++
 
 		// Track which items to remove, indexed by type
 		var/list/items_to_remove = list()
@@ -234,13 +235,14 @@ GLOBAL_LIST_INIT(container_craft_to_singleton, init_container_crafts())
 				var/amount_needed = wildcard_requirements[wildcard]
 
 				for(var/obj/item/candidate_item in crafter.contents)
-					if(ispath(candidate_item.type, wildcard) && !(candidate_item in items_to_delete))
-						if(!wildcarded_types[candidate_item.type])
-							wildcarded_types[candidate_item.type] = 0
+					var/candidate_type = candidate_item.get_recipe_type()
+					if(ispath(candidate_type, wildcard) && !(candidate_item in items_to_delete))
+						if(!wildcarded_types[candidate_type])
+							wildcarded_types[candidate_type] = 0
 
 						var/can_take = min(amount_needed - items_found, 1) // Take one at a time
 						items_found += can_take
-						wildcarded_types[candidate_item.type] += can_take
+						wildcarded_types[candidate_type] += can_take
 
 						if(can_take > 0)
 							items_to_delete += candidate_item
@@ -276,7 +278,7 @@ GLOBAL_LIST_INIT(container_craft_to_singleton, init_container_crafts())
 				// Group candidate items by wildcard type
 				var/list/wildcard_candidates = list()
 				for(var/obj/item/candidate_item in crafter.contents)
-					if(ispath(candidate_item.type, opt_wildcard) && !(candidate_item in items_to_delete))
+					if(ispath(candidate_item.get_recipe_type(), opt_wildcard) && !(candidate_item in items_to_delete))
 						wildcard_candidates += candidate_item
 
 				// Add each item as a potential optional
@@ -344,7 +346,7 @@ GLOBAL_LIST_INIT(container_craft_to_singleton, init_container_crafts())
 			for(var/obj/item/candidate_item in crafter.contents)
 				if(amount_to_remove <= 0)
 					break
-				if(candidate_item.type == item_type && !(candidate_item in items_to_delete))
+				if(candidate_item.get_recipe_type() == item_type && !(candidate_item in items_to_delete))
 					items_to_delete += candidate_item
 					amount_to_remove--
 

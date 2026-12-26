@@ -104,10 +104,10 @@
 	if(required_table && !locate(/obj/structure/table) in get_turf(attacked_item))
 		return FALSE
 
-	var/attacked_item_path = attacked_item.type
+	var/attacked_item_path = attacked_item.get_recipe_type()
 	if(istype(attacked_item, /obj/item/natural/bundle))
 		attacked_item_path = attacked_item:stacktype
-	var/attacking_item_path = attacking_item.type
+	var/attacking_item_path = attacking_item.get_recipe_type()
 	if(istype(attacking_item, /obj/item/natural/bundle))
 		attacking_item_path = attacking_item:stacktype
 
@@ -227,8 +227,9 @@
 			usable_contents |= bundle_path
 			usable_contents[bundle_path] += I:amount
 		else
-			usable_contents |= I.type
-			usable_contents[I.type]++
+			var/held_type = I.get_recipe_type()
+			usable_contents |= held_type
+			usable_contents[held_type]++
 
 	var/obj/item/inactive_hand = user.get_inactive_held_item()
 	if(item_in_requirements(inactive_hand, offhand_contents_check))
@@ -238,8 +239,9 @@
 				usable_contents |= bundle_path
 				usable_contents[bundle_path] += item:amount
 			else
-				usable_contents |= item.type
-				usable_contents[item.type]++
+				var/carried_type = item.get_recipe_type()
+				usable_contents |= carried_type
+				usable_contents[carried_type]++
 
 	if(check_around_owner)
 		for(var/turf/listed_turf in range(1, user))
@@ -249,8 +251,9 @@
 					usable_contents |= bundle_path
 					usable_contents[bundle_path] += item:amount
 				else
-					usable_contents |= item.type
-					usable_contents[item.type]++
+					var/nearby_type = item.get_recipe_type()
+					usable_contents |= nearby_type
+					usable_contents[nearby_type]++
 
 /**
  * Gathers reagents from containers within reach
@@ -800,7 +803,12 @@
 /datum/repeatable_crafting_recipe/proc/check_matches_requirement(datum/thing_to_check, required_type)
 	if(!thing_to_check)
 		return FALSE
-	var/path_to_check = ispath(thing_to_check) ? thing_to_check : thing_to_check.type
+	var/path_to_check = thing_to_check
+	if(isobj(thing_to_check))
+		var/obj/object_to_check = thing_to_check
+		path_to_check = object_to_check.get_recipe_type()
+	else if(!ispath(thing_to_check))
+		path_to_check = thing_to_check.type
 	if(path_to_check in blacklisted_paths)
 		return FALSE
 	if(subtypes_allowed)

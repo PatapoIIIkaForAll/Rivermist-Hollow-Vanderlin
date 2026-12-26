@@ -11,6 +11,17 @@
 /obj/item/clothing/neck/fits_talons(mob/living/wearer, slot)
 	return slot == ITEM_SLOT_SHOES && talon_state && isharpy(wearer)
 
+/obj/item/clothing/neck/examine(mob/user)
+	. = ..()
+	if(fits_talons(user, ITEM_SLOT_SHOES))
+		. += span_notice("I could hang this on a talon.")
+
+// The usual sound only plays for slots in slot_flags. Talons stay out of those, or everyone could wear amulets on their feet.
+/obj/item/clothing/neck/equipped(mob/user, slot, initial = FALSE)
+	. = ..()
+	if(!initial && fits_talons(user, slot) && user.m_intent != MOVE_INTENT_SNEAK)
+		playsound(src, equip_sound, EQUIP_SOUND_VOLUME, TRUE, ignore_walls = FALSE)
+
 /// Whether feet stay bare with this in the shoe slot.
 /obj/item/clothing/proc/leaves_feet_bare()
 	return FALSE

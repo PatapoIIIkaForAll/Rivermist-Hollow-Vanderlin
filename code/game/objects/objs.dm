@@ -94,6 +94,10 @@
 				return FALSE
 	return ..()
 
+/// The type crafting recipes count this object as. An item that can stand in for another returns that one's type.
+/obj/proc/get_recipe_type()
+	return type
+
 /obj/Initialize(mapload, ...)
 	if(main_material)
 		set_material_information()

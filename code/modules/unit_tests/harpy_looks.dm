@@ -111,8 +111,12 @@
 	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human)
 	var/obj/item/clothing/neck/jadeamulet/amulet = allocate(/obj/item/clothing/neck/jadeamulet)
 	TEST_ASSERT(!human.equip_to_slot_if_possible(amulet, ITEM_SLOT_SHOES, disable_warning = TRUE, bypass_equip_delay_self = TRUE), "Humans have no talons to hang an amulet on.")
-	TEST_ASSERT(harpy.equip_to_slot_if_possible(amulet, ITEM_SLOT_SHOES, disable_warning = TRUE, bypass_equip_delay_self = TRUE), "A harpy should be able to hang an amulet on a talon.")
-	TEST_ASSERT_EQUAL(harpy.shoes, amulet, "The amulet should sit in the shoe slot.")
+	TEST_ASSERT(findtext(jointext(amulet.examine(harpy), " "), "talon"), "A harpy should be told that an amulet fits her talon.")
+	TEST_ASSERT(!findtext(jointext(amulet.examine(human), " "), "talon"), "Nobody else should hear about talons.")
+	// Clicking the shoe slot with an amulet in hand ends up here.
+	harpy.put_in_active_hand(amulet)
+	harpy.attack_ui(ITEM_SLOT_SHOES)
+	TEST_ASSERT_EQUAL(harpy.shoes, amulet, "A harpy should be able to hang an amulet on a talon.")
 	TEST_ASSERT_EQUAL(length(harpy.overlays_standing[SHOES_LAYER]), 2, "The amulet should be drawn on one talon with its cord.")
 	TEST_ASSERT(!harpy.equip_to_slot_if_possible(allocate(/obj/item/clothing/shoes/anklets), ITEM_SLOT_SHOES, disable_warning = TRUE, bypass_equip_delay_self = TRUE), "Only one piece should fit.")
 

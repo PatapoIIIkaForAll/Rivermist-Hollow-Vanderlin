@@ -119,6 +119,7 @@
 #include "hostile_ai_grab.dm"
 #include "impact_marks.dm"
 #include "infinite_dungeons.dm"
+#include "laid_egg_cooking.dm"
 #include "layer_shift.dm"
 #include "library_shelves.dm"
 #include "live_runtime_regressions.dm"

@@ -122,6 +122,10 @@
 	volume = 50
 
 /obj/item/reagent_containers/glass/bucket/pot/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	// Other vessels crack an egg; a pot takes it whole, as an ingredient.
+	if(ispath(tool.get_recipe_type(), /obj/item/reagent_containers/food/snacks/egg))
+		return NONE
+
 	if(!istype(tool, /obj/item/reagent_containers/glass/bowl))
 		return ..()
 

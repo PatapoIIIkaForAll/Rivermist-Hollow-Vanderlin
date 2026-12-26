@@ -3,10 +3,10 @@
 	// Simple check first, path is a recipe's starting_atom (the item used to attack)
 	for(var/path in GLOB.repeatable_crafting_recipes)
 		// more inefficient but allows for inverse start recipes
-		var/attacked_item_path = attacked_atom.type
+		var/attacked_item_path = attacked_atom.get_recipe_type()
 		if(istype(attacked_atom, /obj/item/natural/bundle))
 			attacked_item_path = attacked_atom:stacktype
-		var/attacking_item_path = starting_atom.type
+		var/attacking_item_path = starting_atom.get_recipe_type()
 		if(istype(starting_atom, /obj/item/natural/bundle))
 			attacking_item_path = starting_atom:stacktype
 

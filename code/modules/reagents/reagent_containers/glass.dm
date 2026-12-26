@@ -81,14 +81,14 @@
 	return ITEM_INTERACT_BLOCKING
 
 /obj/item/reagent_containers/glass/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if(!istype(tool, /obj/item/reagent_containers/food/snacks/egg))
+	if(!ispath(tool.get_recipe_type(), /obj/item/reagent_containers/food/snacks/egg))
 		return ..()
 
 	if(reagents.holder_full())
 		to_chat(user, span_notice("[src] is full."))
 		return ITEM_INTERACT_BLOCKING
 
-	var/obj/item/reagent_containers/food/snacks/egg/egg = tool
+	var/obj/item/reagent_containers/food/snacks/egg = tool
 	to_chat(user, span_notice("I break [egg] into [src]."))
 	egg.reagents.trans_to(src, egg.reagents.total_volume, transfered_by = user)
 	qdel(egg)

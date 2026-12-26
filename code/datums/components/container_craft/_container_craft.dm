@@ -100,8 +100,9 @@
 
 	// Build list of all items in container by type
 	for(var/obj/item/item in host.contents)
-		stored_items |= item.type
-		stored_items[item.type]++
+		var/recipe_type = item.get_recipe_type()
+		stored_items |= recipe_type
+		stored_items[recipe_type]++
 
 	// Subtract items already reserved by active crafts in this container
 	for(var/datum/container_craft_operation/op in GLOB.active_container_crafts)
@@ -110,7 +111,7 @@
 		for(var/obj/item/reserved_item in op.stored_items)
 			if(QDELETED(reserved_item))
 				continue
-			var/item_type = reserved_item.type
+			var/item_type = reserved_item.get_recipe_type()
 			if(stored_items[item_type])
 				stored_items[item_type]--
 				if(stored_items[item_type] <= 0)
