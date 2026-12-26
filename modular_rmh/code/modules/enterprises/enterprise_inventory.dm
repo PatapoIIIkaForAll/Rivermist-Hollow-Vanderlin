@@ -7,6 +7,7 @@
 	var/pixel_y
 	var/name
 	var/list/lock_ids
+	var/passable = FALSE
 
 /datum/enterprise_fixture/New(obj/source)
 	fixture_type = source.type
@@ -21,6 +22,7 @@
 	var/datum/lock/key/key_lock = source.lock
 	if(istype(key_lock) && length(key_lock.lockid_list))
 		lock_ids = key_lock.lockid_list.Copy()
+	passable = is_made_passable(source)
 	if(istype(source, /obj/structure/table))
 		table_use = judge_table(source)
 	fasten(source)
@@ -30,6 +32,10 @@
 	home = null
 	lock_ids = null
 	return ..()
+
+/datum/enterprise_fixture/proc/is_made_passable(obj/source)
+	var/static/list/opening = list(/obj/structure/door, /obj/structure/closet, /obj/structure/window, /obj/structure/bars)
+	return !source.density && initial(source.density) && !is_type_in_list(source, opening)
 
 /datum/enterprise_fixture/proc/get_thing()
 	var/obj/found = thing?.resolve()
@@ -61,6 +67,8 @@
 		key_lock.lockid_list = lock_ids.Copy()
 	if(istype(replacement, /obj/structure/fermentation_keg))
 		replacement.reagents?.clear_reagents()
+	if(passable)
+		replacement.set_density(FALSE)
 	fasten(replacement)
 	return replacement
 

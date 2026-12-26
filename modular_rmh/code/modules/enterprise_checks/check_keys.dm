@@ -204,6 +204,7 @@
 	var/datum/enterprise_room/room = get_room(ENTERPRISE_PURPOSE_GUEST_ROOM)
 	var/turf/home = stage.get_free_turf(room)
 	var/obj/structure/mannequin/male/stand = new(home)
+	stand.density = FALSE
 	var/datum/enterprise_fixture/item = new(stand)
 	enterprise.fixtures += item
 	enterprise.fixture_refs[item.thing] = item
@@ -220,10 +221,12 @@
 	CHECK_THAT(!(locate(/obj/structure/mannequin) in hallway), "The mannequin was doubled by the repair")
 	CHECK_THAT(room.is_in_order(), "The room is not in order after the repair: [room.describe_damage()]")
 	check_clothes(room, stand, guest)
-	check_push(guest)
+	check_drag(guest)
 	qdel(stand)
 	room.repair()
-	CHECK_THAT(locate(/obj/structure/mannequin) in home, "A lost mannequin was not replaced")
+	var/obj/structure/mannequin/fresh = locate() in home
+	CHECK_NEEDED(fresh, "A lost mannequin was not replaced")
+	CHECK_THAT(fresh.anchored && !fresh.density, "A new mannequin is loose or stands in the way")
 
 /datum/enterprise_check/stands/proc/find_lane()
 	for(var/datum/enterprise_room/room as anything in enterprise.rooms)
@@ -234,28 +237,23 @@
 				return spot
 	return null
 
-/datum/enterprise_check/stands/proc/check_push(mob/living/carbon/human/guest)
+/datum/enterprise_check/stands/proc/drag(mob/living/carbon/human/guest, obj/structure/mannequin/stand, turf/beside, turf/away)
+	guest.forceMove(beside)
+	guest.start_pulling(stand, suppress_message = TRUE)
+	guest.Move(away, get_dir(beside, away))
+	guest.stop_pulling()
+
+/datum/enterprise_check/stands/proc/check_drag(mob/living/carbon/human/guest)
 	var/turf/spot = find_lane()
 	CHECK_NEEDED(spot, "The house has no three free tiles in a row")
 	var/turf/before = get_step(spot, WEST)
-	var/turf/after = get_step(spot, EAST)
-	var/obj/structure/closet/crate/chest/chest = new(spot)
-	var/mob/living/simple_animal/enterprise_folk/visitor = new(before)
-	visitor.PushAM(chest)
-	CHECK_THAT(get_turf(chest) == spot, "A visitor has pushed a chest")
-	qdel(visitor)
-	guest.forceMove(before)
-	guest.PushAM(chest)
-	CHECK_THAT(get_turf(chest) == after, "A player cannot push a chest")
-	qdel(chest)
-	var/obj/structure/mannequin/male/stand = new(spot)
+	var/obj/structure/mannequin/male/stand = new(before)
 	var/datum/enterprise_fixture/item = new(stand)
-	guest.forceMove(before)
-	guest.PushAM(stand)
-	CHECK_THAT(get_turf(stand) == spot, "A player has pushed a mannequin of the house")
+	drag(guest, stand, spot, get_step(spot, EAST))
+	CHECK_THAT(get_turf(stand) == before, "A mannequin of the house was dragged away with bare hands")
 	stand.set_anchored(FALSE)
-	guest.PushAM(stand)
-	CHECK_THAT(get_turf(stand) == after, "A loose mannequin cannot be pushed, so the check proves nothing")
+	drag(guest, stand, spot, get_step(spot, EAST))
+	CHECK_THAT(get_turf(stand) == spot, "A loose mannequin cannot be dragged, so the check proves nothing")
 	qdel(item)
 	qdel(stand)
 
