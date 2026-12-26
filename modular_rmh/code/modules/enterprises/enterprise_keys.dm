@@ -81,20 +81,23 @@
 	var/tail = (hours % 100 in 11 to 14) ? 0 : hours % 10
 	return "[hours] [tail == 1 ? "час" : (tail in 2 to 4) ? "часа" : "часов"]"
 
-/datum/enterprise/proc/get_room_rules(datum/enterprise_room/room, russian)
+/datum/enterprise/proc/get_room_rules(datum/enterprise_room/room, mob/living/guest, russian)
 	var/night = get_rest_price(room)
 	var/away_fee = round(night * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 	var/away_time = describe_hours(ENTERPRISE_TENANT_AWAY_TIME, russian)
 	var/limit = get_eviction_time()
+	var/balance = enterprise_bank_balance(guest)
 	var/list/rules = list()
 	if(russian)
-		rules += "Ночь в этой комнате стоит [night]. Деньги берут с вашего счёта."
+		rules += "Ночь в этой комнате стоит [night]. Деньги берут с вашего счёта, когда вы ложитесь спать. Сейчас на нём [balance]."
+		rules += "Если денег на ночь не хватает, вас выселят, даже когда вы в игре: вечером предупредят, с наступлением ночи выставят за дверь. Ляжете спать без денег — выставят сразу."
 		rules += "Если вы вышли из игры больше чем на [away_time], каждый вечер со счёта берут [away_fee]. Нечем платить — вас выселят в тот же вечер."
 		if(limit)
 			rules += "Если вы не вернётесь в игру [describe_hours(limit, TRUE)], вас выселят, даже если деньги есть."
 		rules += "При выселении вас и ваши вещи вынесут за дверь, а ключи рассыплются."
 	else
-		rules += "A night in this room costs [night]. It is taken from your account."
+		rules += "A night in this room costs [night]. It is taken from your account when you go to sleep. The account holds [balance] now."
+		rules += "If you cannot pay for a night, you are put out, even if you are in the game: you are warned in the evening and shown the door at nightfall. Go to sleep without the money, and it happens at once."
 		rules += "If you are out of the game for more than [away_time], [away_fee] is taken from your account every evening. If there is nothing to pay with, you are put out the same evening."
 		if(limit)
 			rules += "If you do not come back to the game for [describe_hours(limit, FALSE)], you are put out even if you have the money."
@@ -153,11 +156,8 @@
 
 /datum/enterprise/proc/price_key(datum/enterprise_room/room, list/entry)
 	room.key_entry = entry
-	var/old_level = entry["LEVEL"] || ENTERPRISE_LEVEL_BARE
-	if(old_level != room.level)
-		var/old_share = 100 + ENTERPRISE_KEY_PRICE_STEP * old_level
-		var/new_share = 100 + ENTERPRISE_KEY_PRICE_STEP * room.level
-		entry["PRICE"] = round(entry["PRICE"] * new_share / old_share, 1)
+	if(entry["LEVEL"] != room.level)
+		entry["PRICE"] = get_key_price(room.level)
 		entry["LEVEL"] = room.level
 	return entry["PRICE"]
 
@@ -170,7 +170,7 @@
 				price_key(room, vendor.held_items[key])
 
 /datum/enterprise/proc/hang_key(datum/enterprise_room/room, obj/structure/fake_machine/vendor/vendor, obj/item/key/key)
-	var/list/entry = room.key_entry || list("NAME" = key.name, "PRICE" = ENTERPRISE_KEY_PRICE)
+	var/list/entry = room.key_entry || list("NAME" = key.name)
 	price_key(room, entry)
 	vendor.held_items[key] = entry
 	vendor.update_appearance(UPDATE_OVERLAYS)
@@ -225,7 +225,7 @@
 	var/question = russian ? "Вы уверены, что хотите купить ключ?" : "Are you sure you want to buy the key?"
 	var/yes = russian ? "Купить ключ" : "Buy the key"
 	var/no = russian ? "Отмена" : "Cancel"
-	if(!audience.accepts(user, title, lead, get_room_rules(room, russian), question, yes, no))
+	if(!audience.accepts(user, title, lead, get_room_rules(room, user, russian), question, yes, no))
 		return FALSE
 	if(QDELETED(room) || !can_use_desk(user, vendor) || !can_rent(user, room, vendor))
 		return FALSE
@@ -296,14 +296,27 @@
 	qdel(key)
 
 /datum/enterprise/proc/clear_out(datum/enterprise_room/room)
-	RETURN_TYPE(/turf)
 	for(var/obj/item/key/key as anything in room.get_keys())
 		crumble_key(room, key)
 	var/turf/hallway = room.get_door_step()
-	if(hallway)
-		for(var/obj/item/left_behind as anything in room.get_loose_items())
-			room.carry_out(left_behind, hallway)
-	return hallway
+	if(!hallway)
+		return
+	for(var/obj/item/left_behind as anything in room.get_loose_items())
+		room.carry_out(left_behind, hallway)
+	empty_room(room, hallway)
+
+/datum/enterprise/proc/empty_room(datum/enterprise_room/room, turf/hallway)
+	for(var/turf/member as anything in room.turfs)
+		for(var/mob/living/carbon/human/visitor as anything in member.GetAllContents(/mob/living/carbon/human))
+			var/lives_here = room.is_tenant(visitor)
+			if(visitor.stat == DEAD && !lives_here)
+				continue
+			visitor.buckled?.unbuckle_mob(visitor, TRUE)
+			visitor.forceMove(hallway)
+			if(!lives_here)
+				to_chat(visitor, span_warning(get_preferred_ui_language(visitor) == "ru" \
+					? "Комнату «[room.name]» освободили, и меня выставили за дверь." \
+					: "[room.name] has been cleared, and I was put out the door."))
 
 /datum/enterprise/proc/give_up_room(mob/living/carbon/human/user, datum/enterprise_room/room, obj/structure/fake_machine/vendor/vendor)
 	if(!room.is_tenant(user))

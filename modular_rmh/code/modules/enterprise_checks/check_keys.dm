@@ -41,13 +41,13 @@
 	return enterprise.use_key_desk(guest, room, vendor, "copy")
 
 /datum/enterprise_check/keys/proc/check_prices(datum/enterprise_room/room)
-	room.set_level(ENTERPRISE_LEVEL_BARE)
-	var/bare = get_price(room)
-	CHECK_THAT(bare > 0, "The key to a bare room costs [show_value(bare)]")
-	for(var/level in ENTERPRISE_LEVEL_WOOD to ENTERPRISE_MAX_LEVEL)
+	var/last = 0
+	for(var/level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
 		room.set_level(level)
-		var/wanted = round(bare * (100 + ENTERPRISE_KEY_PRICE_STEP * level) / 100, 1)
-		CHECK_THAT(abs(get_price(room) - wanted) <= level, "The key to a room of the level [level] costs [get_price(room)], not about [wanted]")
+		var/price = get_price(room)
+		CHECK_SAME(price, enterprise.get_key_price(level), "The price of the key to a room of the level [level]")
+		CHECK_THAT(level <= ENTERPRISE_LEVEL_WOOD ? price > 0 : price > last, "The key to a room of the level [level] costs [show_value(price)] after [last]")
+		last = price
 	room.set_level(ENTERPRISE_LEVEL_SILVER)
 
 /datum/enterprise_check/keys/proc/check_purchase(datum/enterprise_room/room)
@@ -59,15 +59,16 @@
 	vendor.budget = price - 1
 	CHECK_THAT(!rent(room) && !audience.asked, "A key was sold for less than its price")
 	vendor.budget = price * 3
+	set_bank(guest, 321)
 	audience.answer = FALSE
 	CHECK_THAT(!rent(room), "A key was sold to a guest who changed their mind")
 	CHECK_SAME(audience.asked, 1, "The times the rules were shown")
 	CHECK_SAME(vendor.budget, price * 3, "The coins of a guest who changed their mind")
 	CHECK_THAT(isnull(room.tenant_name), "The room is let to a guest who changed their mind")
 	var/rules = jointext(audience.told, " ")
-	for(var/wanted in list("[enterprise.get_rest_price(room)]", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
+	for(var/wanted in list("costs [enterprise.get_rest_price(room)]", "holds 321", "nightfall", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
 		CHECK_THAT(findtext(rules, wanted), "The rules do not mention [wanted]: [rules]")
-	for(var/line in enterprise.get_room_rules(room, TRUE))
+	for(var/line in enterprise.get_room_rules(room, guest, TRUE))
 		CHECK_THAT(is_russian(line), "A rule is not in Russian: [line]")
 	audience.answer = TRUE
 	var/gain = vendor.wgain
@@ -177,6 +178,8 @@
 	guest.dropItemToGround(key, TRUE)
 	vendor.add_merchandise(key, worker)
 	CHECK_SAME(get_price(room), 77, "The price of a key put in by hand")
+	room.set_level(room.level == ENTERPRISE_MAX_LEVEL ? ENTERPRISE_LEVEL_WOOD : ENTERPRISE_MAX_LEVEL)
+	CHECK_SAME(get_price(room), enterprise.get_key_price(room.level), "The price of the key after the room has changed")
 	CHECK_THAT(isnull(room.tenant_name), "The only key is on sale and the room is still let")
 	vendor.lock()
 

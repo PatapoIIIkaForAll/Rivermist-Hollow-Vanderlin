@@ -19,7 +19,7 @@
 	qdel(window)
 
 /datum/browser/modal/enterprise_rules/New(mob/user, title, lead, list/rules, question, yes, no)
-	..(user, "enterprise_rules", title, 440, 420, src, TRUE, 3 MINUTES)
+	..(user, "enterprise_rules", title, 480, 520, src, TRUE, 3 MINUTES)
 	var/list/lines = list()
 	for(var/rule in rules)
 		lines += "<li style='padding-bottom: 8px'>[rule]</li>"

@@ -117,6 +117,7 @@
 			return FALSE
 		if("debug_night")
 			pay_day()
+			clear_unpaid()
 			return FALSE
 		if("debug_orders")
 			call_lodgers_to_order(100)

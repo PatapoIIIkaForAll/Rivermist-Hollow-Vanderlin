@@ -254,6 +254,7 @@
 		var/obj/item/key/copy = new key_type(vendor)
 		vendor.held_items[copy] = list("NAME" = copy.name, "PRICE" = 20)
 	qdel(ring)
+	enterprise.watch_key_desks()
 
 /datum/enterprise_stage/premises
 	place = CHECK_ON_PREMISES

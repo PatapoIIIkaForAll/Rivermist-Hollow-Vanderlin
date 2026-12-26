@@ -391,6 +391,7 @@ SUBSYSTEM_DEF(enterprises)
 				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, collect_rent))
 			if("night")
 				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, pay_day))
+				INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, clear_unpaid))
 
 /datum/controller/subsystem/enterprises/proc/on_round_end()
 	for(var/enterprise_type in enterprises)

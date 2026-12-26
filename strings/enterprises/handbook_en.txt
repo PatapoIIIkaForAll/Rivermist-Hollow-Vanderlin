@@ -88,8 +88,8 @@ The ledger has a plan of the tavern. Click a room on it to see what is inside an
 
 ## Tenants
 
-[0-3] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights. Gone for too long, they are moved out, and their things are left at the door.
-[4+] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights.
+[0-3] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights. Out of money or gone for too long, they are moved out, and their things are left at the door.
+[4+] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights. Out of money, they are moved out, and their things are left at the door.
 
 The machine sells the keys: the better the room, the more they cost. It also gives the tenant keys for friends, replaces a lost one and takes the room back. A key can be handed to you too.
 
@@ -278,7 +278,7 @@ A fine room asks a fine price: {night3} a night. After it the body is sturdier a
 ! bed 4 | Splendid rooms: there is nothing better.
 ! /obj/item/reagent_containers/food/snacks/pie/cooked/apple | Pies, tarts and cakes. Nobody orders past the menu any more.
 ! bed 3 | A few fine rooms for free.
-! /obj/item/key/roomv | Tenants are never moved out.
+! /obj/item/key/roomv | Tenants with money are never moved out.
 ! /obj/item/coin/gold#g10 | Guests pay for a night without haggling, and the till takes any money from townsfolk.
 
 ## Splendid rooms

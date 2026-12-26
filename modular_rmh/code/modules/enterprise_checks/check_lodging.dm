@@ -35,6 +35,7 @@
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who came back")
 	check_away_rent(room, guest)
 	check_eviction(room, guest, key)
+	check_unpaid(room, guest)
 
 /datum/enterprise_check/tenants/proc/check_away_rent(datum/enterprise_room/room, mob/living/carbon/human/guest)
 	room.set_level(ENTERPRISE_LEVEL_GOLD)
@@ -73,6 +74,42 @@
 		CHECK_THAT(!QDELETED(thing) && isturf(thing.loc) && enterprise.get_room(thing) != room, "The things of the evicted tenant were not put out")
 	enterprise.check_rooms(room.get_members())
 	CHECK_THAT(room.is_in_order(), "The eviction took the furniture as well: [room.describe_damage()]")
+
+/datum/enterprise_check/tenants/proc/move_in(datum/enterprise_room/room, mob/living/carbon/human/guest)
+	var/obj/item/key/key = take_key(room)
+	CHECK_NEEDED(key, "There is no key to [room.name] after an eviction")
+	guest.forceMove(stage.get_free_turf(room))
+	guest.put_in_hands(key)
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who moved in again")
+
+/datum/enterprise_check/tenants/proc/check_unpaid(datum/enterprise_room/room, mob/living/carbon/human/guest)
+	var/price = enterprise.get_rest_price(room)
+	stage.audience.present |= guest
+	guest.last_client_interact = world.time
+	move_in(room, guest)
+	set_bank(guest, price - 1)
+	enterprise.collect_rent()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant without money before nightfall")
+	set_bank(guest, price)
+	enterprise.clear_unpaid()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who found the money before nightfall")
+	CHECK_SAME(get_bank(guest), price, "The account of a tenant who has not slept yet")
+	set_bank(guest, 0)
+	enterprise.clear_unpaid()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who was not warned in the evening")
+	enterprise.collect_rent()
+	var/obj/structure/closet/closet = room.get_interior(/obj/structure/closet)[1]
+	var/turf/spot = get_turf(guest)
+	var/mob/living/carbon/human/friend = stage.hire(null, spot)
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), spot)
+	var/obj/item/candle/left_behind = new(spot)
+	guest.forceMove(closet)
+	enterprise.clear_unpaid()
+	CHECK_THAT(isnull(room.tenant_name), "A tenant who cannot pay is still there after nightfall")
+	CHECK_THAT(enterprise.find_stock_key(room), "There is no key on sale after an unpaid night")
+	for(var/atom/movable/thing as anything in list(guest, friend, worker, left_behind))
+		CHECK_THAT(isturf(thing.loc) && enterprise.get_room(thing) != room, "[thing] was not put out of the unpaid room")
+	qdel(left_behind)
 
 /datum/enterprise_check/lodgers
 	name = "Guests who stay for the night"
@@ -159,6 +196,12 @@
 	set_bank(guest, 0)
 	rest(guest)
 	CHECK_THAT(isnull(take_buff(guest)), "A guest without money rested like one who paid")
+	CHECK_THAT(enterprise.get_room(guest) == room, "A guest without money was put out of a room they do not rent")
+	room.let_to(guest, enterprise.make_room_key(room, get_turf(guest)))
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who is about to sleep without money")
+	rest(guest)
+	CHECK_THAT(isnull(room.tenant_name) && enterprise.get_room(guest) != room, "A tenant slept without paying and kept the room")
+	guest.forceMove(stage.get_free_turf(room))
 	enterprise.new_day()
 	set_bank(guest, 1000)
 	var/obj/structure/bed/bed = room.get_interior(/obj/structure/bed)[1]

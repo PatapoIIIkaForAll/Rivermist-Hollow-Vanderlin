@@ -85,14 +85,16 @@
 	var/datum/enterprise/enterprise = room.enterprise
 	var/russian = get_preferred_ui_language(sleeper) == "ru"
 	var/datum/weakref/who = WEAKREF(sleeper)
-	var/paid = enterprise.night_fees[who] || 0
-	var/due = max(enterprise.get_rest_price(room) - paid, 0)
+	var/due = enterprise.get_night_due(room, sleeper)
 	if(!enterprise.take_from_account(sleeper, due))
+		if(room.is_tenant(sleeper))
+			enterprise.evict(room, TRUE)
+			return FALSE
 		to_chat(sleeper, span_warning(russian ? "На счёте нет [due] за ночлег: сон не прибавил сил." : "My account cannot cover the [due] for the night: the sleep gave me no strength."))
 		return FALSE
 	if(due)
 		enterprise.take_payment(sleeper, due)
-		enterprise.night_fees[who] = paid + due
+		enterprise.night_fees[who] += due
 		enterprise.note_room_chronicle("night", room, list("paid" = due))
 		to_chat(sleeper, span_notice(russian ? "За ночлег со счёта списано [due]." : "The night has cost me [due] from my account."))
 	if(!room.is_in_order())

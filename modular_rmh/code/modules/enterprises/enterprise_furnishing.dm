@@ -107,6 +107,7 @@
 /datum/enterprise
 	var/list/upgrade_costs = list(0, 2000, 5000, 10000)
 	var/list/rest_prices = list(10, 25, 50, 100)
+	var/list/key_prices = list(25, 50, 60, 100)
 	var/list/rest_buffs = list(
 		/datum/status_effect/buff/enterprise_rest,
 		/datum/status_effect/buff/enterprise_rest/iron,
@@ -152,6 +153,9 @@
 	if(level < ENTERPRISE_LEVEL_WOOD)
 		return ENTERPRISE_BARE_REST_PRICE
 	return get_level_value(rest_prices, level) || 0
+
+/datum/enterprise/proc/get_key_price(level)
+	return get_level_value(key_prices, max(level, ENTERPRISE_LEVEL_WOOD)) || 0
 
 /datum/enterprise/proc/get_rest_price(datum/enterprise_room/room)
 	return get_night_price(room.level)

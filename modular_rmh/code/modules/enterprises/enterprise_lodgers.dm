@@ -87,21 +87,19 @@
 
 /datum/enterprise/proc/evict(datum/enterprise_room/room, unpaid = FALSE)
 	var/mob/living/guest = room.get_tenant()
-	var/turf/hallway = clear_out(room)
-	if(hallway && guest && get_time_away(guest) && get_room(guest) == room)
-		guest.buckled?.unbuckle_mob(guest, TRUE)
-		guest.forceMove(hallway)
+	var/inside = guest && get_room(guest) == room
+	clear_out(room)
 	if(guest)
 		var/russian = get_preferred_ui_language(guest) == "ru"
 		if(unpaid)
-			to_chat(guest, span_warning(russian \
-				? "Меня долго не было, и платить за комнату «[room.name]» стало нечем. Её освободили, а меня и мои вещи вынесли в коридор." \
-				: "I was away for long, and there was nothing left to pay for [room.name] with. It has been cleared, and I was put out in the hallway with my things."))
+			to_chat(guest, span_boldwarning(russian \
+				? "За комнату «[room.name]» нечем платить. Её освободили, а [inside ? "меня с вещами выставили" : "мои вещи вынесли"] за дверь." \
+				: "There is nothing to pay for [room.name] with. It has been cleared, and [inside ? "I was put out the door with my things" : "my things were put out the door"]."))
 		else
 			to_chat(guest, span_warning(russian \
 				? "Меня слишком долго не было: комнату «[room.name]» освободили, а вещи вынесли в коридор." \
 				: "I have been away too long: [room.name] has been cleared, and my things were put out in the hallway."))
-	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name][unpaid ? " for not paying while away" : ""]")
+	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name] for [unpaid ? "not paying" : "being away too long"]")
 	room.end_tenancy()
 	restock_key(room)
 
@@ -134,6 +132,7 @@
 			continue
 		var/due = room.get_away_rent()
 		if(!due)
+			call_for_rent(room)
 			continue
 		var/mob/living/lodger = room.get_tenant()
 		if(lodger && take_from_account(lodger, due))
@@ -143,6 +142,33 @@
 	if(total + from_players)
 		note_chronicle("rent", list("paid" = total + from_players))
 	return earn(total + from_players, total + note_player_money(from_players))
+
+/datum/enterprise/proc/get_night_due(datum/enterprise_room/room, mob/living/sleeper)
+	return max(get_rest_price(room) - (night_fees[WEAKREF(sleeper)] || 0), 0)
+
+/datum/enterprise/proc/can_pay_night(datum/enterprise_room/room)
+	var/mob/living/lodger = room.get_tenant()
+	return lodger && enterprise_bank_balance(lodger) >= get_night_due(room, lodger)
+
+/datum/enterprise/proc/call_for_rent(datum/enterprise_room/room)
+	room.rent_called = !can_pay_night(room)
+	var/mob/living/lodger = room.get_tenant()
+	if(!room.rent_called || !lodger)
+		return
+	var/due = get_night_due(room, lodger)
+	var/balance = enterprise_bank_balance(lodger)
+	to_chat(lodger, span_boldwarning(get_preferred_ui_language(lodger) == "ru" \
+		? "Ночь в комнате «[room.name]» стоит [due], а у меня на счету [balance]. Не хватит к наступлению ночи — меня выставят за дверь." \
+		: "The night in [room.name] costs [due], and my account holds [balance]. If it is not enough by nightfall, I will be put out the door."))
+
+/datum/enterprise/proc/clear_unpaid()
+	for(var/lock_id in guest_rooms)
+		var/datum/enterprise_room/room = guest_rooms[lock_id]
+		if(!room.rent_called)
+			continue
+		room.rent_called = FALSE
+		if(room.tenant_name && !can_pay_night(room))
+			evict(room, TRUE)
 
 /datum/enterprise_room/proc/get_tenant()
 	var/mob/living/found = tenant?.resolve()
@@ -195,7 +221,7 @@
 	spare_day = -1
 	add_key(key)
 	if(!bought)
-		var/list/rules = enterprise.get_room_rules(src, russian)
+		var/list/rules = enterprise.get_room_rules(src, guest, russian)
 		to_chat(guest, span_notice("[russian ? "Комната «[name]» теперь моя." : "[name] is mine now."] [rules.Join(" ")]"))
 	schedule_eviction()
 	enterprise.guests_changed()
@@ -222,6 +248,7 @@
 	tenant_name = null
 	keys = list()
 	keys_made = 0
+	rent_called = FALSE
 	tenant_since = 0
 	tenant_seen = 0
 	enterprise.guests_changed()
