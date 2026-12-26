@@ -125,6 +125,8 @@ const locale: Locale = {
     tenantAway: 'Out of the game for',
     tenantHalf: 'over an hour: pays half in the evening',
     tenantKeys: 'Keys handed out',
+    tenantMissed: 'Empty nights in a row',
+    tenantDebt: 'Owes',
     tenantNeeds: 'Asks for',
     tenantNeedsNone: 'Nothing',
     contents: 'Furnishings',

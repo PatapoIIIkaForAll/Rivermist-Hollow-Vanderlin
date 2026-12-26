@@ -129,6 +129,8 @@ const locale: Locale = {
     tenantAway: 'Не в игре уже',
     tenantHalf: 'больше часа: вечером платит половину',
     tenantKeys: 'Ключей на руках',
+    tenantMissed: 'Пустых ночей подряд',
+    tenantDebt: 'Долг',
     tenantNeeds: 'Ему нужно',
     tenantNeedsNone: 'Ничего',
     contents: 'Обстановка',

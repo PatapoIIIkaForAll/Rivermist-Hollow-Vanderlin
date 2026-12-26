@@ -84,6 +84,7 @@
 
 /datum/enterprise_check/tenants/proc/check_unpaid(datum/enterprise_room/room, mob/living/carbon/human/guest)
 	var/price = enterprise.get_rest_price(room)
+	enterprise.new_day()
 	stage.audience.present |= guest
 	guest.last_client_interact = world.time
 	move_in(room, guest)
@@ -110,6 +111,155 @@
 	for(var/atom/movable/thing as anything in list(guest, friend, worker, left_behind))
 		CHECK_THAT(isturf(thing.loc) && enterprise.get_room(thing) != room, "[thing] was not put out of the unpaid room")
 	qdel(left_behind)
+
+/datum/enterprise_check/nights
+	owner_level = 2
+	name = "Empty nights, debts and missing tenants"
+	name_ru = "Пустые ночи, долги и пропавшие жильцы"
+	needs_purposes = list(ENTERPRISE_PURPOSE_GUEST_ROOM)
+	var/datum/enterprise_room/room
+	var/mob/living/carbon/human/guest
+	var/turf/street
+	var/price = 0
+	var/fee = 0
+
+/datum/enterprise_check/nights/Destroy()
+	room = null
+	guest = null
+	street = null
+	return ..()
+
+/datum/enterprise_check/nights/conduct()
+	var/usual = GLOB.tod
+	room = get_room(ENTERPRISE_PURPOSE_GUEST_ROOM)
+	room.set_level(ENTERPRISE_LEVEL_GOLD)
+	price = enterprise.get_rest_price(room)
+	fee = enterprise.get_empty_night_fee(room)
+	street = room.get_door_step()
+	guest = stage.hire(null, street)
+	CHECK_SAME(fee, price * ENTERPRISE_TENANT_SKIP_SHARE / 100, "The debt for an empty night")
+	check_debt()
+	check_missing()
+	check_best_house()
+	check_new_key()
+	check_away()
+	check_notes()
+	GLOB.tod = usual
+
+/datum/enterprise_check/nights/proc/move_in(part = "day")
+	var/obj/item/key/key = enterprise.make_room_key(room, street)
+	GLOB.tod = part
+	room.let_to(guest, key)
+	return key
+
+/datum/enterprise_check/nights/proc/sleep_in()
+	guest.forceMove(stage.get_free_turf(room))
+	enterprise.handle_rest(guest)
+	guest.forceMove(street)
+
+/datum/enterprise_check/nights/proc/is_clean()
+	return !enterprise.get_debt(guest) && !room.nights_missed
+
+/datum/enterprise_check/nights/proc/has_read_note()
+	return !enterprise.eviction_notes[WEAKREF(guest)]
+
+/datum/enterprise_check/nights/proc/check_debt()
+	set_bank(guest, 1000)
+	move_in()
+	enterprise.new_day()
+	CHECK_SAME(enterprise.get_debt(guest), fee, "The debt after an empty night")
+	CHECK_SAME(room.nights_missed, 1, "The empty nights after the first one")
+	CHECK_SAME(get_bank(guest), 1000, "The account after an empty night")
+	var/list/tenant = room.get_tenant_data()
+	CHECK_THAT(tenant["debt"] == fee && tenant["missed"] == 1, "The window of the room does not show the debt: [json_encode(tenant)]")
+	var/book = enterprise.book_balance
+	sleep_in()
+	CHECK_SAME(get_bank(guest), 1000 - price - fee, "The account after a night in the room")
+	CHECK_SAME(enterprise.book_balance, book + price + fee, "The book after a night in the room")
+	CHECK_THAT(is_clean(), "The debt is still there after a night in the room")
+	enterprise.new_day()
+	CHECK_THAT(is_clean(), "A night in the room counts as an empty one")
+	enterprise.new_day()
+	var/bank = get_bank(guest)
+	guest.forceMove(stage.get_free_turf(room))
+	enterprise.handle_night(guest)
+	guest.forceMove(street)
+	CHECK_SAME(get_bank(guest), bank - fee, "The account of a tenant who slept in the room without being tired")
+	CHECK_THAT(is_clean(), "The debt is still there after the sleep of a tenant who was not tired")
+	enterprise.new_day()
+
+/datum/enterprise_check/nights/proc/check_missing()
+	set_bank(guest, 1000)
+	guest.forceMove(stage.get_free_turf(room))
+	enterprise.new_day()
+	CHECK_SAME(enterprise.get_debt(guest), fee, "The debt of a tenant who sat in the room all night")
+	CHECK_SAME(room.nights_missed, 0, "The empty nights of a tenant who sat in the room all night")
+	guest.forceMove(street)
+	for(var/night in 1 to ENTERPRISE_TENANT_SKIP_NIGHTS - 1)
+		enterprise.new_day()
+		CHECK_SAME(room.tenant_name, guest.real_name, "The tenant after the empty night [night]")
+	enterprise.new_day()
+	CHECK_THAT(isnull(room.tenant_name), "A tenant who has gone missing keeps the room")
+	CHECK_SAME(get_bank(guest), 1000 - fee * (ENTERPRISE_TENANT_SKIP_NIGHTS + 1), "The account of a tenant who has gone missing")
+	CHECK_THAT(is_clean(), "The debt is still there though the account covered it")
+	var/obj/item/key/key = move_in("night")
+	enterprise.new_day()
+	CHECK_THAT(is_clean(), "The night of moving in counts as an empty one")
+	enterprise.evict(room)
+	CHECK_THAT(QDELETED(key), "The key of an evicted tenant still opens the door")
+
+/datum/enterprise_check/nights/proc/check_best_house()
+	enterprise.set_owner_level(length(enterprise.prestige_thresholds))
+	move_in()
+	for(var/night in 0 to ENTERPRISE_TENANT_SKIP_NIGHTS)
+		enterprise.new_day()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant of the best innkeeper after many empty nights")
+	CHECK_SAME(enterprise.get_debt(guest), fee * (ENTERPRISE_TENANT_SKIP_NIGHTS + 1), "The debt after many empty nights")
+	enterprise.set_owner_level(owner_level)
+
+/datum/enterprise_check/nights/proc/check_new_key()
+	var/debt = enterprise.get_debt(guest)
+	set_bank(guest, 0)
+	enterprise.evict(room)
+	CHECK_SAME(enterprise.get_debt(guest), debt, "The debt of a tenant with an empty account")
+	var/obj/structure/fake_machine/vendor/vendor = enterprise.get_key_desk()
+	CHECK_NEEDED(vendor && enterprise.find_stock_key(room)?.loc == vendor, "There is no machine with the key to [room.name]")
+	guest.forceMove(stage.get_spot_by(vendor))
+	vendor.budget = 1000
+	var/asked = stage.audience.asked
+	CHECK_THAT(!enterprise.use_key_desk(guest, room, vendor, "rent") && stage.audience.asked == asked, "A key was sold to a guest who owes more than they have")
+	set_bank(guest, debt + 7)
+	CHECK_THAT(enterprise.use_key_desk(guest, room, vendor, "rent"), "A key was not sold to a guest who can pay the debt")
+	CHECK_SAME(get_bank(guest), 7, "The account after the old debt was paid")
+	CHECK_THAT(is_clean(), "The debt is still there after a new key was bought")
+	guest.forceMove(street)
+
+/datum/enterprise_check/nights/proc/check_away()
+	var/half = round(price * ENTERPRISE_TENANT_AWAY_SHARE / 100)
+	set_bank(guest, 1000)
+	stage.audience.present -= guest
+	guest.last_client_interact = world.time - ENTERPRISE_TENANT_AWAY_TIME * 2
+	enterprise.collect_rent()
+	enterprise.new_day()
+	CHECK_SAME(get_bank(guest), 1000 - half, "The account of a tenant who is away")
+	CHECK_THAT(is_clean(), "A tenant who paid for being away owes for the same night")
+	enterprise.collect_rent()
+	stage.audience.present += guest
+	sleep_in()
+	CHECK_SAME(get_bank(guest), 1000 - half - price, "The account of a tenant who came back for the night")
+
+/datum/enterprise_check/nights/proc/check_notes()
+	stage.audience.present -= guest
+	guest.last_client_interact = world.time
+	enterprise.evict(room)
+	CHECK_THAT(!has_read_note() && !enterprise.read_eviction_note(guest), "A tenant who is out of the game got no note about the eviction")
+	stage.audience.present += guest
+	SEND_SIGNAL(guest, COMSIG_MOB_LOGIN)
+	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_read_note))), "A tenant who came back was not told about the eviction")
+	for(var/unpaid in list(FALSE, TRUE))
+		for(var/inside in list(FALSE, TRUE))
+			var/list/letter = list("room" = "the attic", "unpaid" = unpaid, "inside" = inside)
+			check_texts(enterprise.describe_eviction(letter, FALSE), enterprise.describe_eviction(letter, TRUE), "The note about an eviction")
 
 /datum/enterprise_check/lodgers
 	name = "Guests who stay for the night"

@@ -595,6 +595,9 @@ export type TenantInfo = {
   needs: string[];
   keys: number | null;
   keys_max: number;
+  debt: number;
+  missed: number;
+  missed_max: number;
 };
 
 export type RoomPage = 'info' | 'upgrade';
@@ -751,6 +754,8 @@ export type Locale = {
     tenantAway: string;
     tenantHalf: string;
     tenantKeys: string;
+    tenantMissed: string;
+    tenantDebt: string;
     tenantNeeds: string;
     tenantNeedsNone: string;
     contents: string;

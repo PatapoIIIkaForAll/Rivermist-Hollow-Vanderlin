@@ -15,7 +15,8 @@
 /obj/structure/fake_machine/vendor/Topic(href, list/href_list)
 	if(href_list["buy"])
 		var/obj/item/key/key = locate(href_list["buy"]) in held_items
-		if(istype(key) && SSenterprises.get_enterprise_at(src)?.get_key_room(key))
+		var/datum/enterprise/house = istype(key) ? SSenterprises.get_enterprise_at(src) : null
+		if(house?.get_key_room(key))
 			return
 	return ..()
 
@@ -94,6 +95,9 @@
 
 /datum/enterprise/proc/get_sale_rows(mob/living/user, obj/structure/fake_machine/vendor/vendor, russian, legible)
 	var/list/rows = list()
+	var/debt = get_debt(user)
+	if(debt)
+		rows += "<p>[russian ? "Мой долг" : "My debt"]: <b>[debt]</b></p>"
 	var/datum/enterprise_room/rented = get_rented_room(user)
 	if(rented)
 		rows += "<p><b>[russian ? "Моя комната" : "My room"]</b><br>[name_room(rented, russian, legible)]<br>"
@@ -102,7 +106,7 @@
 			rows += "[desk_link(rented, vendor, "copy", russian ? "Взять ещё ключ" : "Take another key")] "
 		else if(rented.spare_day != day_count)
 			rows += "[desk_link(rented, vendor, "copy", russian ? "Заменить пропавший ключ" : "Replace a missing key")] "
-		rows += "[desk_link(rented, vendor, "leave", russian ? "Сдать комнату" : "Give up the room")]</p>"
+		rows += "[desk_link(rented, vendor, "leave", russian ? "Выселиться" : "Move out")]</p>"
 	rows += "<p><b>[russian ? "Свободные комнаты" : "Rooms to let"]</b><br>"
 	var/may_rent = !rented && !is_staff(user)
 	var/free = 0

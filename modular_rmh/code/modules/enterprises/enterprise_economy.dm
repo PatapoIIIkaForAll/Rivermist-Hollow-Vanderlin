@@ -50,6 +50,7 @@
 	return cost <= 0 || enterprise_charge_account(payer, cost, "[name] lodging")
 
 /datum/enterprise/proc/new_day()
+	count_nights()
 	settle_day()
 	save_regulars()
 	earned_today = 0

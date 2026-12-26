@@ -36,6 +36,8 @@
 	furnishing_by_type = null
 	rested_today = null
 	night_fees = null
+	debts = null
+	eviction_notes = null
 	order_log = null
 	owner_ref = null
 	anchors = null

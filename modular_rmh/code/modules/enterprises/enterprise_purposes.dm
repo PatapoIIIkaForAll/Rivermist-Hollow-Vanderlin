@@ -97,6 +97,7 @@
 		enterprise.night_fees[who] += due
 		enterprise.note_room_chronicle("night", room, list("paid" = due))
 		to_chat(sleeper, span_notice(russian ? "За ночлег со счёта списано [due]." : "The night has cost me [due] from my account."))
+	enterprise.settle_debt(sleeper)
 	if(!room.is_in_order())
 		to_chat(sleeper, span_warning(russian ? "Комната не в порядке, и сон не прибавил сил. За эту ночь уже заплачено." : "The room is not in order, and the sleep gave me no strength. The night is already paid for."))
 		return FALSE
@@ -492,8 +493,11 @@
 
 /datum/enterprise/proc/handle_night(mob/living/carbon/human/sleeper)
 	var/datum/enterprise_room/room = get_room(sleeper)
-	if(room)
-		room.note_visit(sleeper)
+	if(!room)
+		return
+	room.note_visit(sleeper)
+	if(room.is_tenant(sleeper))
+		INVOKE_ASYNC(src, PROC_REF(settle_debt), sleeper)
 
 /datum/enterprise/proc/handle_meal(mob/living/eater, first_bite = TRUE)
 	var/obj/structure/chair/seat = eater.buckled

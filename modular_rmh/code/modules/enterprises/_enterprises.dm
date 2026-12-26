@@ -9,6 +9,7 @@
 #include "enterprise_chronicle.dm"
 #include "enterprise_commissions.dm"
 #include "enterprise_courting.dm"
+#include "enterprise_debts.dm"
 #include "enterprise_debug.dm"
 #include "enterprise_decor.dm"
 #include "enterprise_delivery.dm"

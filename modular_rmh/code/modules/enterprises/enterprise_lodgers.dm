@@ -28,7 +28,7 @@
 	if(!room)
 		return
 	if(is_staff(equipper) && !room.is_tenant(equipper))
-		room.hand_in(key, equipper)
+		INVOKE_ASYNC(room, TYPE_PROC_REF(/datum/enterprise_room, hand_in), key, equipper)
 		return
 	room.let_to(equipper, key)
 
@@ -87,18 +87,10 @@
 
 /datum/enterprise/proc/evict(datum/enterprise_room/room, unpaid = FALSE)
 	var/mob/living/guest = room.get_tenant()
-	var/inside = guest && get_room(guest) == room
+	var/list/note = list("room" = room.name, "unpaid" = unpaid, "inside" = guest && get_room(guest) == room)
 	clear_out(room)
 	if(guest)
-		var/russian = get_preferred_ui_language(guest) == "ru"
-		if(unpaid)
-			to_chat(guest, span_boldwarning(russian \
-				? "За комнату «[room.name]» нечем платить. Её освободили, а [inside ? "меня с вещами выставили" : "мои вещи вынесли"] за дверь." \
-				: "There is nothing to pay for [room.name] with. It has been cleared, and [inside ? "I was put out the door with my things" : "my things were put out the door"]."))
-		else
-			to_chat(guest, span_warning(russian \
-				? "Меня слишком долго не было: комнату «[room.name]» освободили, а вещи вынесли в коридор." \
-				: "I have been away too long: [room.name] has been cleared, and my things were put out in the hallway."))
+		tell_evicted(guest, note)
 	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name] for [unpaid ? "not paying" : "being away too long"]")
 	room.end_tenancy()
 	restock_key(room)
@@ -137,6 +129,8 @@
 		var/mob/living/lodger = room.get_tenant()
 		if(lodger && take_from_account(lodger, due))
 			from_players += due
+			night_fees[WEAKREF(lodger)] += due
+			room.settled_day = day_count
 		else
 			evict(room, TRUE)
 	if(total + from_players)
@@ -216,6 +210,8 @@
 	tenant_name = guest.real_name
 	tenant_since = world.time
 	tenant_seen = world.time
+	settled_day = GLOB.tod == "night" ? enterprise.day_count : -1
+	nights_missed = 0
 	keys = list()
 	keys_made = 0
 	spare_day = -1
@@ -244,6 +240,7 @@
 	enterprise.evict(src)
 
 /datum/enterprise_room/proc/end_tenancy()
+	enterprise.settle_debt(get_tenant())
 	tenant = null
 	tenant_name = null
 	keys = list()
@@ -251,12 +248,16 @@
 	rent_called = FALSE
 	tenant_since = 0
 	tenant_seen = 0
+	settled_day = -1
+	nights_missed = 0
 	enterprise.guests_changed()
 	SStgui.update_uis(src)
 
 /datum/enterprise_room/proc/note_visit(mob/living/visitor)
 	if(tenant && tenant.resolve() == visitor && !enterprise.get_time_away(visitor))
 		tenant_seen = world.time
+		settled_day = enterprise.day_count
+		nights_missed = 0
 		schedule_eviction()
 
 /datum/enterprise_room/proc/get_tenant_data()
@@ -272,6 +273,9 @@
 			"needs" = lodger.requests,
 			"keys" = null,
 			"keys_max" = 0,
+			"debt" = 0,
+			"missed" = 0,
+			"missed_max" = 0,
 		)
 	if(!tenant_name)
 		return null
@@ -288,4 +292,7 @@
 		"needs" = list(),
 		"keys" = length(get_keys()),
 		"keys_max" = get_key_limit(),
+		"debt" = enterprise.get_debt(get_tenant()),
+		"missed" = nights_missed,
+		"missed_max" = limit ? ENTERPRISE_TENANT_SKIP_NIGHTS : 0,
 	)

@@ -40,6 +40,10 @@
 /datum/enterprise_check/keys/proc/copy(datum/enterprise_room/room)
 	return enterprise.use_key_desk(guest, room, vendor, "copy")
 
+/datum/enterprise_check/keys/proc/pass_night(datum/enterprise_room/room)
+	room.note_visit(guest)
+	enterprise.new_day()
+
 /datum/enterprise_check/keys/proc/check_prices(datum/enterprise_room/room)
 	var/last = 0
 	for(var/level in ENTERPRISE_LEVEL_BARE to ENTERPRISE_MAX_LEVEL)
@@ -66,7 +70,7 @@
 	CHECK_SAME(vendor.budget, price * 3, "The coins of a guest who changed their mind")
 	CHECK_THAT(isnull(room.tenant_name), "The room is let to a guest who changed their mind")
 	var/rules = jointext(audience.told, " ")
-	for(var/wanted in list("costs [enterprise.get_rest_price(room)]", "holds 321", "nightfall", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
+	for(var/wanted in list("costs [enterprise.get_rest_price(room)]", "holds 321", "nightfall", "[ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights", "adds [enterprise.get_empty_night_fee(room)] to your debt", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
 		CHECK_THAT(findtext(rules, wanted), "The rules do not mention [wanted]: [rules]")
 	for(var/line in enterprise.get_room_rules(room, guest, TRUE))
 		CHECK_THAT(is_russian(line), "A rule is not in Russian: [line]")
@@ -108,14 +112,14 @@
 	CHECK_SAME(length(room.get_keys()), limit, "The keys after a replacement")
 	qdel(room.get_keys()[1])
 	CHECK_THAT(!copy(room), "A second key was replaced on the same day")
-	enterprise.new_day()
+	pass_night(room)
 	asked = stage.audience.asked
 	CHECK_THAT(copy(room), "A destroyed key was not replaced the next day")
 	CHECK_SAME(stage.audience.asked, asked, "The questions about a destroyed key")
 	for(var/obj/item/key/key as anything in room.get_keys())
 		qdel(key)
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who has lost all the keys")
-	enterprise.new_day()
+	pass_night(room)
 	CHECK_THAT(copy(room) && length(room.get_keys()) == 1, "A tenant without keys got no key")
 
 /datum/enterprise_check/keys/proc/check_holders(datum/enterprise_room/room)
@@ -125,7 +129,7 @@
 	friend.put_in_hands(first)
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant whose friend holds the key")
 	friend.dropItemToGround(first, TRUE)
-	enterprise.new_day()
+	pass_night(room)
 	CHECK_THAT(copy(room), "The tenant got no second key")
 	var/turf/counter = get_turf(guest)
 	guest.forceMove(stage.get_free_turf(room))

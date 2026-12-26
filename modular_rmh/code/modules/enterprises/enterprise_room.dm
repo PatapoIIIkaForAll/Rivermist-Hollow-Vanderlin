@@ -211,6 +211,8 @@
 		tenant_since = former.tenant_since
 		tenant_seen = former.tenant_seen
 		rent_called = former.rent_called
+		settled_day = former.settled_day
+		nights_missed = former.nights_missed
 		keys = former.keys.Copy()
 		keys_made = former.keys_made
 		schedule_eviction()

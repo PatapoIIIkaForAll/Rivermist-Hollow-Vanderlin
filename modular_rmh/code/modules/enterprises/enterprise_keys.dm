@@ -78,11 +78,12 @@
 	var/hours = round(time / (1 HOURS))
 	if(!russian)
 		return "[hours] hour[hours == 1 ? "" : "s"]"
-	var/tail = (hours % 100 in 11 to 14) ? 0 : hours % 10
+	var/tail = ((hours % 100) in 11 to 14) ? 0 : hours % 10
 	return "[hours] [tail == 1 ? "час" : (tail in 2 to 4) ? "часа" : "часов"]"
 
 /datum/enterprise/proc/get_room_rules(datum/enterprise_room/room, mob/living/guest, russian)
 	var/night = get_rest_price(room)
+	var/empty_fee = get_empty_night_fee(room)
 	var/away_fee = round(night * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 	var/away_time = describe_hours(ENTERPRISE_TENANT_AWAY_TIME, russian)
 	var/limit = get_eviction_time()
@@ -91,16 +92,18 @@
 	if(russian)
 		rules += "Ночь в этой комнате стоит [night]. Деньги берут с вашего счёта, когда вы ложитесь спать. Сейчас на нём [balance]."
 		rules += "Если денег на ночь не хватает, вас выселят, даже когда вы в игре: вечером предупредят, с наступлением ночи выставят за дверь. Ляжете спать без денег — выставят сразу."
-		rules += "Если вы вышли из игры больше чем на [away_time], каждый вечер со счёта берут [away_fee]. Нечем платить — вас выселят в тот же вечер."
 		if(limit)
-			rules += "Если вы не вернётесь в игру [describe_hours(limit, TRUE)], вас выселят, даже если деньги есть."
+			rules += "Если вы не будете ночевать в купленной комнате, персонал может решить, что вы пропали, и выселить вас. Это случится после [ENTERPRISE_TENANT_SKIP_NIGHTS] пустых ночей подряд."
+		rules += "За каждую пустую ночь в долг запишут [empty_fee]. Долг спишут со счёта, когда вы переночуете в комнате или выселитесь."
+		rules += "Если вы вышли из игры больше чем на [away_time], вместо долга каждый вечер со счёта берут [away_fee]. [limit ? "Вас выселят, если платить нечем или если вас нет уже [describe_hours(limit, TRUE)]." : "Нечем платить — вас выселят в тот же вечер."]"
 		rules += "При выселении вас и ваши вещи вынесут за дверь, а ключи рассыплются."
 	else
 		rules += "A night in this room costs [night]. It is taken from your account when you go to sleep. The account holds [balance] now."
 		rules += "If you cannot pay for a night, you are put out, even if you are in the game: you are warned in the evening and shown the door at nightfall. Go to sleep without the money, and it happens at once."
-		rules += "If you are out of the game for more than [away_time], [away_fee] is taken from your account every evening. If there is nothing to pay with, you are put out the same evening."
 		if(limit)
-			rules += "If you do not come back to the game for [describe_hours(limit, FALSE)], you are put out even if you have the money."
+			rules += "If you do not spend your nights in the room you have bought, the staff may decide that you have gone missing and put you out. That happens after [ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights in a row."
+		rules += "Every empty night adds [empty_fee] to your debt. The debt is taken from your account when you sleep in the room or move out."
+		rules += "If you are out of the game for more than [away_time], [away_fee] is taken from your account every evening instead. [limit ? "You are put out if there is nothing to pay with or if you have been away for [describe_hours(limit, FALSE)]." : "If there is nothing to pay with, you are put out the same evening."]"
 		rules += "When you are put out, you and your things are carried out the door, and your keys crumble."
 	return rules
 
@@ -202,12 +205,18 @@
 	var/datum/enterprise_room/rented = get_rented_room(user)
 	if(rented)
 		to_chat(user, span_warning(russian \
-			? "У меня уже есть комната «[rented.name]». Сначала нужно сдать её." \
-			: "I already have [rented.name]. I have to give it up first."))
+			? "У меня уже есть комната «[rented.name]». Сначала нужно выселиться." \
+			: "I already have [rented.name]. I have to move out first."))
 		return FALSE
 	var/obj/item/key/key = find_stock_key(room)
 	if(!key || key.loc != vendor || room.tenant_name || room.get_patron())
 		to_chat(user, span_warning(russian ? "Комната «[room.name]» уже занята." : "[room.name] is already taken."))
+		return FALSE
+	var/debt = get_debt(user)
+	if(debt && debt > enterprise_bank_balance(user))
+		to_chat(user, span_warning(russian \
+			? "За мной долг [debt], а на счету столько нет. Сначала нужно положить деньги на счёт." \
+			: "I owe the house [debt], and my account does not hold that much. I have to put money on it first."))
 		return FALSE
 	if(vendor.budget < price_key(room, vendor.held_items[key]))
 		vendor.say("NO MONEY NO HONEY!")
@@ -221,7 +230,10 @@
 	var/obj/item/key/key = find_stock_key(room)
 	var/price = vendor.held_items[key]["PRICE"]
 	var/title = "[room.name]: [room.describe_grade(russian)]"
+	var/debt = get_debt(user)
 	var/lead = russian ? "Ключ стоит [price]." : "The key costs [price]."
+	if(debt)
+		lead += russian ? " За вами долг [debt], его спишут со счёта." : " You owe the house [debt], and it will be taken from your account."
 	var/question = russian ? "Вы уверены, что хотите купить ключ?" : "Are you sure you want to buy the key?"
 	var/yes = russian ? "Купить ключ" : "Buy the key"
 	var/no = russian ? "Отмена" : "Cancel"
@@ -233,6 +245,7 @@
 	if(vendor.held_items[key]["PRICE"] != price)
 		to_chat(user, span_warning(russian ? "Цена ключа успела измениться." : "The price of the key has just changed."))
 		return FALSE
+	settle_debt(user)
 	vendor.budget -= price
 	vendor.wgain += price
 	record_round_statistic(STATS_PEDDLER_REVENUE, price)
@@ -322,10 +335,11 @@
 	if(!room.is_tenant(user))
 		return FALSE
 	var/russian = get_preferred_ui_language(user) == "ru"
+	var/debt = get_debt(user)
 	var/question = russian \
-		? "Сдать комнату «[room.name]»? Ключи от неё рассыплются, оставленные вещи вынесут за дверь, а деньги за ключ не вернут." \
-		: "Give up [room.name]? Its keys will crumble, the things left inside will be put outside the door, and the money for the key is not returned."
-	if(!audience.agrees(user, question, room.name, russian ? "Сдать" : "Give up", russian ? "Отмена" : "Cancel"))
+		? "Выселиться из комнаты «[room.name]»? Ключи от неё рассыплются, забытые вещи вынесут к порогу, а деньги за ключ не вернут.[debt ? " Долг [debt] спишут со счёта." : ""]" \
+		: "Move out of [room.name]? Its keys will crumble, the things you forgot will be put out on the doorstep, and the money for the key is not returned.[debt ? " Your debt of [debt] will be taken from your account." : ""]"
+	if(!audience.agrees(user, question, room.name, russian ? "Выселиться" : "Move out", russian ? "Отмена" : "Cancel"))
 		return FALSE
 	if(QDELETED(room) || !can_use_desk(user, vendor) || !room.is_tenant(user))
 		return FALSE

@@ -143,6 +143,16 @@ const TenantDetails = (props: { locale: Locale; tenant: TenantInfo }) => {
           )}
         </Fact>
       )}
+      {!!tenant.missed && (
+        <Fact label={locale.room.tenantMissed}>
+          {tenant.missed_max
+            ? locale.formatGiven(tenant.missed, tenant.missed_max)
+            : tenant.missed}
+        </Fact>
+      )}
+      {!!tenant.debt && (
+        <Fact label={locale.room.tenantDebt}>{tenant.debt}</Fact>
+      )}
       <Fact label={locale.room.tenantNeeds}>
         {needs.length ? needs.join(', ') : locale.room.tenantNeedsNone}
       </Fact>
