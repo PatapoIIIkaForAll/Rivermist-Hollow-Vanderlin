@@ -1,20 +1,13 @@
 import '../../styles/interfaces/RmhTavern.scss';
 
 import { type ReactNode, useRef, useState } from 'react';
-import {
-  Box,
-  Button,
-  DmIcon,
-  Icon,
-  NumberInput,
-  Section,
-} from 'tgui-core/components';
+import { Box, Button, DmIcon, Icon, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Guide } from './Guide';
 import { ItemName } from './ItemName';
-import { Chip, Meter, Tier } from './parts';
+import { AmountInput, Chip, Meter, Tier } from './parts';
 import type { KegData, KegDrink, Locale, StockData, StockEntry } from './types';
 import { useIconRefs } from './useIconRefs';
 
@@ -68,13 +61,12 @@ const KegRow = (props: KegRowProps) => {
       <Box color="label">{locale.formatUnits(drink.amount)}</Box>
       {canDraw && (
         <>
-          <NumberInput
-            value={shown}
-            minValue={1}
-            maxValue={limit}
-            step={1}
+          <AmountInput
             width="4.5em"
-            onChange={(value) => setAmount(value)}
+            min={1}
+            max={limit}
+            value={shown}
+            onChange={setAmount}
           />
           <Button
             className={cost ? undefined : 'RmhTavern__cta'}

@@ -86,6 +86,8 @@
 	var/russian = get_preferred_ui_language(sleeper) == "ru"
 	var/datum/weakref/who = WEAKREF(sleeper)
 	var/due = enterprise.get_night_due(room, sleeper)
+	if(room.is_free_night() && room.is_tenant(sleeper))
+		enterprise.spend_free_night(room, sleeper)
 	if(!enterprise.take_from_account(sleeper, due))
 		if(room.is_tenant(sleeper))
 			enterprise.evict(room, TRUE)

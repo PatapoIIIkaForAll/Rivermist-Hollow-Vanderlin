@@ -412,12 +412,16 @@
 				loose += thing
 	return loose
 
-/datum/enterprise_room/proc/carry_out(obj/item/thing, turf/place)
+/datum/enterprise_room/proc/unhook(obj/item/thing)
 	var/obj/structure/mannequin/stand = thing.loc
-	if(istype(stand))
-		for(var/slot in stand.clothing)
-			if(stand.clothing[slot] == thing)
-				stand.MannequinUnequip(thing, slot)
+	if(!istype(stand))
+		return
+	for(var/slot in stand.clothing)
+		if(stand.clothing[slot] == thing)
+			stand.MannequinUnequip(thing, slot)
+
+/datum/enterprise_room/proc/carry_out(obj/item/thing, turf/place)
+	unhook(thing)
 	thing.forceMove(place)
 
 /datum/enterprise

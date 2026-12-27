@@ -156,6 +156,12 @@ export const DebugPage = (props: PageProps) => {
             field="players"
             onSet={setValue}
           />
+          <MoneyRow
+            label={locale.debug.debt}
+            value={data.house?.debt || 0}
+            field="debt"
+            onSet={setValue}
+          />
         </LabeledList>
       </Section>
       <Section title={locale.debug.ownerLevel}>
@@ -166,6 +172,9 @@ export const DebugPage = (props: PageProps) => {
         />
         <Button ml={1} icon="door-open" onClick={() => act('debug_grant')}>
           {locale.debug.grant}
+        </Button>
+        <Button icon="handshake" onClick={() => act('debug_sell')}>
+          {locale.debug.sell}
         </Button>
       </Section>
       <Section title={locale.debug.patrons}>

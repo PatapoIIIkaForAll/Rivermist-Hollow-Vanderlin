@@ -152,6 +152,38 @@
 			for(var/tag in list("ul", "table", "p", "h2"))
 				CHECK_SAME(count_in(sheet, "<[tag]>"), count_in(sheet, "</[tag]>"), "[what]: the closed tags [tag] on the sheet [index]")
 
+/datum/enterprise_check/book_readers
+	name = "The handbook of strangers and its daily copy"
+	name_ru = "Книга трактирщика в чужих руках и её копия"
+	house_types = list(/datum/enterprise/tavern)
+
+/datum/enterprise_check/book_readers/proc/read_sheets(obj/item/book/enterprise_handbook/book, mob/reader)
+	. = list()
+	for(var/list/page as anything in book.ui_data(reader)["pages"])
+		. += page["html"]
+
+/datum/enterprise_check/book_readers/conduct()
+	var/mob/living/carbon/human/owner = stage.hire_owner()
+	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), owner)
+	var/mob/living/carbon/human/stranger = stage.hire(null, owner)
+	var/obj/item/book/enterprise_handbook/book = new(get_turf(owner))
+	for(var/language in list("en", "ru"))
+		GLOB.forced_ui_language = language
+		var/list/known = read_sheets(book, worker)
+		var/list/seen = read_sheets(book, stranger)
+		var/chapter = language == "ru" ? "<h2>Глава" : "<h2>Chapter"
+		CHECK_THAT(length(seen) < length(known), "A stranger reads [length(seen)] sheets of [length(known)] in [language]")
+		CHECK_THAT(findtext(seen.Join(), "[chapter] 0. "), "A stranger does not read the first chapter in [language]")
+		CHECK_THAT(!findtext(seen.Join(), "[chapter] 1. "), "A stranger reads the second chapter in [language]")
+	GLOB.forced_ui_language = null
+	for(var/mob/living/carbon/human/other as anything in list(worker, stranger))
+		CHECK_THAT(!use(enterprise, other, "copy_handbook"), "[other.job || "A stranger"] has copied the handbook")
+	CHECK_THAT(use(enterprise, owner, "copy_handbook"), "The innkeeper cannot copy the handbook")
+	CHECK_THAT(locate(/obj/item/book/enterprise_handbook) in owner.held_items, "The copy of the handbook is not in the hands of the innkeeper")
+	CHECK_THAT(!use(enterprise, owner, "copy_handbook"), "The handbook was copied twice in a day")
+	enterprise.new_day()
+	CHECK_THAT(use(enterprise, owner, "copy_handbook"), "The handbook cannot be copied the next day")
+
 /datum/enterprise_check/stash
 	name = "The handbook in the stash of every tavern job"
 	name_ru = "Книга кабатчика в тайнике каждой профессии"

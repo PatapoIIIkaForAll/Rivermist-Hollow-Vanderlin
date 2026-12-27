@@ -126,11 +126,15 @@
 	return TRUE
 
 /datum/enterprise/proc/return_payment(mob/living/carbon/human/payer, amount)
-	if(!spend_from_book(amount))
+	var/customer = !is_staff(payer)
+	var/owed = (customer && takeover_debt) ? round(amount * ENTERPRISE_TAKEOVER_PAYMENT / 100) : 0
+	if(!spend_from_book(amount - owed))
 		return FALSE
-	if(!is_staff(payer))
-		earned_round = max(earned_round + note_player_money(-amount), 0)
-		earned_today = max(earned_today - amount, 0)
+	takeover_debt += owed
+	if(customer)
+		if(!takeover_debt)
+			earned_round = max(earned_round + note_player_money(-amount), 0)
+		earned_today = max(earned_today - amount + owed, 0)
 		write_journal()
 	enterprise_refund(payer, amount)
 	funds_changed()
@@ -219,6 +223,7 @@
 		"can_withdraw" = is_owner(user),
 		"players" = get_counted_money(),
 		"players_limit" = get_player_limit(),
+		"debt" = takeover_debt,
 	)
 
 /datum/enterprise/proc/house_act(action, list/params, mob/user)

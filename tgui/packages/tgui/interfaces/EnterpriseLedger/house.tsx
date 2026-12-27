@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button, NumberInput, Section } from 'tgui-core/components';
+import { Button, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
+import { AmountInput } from './parts';
 import type { Data, Locale } from './types';
 
-const CASH_STEP = 10;
 const CASH_MAX = 100000;
 
 export const OpenToggle = (props: { locale: Locale }) => {
@@ -87,11 +87,9 @@ export const Cash = (props: { locale: Locale }) => {
         <div className="RmhTavern__cashValue">{most}</div>
         {!!house && (
           <>
-            <NumberInput
+            <AmountInput
               width="6em"
-              minValue={0}
-              maxValue={CASH_MAX}
-              step={CASH_STEP}
+              max={CASH_MAX}
               value={amount}
               onChange={setAmount}
             />

@@ -18,8 +18,8 @@
 		ENTERPRISE_FEATURE_GOLD = 4,
 	)
 
-/datum/enterprise/proc/has_feature(feature)
-	return !feature || owner_level >= feature_levels[feature]
+/datum/enterprise/proc/has_feature(feature, level = owner_level)
+	return !feature || level >= feature_levels[feature]
 
 /datum/enterprise/proc/has_department(department)
 	return has_feature(department_features[department])
@@ -45,21 +45,24 @@
 			features += feature
 	return features
 
-/datum/enterprise/proc/get_max_room_level()
-	return has_feature(ENTERPRISE_FEATURE_GOLD) ? ENTERPRISE_MAX_LEVEL : ENTERPRISE_MAX_LEVEL - 1
+/datum/enterprise/proc/get_max_room_level(level = owner_level)
+	return has_feature(ENTERPRISE_FEATURE_GOLD, level) ? ENTERPRISE_MAX_LEVEL : ENTERPRISE_MAX_LEVEL - 1
 
 /datum/enterprise/proc/can_upgrade_to(level)
 	return level <= get_max_room_level()
 
 /datum/enterprise/proc/can_carry_grade(level)
-	return has_feature(ENTERPRISE_FEATURE_GRADES) && level <= owner_level + 1 && can_upgrade_to(level)
+	return has_feature(ENTERPRISE_FEATURE_GRADES, keeper_level) && level <= min(keeper_level + 1, get_max_room_level(keeper_level))
 
-/datum/enterprise/proc/set_owner_level(level)
+/datum/enterprise/proc/set_owner_level(level, own_level = level)
 	level = clamp(round(level), 0, length(prestige_thresholds))
+	own_level = clamp(round(own_level), 0, level)
+	if(own_level != keeper_level)
+		keeper_level = own_level
+		player_money = 0
 	if(level == owner_level)
 		return FALSE
 	owner_level = level
-	player_money = 0
 	trim_menu()
 	schedule_evictions()
 	for(var/datum/enterprise_room/room as anything in rooms)

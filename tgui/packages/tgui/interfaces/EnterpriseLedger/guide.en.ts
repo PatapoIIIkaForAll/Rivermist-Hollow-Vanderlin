@@ -221,6 +221,11 @@ const guide: Record<string, GuideStep[]> = {
       text: 'Those who stand near you show up here. They get an offer and decide for themselves.',
     },
     {
+      target: "[data-guide='handbook']",
+      title: 'A copy of the book',
+      text: "Once a day you may copy the innkeeper's handbook and give the copy to a worker. A stranger can read only its first chapter.",
+    },
+    {
       target: '.RmhTavern__hand',
       title: 'A hired hand',
       text: 'Stars are skill, the bar is strength. When it runs out, the worker goes to sleep and comes back alone.',
@@ -301,6 +306,11 @@ const guide: Record<string, GuideStep[]> = {
       title: 'Owner level',
       text: 'It grows with everything the tavern has earned over all rounds and never drops. This round counts once it ends.',
       since: 'gold',
+    },
+    {
+      target: "[data-guide='debt']",
+      title: 'A tavern someone else built',
+      text: 'You owe for the rooms you did not pay for, and part of the takings goes towards that debt. Until it is paid you gain no experience. If the tavern is better than your level, only part of the takings counts even after that.',
     },
     {
       target: "[data-guide='grades']",

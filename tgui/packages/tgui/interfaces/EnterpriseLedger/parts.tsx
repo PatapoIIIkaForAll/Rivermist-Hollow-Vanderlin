@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Box, Icon } from 'tgui-core/components';
+import { Box, Dropdown, Icon, RestrictedInput } from 'tgui-core/components';
+import { clamp } from 'tgui-core/math';
 import { classes } from 'tgui-core/react';
 
+import { capitalize } from './names';
 import { getPurposeLabel } from './purposes';
 import type { GuestInfo, Locale, RoomInfo } from './types';
 
@@ -125,6 +127,61 @@ export const Meter = (props: { value: number; max: number; tone?: Tone }) => {
         style={{ width: `${ratio * 100}%` }}
       />
     </div>
+  );
+};
+
+export const AmountInput = (props: {
+  value: number;
+  min?: number;
+  max: number;
+  width: string;
+  onChange?: (value: number) => void;
+  onDone?: (value: number) => void;
+}) => {
+  const { value, min = 0, max, width, onChange, onDone } = props;
+  const [visit, setVisit] = useState(0);
+  const fit = (typed: number) => clamp(Math.round(typed), min, max);
+  return (
+    <RestrictedInput
+      key={visit}
+      width={width}
+      minValue={min}
+      maxValue={max}
+      value={value}
+      onClick={(event) => event.currentTarget.select()}
+      onChange={(typed) => onChange?.(fit(typed))}
+      onBlur={(typed) => {
+        onDone?.(fit(typed));
+        setVisit(visit + 1);
+      }}
+    />
+  );
+};
+
+export const DishPicker = (props: {
+  dishes: { id: number; name: string }[];
+  picked: number | null;
+  placeholder: string;
+  width: string;
+  onPicked: (id: number) => void;
+}) => {
+  const { dishes, picked, placeholder, width, onPicked } = props;
+  const options = dishes
+    .map((dish) => ({
+      value: `${dish.id}`,
+      displayText: capitalize(dish.name),
+    }))
+    .sort((a, b) => a.displayText.localeCompare(b.displayText));
+  const chosen = options.find((option) => option.value === `${picked}`);
+  return (
+    <Dropdown
+      width={width}
+      selected={chosen?.value}
+      displayText={chosen?.displayText}
+      placeholder={placeholder}
+      options={options}
+      onSelected={(value) => onPicked(Number(value))}
+    />
   );
 };
 

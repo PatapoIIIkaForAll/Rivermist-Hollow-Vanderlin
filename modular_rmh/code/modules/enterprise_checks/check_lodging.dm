@@ -44,6 +44,9 @@
 	CHECK_SAME(get_bank(guest), 1000, "The account of a tenant who is here")
 	stage.audience.present -= guest
 	guest.last_client_interact = world.time - ENTERPRISE_TENANT_AWAY_TIME * 2
+	enterprise.collect_rent()
+	CHECK_SAME(get_bank(guest), 1000, "The account of a tenant who is away on the free first night")
+	room.free_until = -1
 	var/due = round(enterprise.get_rest_price(room) * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 	var/book = enterprise.book_balance
 	var/players = enterprise.player_money
@@ -74,7 +77,13 @@
 	CHECK_THAT(enterprise.find_stock_key(room), "There is no key on sale after the eviction")
 	CHECK_THAT(enterprise.get_room(guest) != room, "The evicted tenant still sleeps in the room")
 	for(var/obj/item/thing as anything in list(left_behind, hidden))
-		CHECK_THAT(!QDELETED(thing) && isturf(thing.loc) && enterprise.get_room(thing) != room, "The things of the evicted tenant were not put out")
+		CHECK_THAT(!QDELETED(thing) && isnull(thing.loc), "[thing] of the evicted tenant is not at the bank")
+	CHECK_THAT(get_rune_insurance_record(guest.mind).has_vaulted_items(), "The bank knows nothing of the things of the evicted tenant")
+	CHECK_SAME(guest.invisibility, INVISIBILITY_MAXIMUM, "The sight of an evicted tenant who is away")
+	SEND_SIGNAL(guest, COMSIG_MOB_LOGIN)
+	CHECK_SAME(guest.invisibility, 0, "The sight of an evicted tenant who came back")
+	qdel(left_behind)
+	qdel(hidden)
 	for(var/obj/item/blanket as anything in blankets)
 		CHECK_THAT(!QDELETED(blanket) && enterprise.get_room(blanket) == room, "The eviction carried out a blanket of the house")
 	enterprise.check_rooms(room.get_members())
@@ -93,6 +102,11 @@
 	stage.audience.present |= guest
 	guest.last_client_interact = world.time
 	move_in(room, guest)
+	set_bank(guest, 0)
+	enterprise.collect_rent()
+	enterprise.clear_unpaid()
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant without money on the free first night")
+	room.free_until = -1
 	set_bank(guest, price - 1)
 	enterprise.collect_rent()
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant without money before nightfall")
@@ -113,8 +127,9 @@
 	enterprise.clear_unpaid()
 	CHECK_THAT(isnull(room.tenant_name), "A tenant who cannot pay is still there after nightfall")
 	CHECK_THAT(enterprise.find_stock_key(room), "There is no key on sale after an unpaid night")
-	for(var/atom/movable/thing as anything in list(guest, friend, worker, left_behind))
-		CHECK_THAT(isturf(thing.loc) && enterprise.get_room(thing) != room, "[thing] was not put out of the unpaid room")
+	for(var/mob/living/person as anything in list(guest, friend, worker))
+		CHECK_THAT(isturf(person.loc) && enterprise.get_room(person) != room, "[person] was not put out of the unpaid room")
+	CHECK_THAT(!QDELETED(left_behind) && isnull(left_behind.loc), "The things from the unpaid room are not at the bank")
 	qdel(left_behind)
 
 /datum/enterprise_check/nights
@@ -172,6 +187,8 @@
 	set_bank(guest, 1000)
 	move_in()
 	enterprise.new_day()
+	CHECK_THAT(is_clean(), "The free first night counts as an empty one")
+	enterprise.new_day()
 	CHECK_SAME(enterprise.get_debt(guest), fee, "The debt after an empty night")
 	CHECK_SAME(room.nights_missed, 1, "The empty nights after the first one")
 	CHECK_SAME(get_bank(guest), 1000, "The account after an empty night")
@@ -219,7 +236,7 @@
 	for(var/night in 0 to ENTERPRISE_TENANT_SKIP_NIGHTS)
 		enterprise.new_day()
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant of the best innkeeper after many empty nights")
-	CHECK_SAME(enterprise.get_debt(guest), fee * (ENTERPRISE_TENANT_SKIP_NIGHTS + 1), "The debt after many empty nights")
+	CHECK_SAME(enterprise.get_debt(guest), fee * ENTERPRISE_TENANT_SKIP_NIGHTS, "The debt after many empty nights")
 	enterprise.set_owner_level(owner_level)
 
 /datum/enterprise_check/nights/proc/check_new_key()
@@ -242,6 +259,7 @@
 /datum/enterprise_check/nights/proc/check_away()
 	var/half = round(price * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 	set_bank(guest, 1000)
+	room.free_until = -1
 	stage.audience.present -= guest
 	guest.last_client_interact = world.time - ENTERPRISE_TENANT_AWAY_TIME * 2
 	enterprise.collect_rent()
@@ -261,10 +279,15 @@
 	stage.audience.present += guest
 	SEND_SIGNAL(guest, COMSIG_MOB_LOGIN)
 	CHECK_THAT(wait_until(CALLBACK(src, PROC_REF(has_read_note))), "A tenant who came back was not told about the eviction")
-	for(var/unpaid in list(FALSE, TRUE))
-		for(var/inside in list(FALSE, TRUE))
-			var/list/letter = list("room" = "the attic", "unpaid" = unpaid, "inside" = inside)
-			check_texts(enterprise.describe_eviction(letter, FALSE), enterprise.describe_eviction(letter, TRUE), "The note about an eviction")
+	for(var/yes in list(FALSE, TRUE))
+		check_letter(list("visitor" = TRUE, "carted" = yes))
+		for(var/banked in 0 to 1)
+			for(var/left in 0 to 1)
+				check_letter(list("unpaid" = yes, "banked" = banked, "left" = left))
+
+/datum/enterprise_check/nights/proc/check_letter(list/letter)
+	letter["room"] = "the attic"
+	check_texts(enterprise.describe_eviction(letter, FALSE), enterprise.describe_eviction(letter, TRUE), "The note about an eviction")
 
 /datum/enterprise_check/lodgers
 	name = "Guests who stay for the night"
@@ -354,6 +377,10 @@
 	CHECK_THAT(enterprise.get_room(guest) == room, "A guest without money was put out of a room they do not rent")
 	room.let_to(guest, enterprise.make_room_key(room, get_turf(guest)))
 	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant who is about to sleep without money")
+	rest(guest)
+	CHECK_SAME(take_buff(guest), enterprise.get_level_value(enterprise.rest_buffs, room.level), "The buff of a tenant without money after the free first night")
+	CHECK_SAME(room.tenant_name, guest.real_name, "The tenant without money after the free first night")
+	enterprise.new_day()
 	rest(guest)
 	CHECK_THAT(isnull(room.tenant_name) && enterprise.get_room(guest) != room, "A tenant slept without paying and kept the room")
 	guest.forceMove(stage.get_free_turf(room))

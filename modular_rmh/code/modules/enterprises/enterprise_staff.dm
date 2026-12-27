@@ -118,14 +118,17 @@
 	record.dismissed = TRUE
 	record.rank = record.base_rank
 	var/mob/living/dismissed = record.get_mob()
-	for(var/id in shifts)
-		var/datum/enterprise_shift/shift = shifts[id]
-		shift.quit(dismissed)
+	quit_shifts(dismissed)
 	if(dismissed)
 		to_chat(dismissed, span_warning(get_preferred_ui_language(dismissed) == "ru" ? "Меня уволили из таверны." : "I have been dismissed from the tavern."))
 	log_game("[key_name(user)] dismissed [record.name] from the [name].")
 	note_chronicle("fired", list("who" = record.name))
 	return TRUE
+
+/datum/enterprise/proc/quit_shifts(mob/living/worker)
+	for(var/id in shifts)
+		var/datum/enterprise_shift/shift = shifts[id]
+		shift.quit(worker)
 
 /datum/enterprise/proc/recall_employee(mob/user, datum/enterprise_employee/record)
 	if(!can_command(user, record) || !record.dismissed || !press(user, "recall [record.uid]"))
@@ -195,6 +198,7 @@
 		"people" = get_people_data(user),
 		"recruits" = recruits,
 		"wage_max" = ENTERPRISE_WAGE_MAX,
+		"handbook" = can_copy_handbook(user) ? handbook_day != day_count : null,
 	)
 
 /datum/enterprise/proc/staff_act(action, list/params, mob/user)
@@ -209,4 +213,6 @@
 			return set_partner(user, get_employee_by_id(params["id"]), params["partner"])
 		if("wage")
 			return set_wage(user, get_employee_by_id(params["id"]), params["wage"])
+		if("copy_handbook")
+			return copy_handbook(user)
 	return null

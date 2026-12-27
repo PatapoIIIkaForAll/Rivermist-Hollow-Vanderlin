@@ -85,16 +85,6 @@
 		var/datum/enterprise_room/room = guest_rooms[lock_id]
 		room.evict_when_due()
 
-/datum/enterprise/proc/evict(datum/enterprise_room/room, unpaid = FALSE)
-	var/mob/living/guest = room.get_tenant()
-	var/list/note = list("room" = room.name, "unpaid" = unpaid, "inside" = guest && get_room(guest) == room)
-	clear_out(room)
-	if(guest)
-		tell_evicted(guest, note)
-	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name] for [unpaid ? "not paying" : "being away too long"]")
-	room.end_tenancy()
-	restock_key(room)
-
 /datum/enterprise/proc/check_patrons()
 	for(var/mob/living/simple_animal/enterprise_patron/patron as anything in patrons)
 		if(patron.leaves_at && world.time >= patron.leaves_at)
@@ -135,9 +125,11 @@
 			evict(room, TRUE)
 	if(total + from_players)
 		note_chronicle("rent", list("paid" = total + from_players))
-	return earn(total + from_players, total + note_player_money(from_players))
+	return earn(total + from_players, from_players)
 
 /datum/enterprise/proc/get_night_due(datum/enterprise_room/room, mob/living/sleeper)
+	if(room.is_free_night() && room.is_tenant(sleeper))
+		return 0
 	return max(get_rest_price(room) - (night_fees[WEAKREF(sleeper)] || 0), 0)
 
 /datum/enterprise/proc/can_pay_night(datum/enterprise_room/room)
@@ -152,8 +144,8 @@
 	var/due = get_night_due(room, lodger)
 	var/balance = enterprise_bank_balance(lodger)
 	to_chat(lodger, span_boldwarning(get_preferred_ui_language(lodger) == "ru" \
-		? "Ночь в комнате «[room.name]» стоит [due], а у меня на счету [balance]. Не хватит к наступлению ночи — меня выставят за дверь." \
-		: "The night in [room.name] costs [due], and my account holds [balance]. If it is not enough by nightfall, I will be put out the door."))
+		? "Ночь в комнате «[room.name]» стоит [due], а у меня на счету [balance]. Не хватит к наступлению ночи — меня выселят." \
+		: "The night in [room.name] costs [due], and my account holds [balance]. If it is not enough by nightfall, I will be put out."))
 
 /datum/enterprise/proc/clear_unpaid()
 	for(var/lock_id in guest_rooms)
@@ -186,7 +178,7 @@
 	return min(world.time - tenant_seen, enterprise.get_time_away(get_tenant()))
 
 /datum/enterprise_room/proc/get_away_rent()
-	if(enterprise.get_time_away(get_tenant()) < ENTERPRISE_TENANT_AWAY_TIME)
+	if(is_free_night() || enterprise.get_time_away(get_tenant()) < ENTERPRISE_TENANT_AWAY_TIME)
 		return 0
 	return round(enterprise.get_rest_price(src) * ENTERPRISE_TENANT_AWAY_SHARE / 100)
 
@@ -210,15 +202,16 @@
 	tenant_name = guest.real_name
 	tenant_since = world.time
 	tenant_seen = world.time
-	settled_day = GLOB.tod == "night" ? enterprise.day_count : -1
+	settled_day = -1
 	nights_missed = 0
+	free_until = enterprise.day_count + (GLOB.tod == "night" ? 1 : 0)
 	keys = list()
 	keys_made = 0
 	spare_day = -1
 	add_key(key)
 	if(!bought)
 		var/list/rules = enterprise.get_room_rules(src, guest, russian)
-		to_chat(guest, span_notice("[russian ? "Комната «[name]» теперь моя." : "[name] is mine now."] [rules.Join(" ")]"))
+		to_chat(guest, span_notice("[russian ? "Комната «[name]» теперь моя. Слово кабатчика:" : "[name] is mine now. The innkeeper's word:"] [rules.Join(" ")]"))
 	schedule_eviction()
 	enterprise.guests_changed()
 	SStgui.update_uis(src)
@@ -250,6 +243,7 @@
 	tenant_seen = 0
 	settled_day = -1
 	nights_missed = 0
+	free_until = -1
 	enterprise.guests_changed()
 	SStgui.update_uis(src)
 
@@ -286,7 +280,7 @@
 		"name" = tenant_name,
 		"patron" = FALSE,
 		"time_left" = (limit && away) ? max(limit - get_absence(), 0) : null,
-		"rent" = half ? get_away_rent() : enterprise.get_rest_price(src),
+		"rent" = (half || is_free_night()) ? get_away_rent() : enterprise.get_rest_price(src),
 		"away" = (away && away != INFINITY) ? away : null,
 		"half" = half,
 		"needs" = list(),

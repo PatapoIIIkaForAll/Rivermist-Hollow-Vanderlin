@@ -388,6 +388,7 @@
 	enterprise.check_tenants()
 	stranger.last_client_interact = world.time
 	stage.audience.present += stranger
+	SEND_SIGNAL(stranger, COMSIG_MOB_LOGIN)
 
 /datum/enterprise_check/chaos/proc/sell_goods()
 	var/datum/enterprise_room/room = get_room(ENTERPRISE_PURPOSE_STORAGE)

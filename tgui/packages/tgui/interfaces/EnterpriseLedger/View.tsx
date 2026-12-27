@@ -139,6 +139,14 @@ const Sidebar = (props: SidebarProps) => {
           </span>
           <span className="RmhTavern__purseValue">{data.earned_today}</span>
         </div>
+        {!!data.house?.debt && (
+          <div className="RmhTavern__purse">
+            <span className="RmhTavern__purseLabel">
+              {locale.labels.takeoverDebt}
+            </span>
+            <span className="RmhTavern__purseValue">−{data.house.debt}</span>
+          </div>
+        )}
         <div className="RmhTavern__shift">
           <div>
             <div className="RmhTavern__purseLabel">

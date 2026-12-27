@@ -56,7 +56,8 @@ GLOBAL_PROTECT(enterprise_host_panel)
 		return TRUE
 	owner_earned = earned
 	owner_grades = grades.Copy()
-	set_owner_level(get_prestige_level(earned))
+	var/reached = get_prestige_level(earned)
+	set_owner_level(owner_level > keeper_level ? max(owner_level, reached) : reached, reached)
 	SStgui.update_uis(src)
 	return TRUE
 

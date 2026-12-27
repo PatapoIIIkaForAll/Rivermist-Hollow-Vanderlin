@@ -213,6 +213,7 @@
 		rent_called = former.rent_called
 		settled_day = former.settled_day
 		nights_missed = former.nights_missed
+		free_until = former.free_until
 		keys = former.keys.Copy()
 		keys_made = former.keys_made
 		schedule_eviction()

@@ -193,6 +193,7 @@
 	CHECK_THAT(2 in saved["grades"], "The saved upgrade is lost after a crash")
 	CHECK_THAT(!fexists(enterprise.get_journal_path()), "The takings would be read twice")
 	enterprise.earned_round = 0
+	enterprise.welcomed = list()
 	enterprise.welcome_owner(owner, owner_key)
 	enterprise.earn(250)
 	CHECK_THAT(enterprise.bank_experience(), "The takings are not saved at the end of the round")
@@ -205,6 +206,7 @@
 	enterprise.owner_ckey = null
 	enterprise.earned_round = 0
 	enterprise.save_prestige(owner_key, first - 100, list())
+	enterprise.welcomed = list()
 	enterprise.welcome_owner(owner, owner_key)
 	CHECK_SAME(enterprise.owner_level, 0, "The owner level one step below the first one")
 	CHECK_THAT(!enterprise.announce_level(), "A new level is promised before it is earned")
@@ -217,12 +219,15 @@
 	CHECK_SAME(enterprise.owner_level, 0, "The owner level right after the end of the round")
 	CHECK_THAT(enterprise.announce_level(), "The owner is not told about the next level")
 	enterprise.owner_ckey = null
+	enterprise.welcomed = list()
 	enterprise.welcome_owner(owner, owner_key)
 	CHECK_SAME(enterprise.owner_level, 1, "The owner level in the next round")
 
 /datum/enterprise_check/owner_levels/proc/start_round(mob/living/carbon/human/owner, gathered = 0)
 	enterprise.set_owner_level(0)
 	enterprise.owner_ckey = null
+	enterprise.welcomed = list()
+	enterprise.takeover_debt = 0
 	enterprise.earned_round = 0
 	enterprise.player_money = 0
 	enterprise.earn_from_players(gathered)
@@ -264,6 +269,7 @@
 	enterprise.welcome_owner(owner, heir_key)
 	CHECK_SAME(get_saved_players(), 750, "The money from townsfolk in the save of an owner who gave way to another one")
 	CHECK_SAME(enterprise.player_money + enterprise.coins_out + enterprise.earned_round, 0, "What the next owner inherits")
+	enterprise.takeover_debt = 0
 	enterprise.earn_from_players(100)
 	CHECK_SAME(enterprise.earned_round, 100, "The takings of the next owner")
 	check_journal(owner)

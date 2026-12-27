@@ -184,6 +184,7 @@
 		"earned_today" = "earned_today",
 		"owner_level" = "owner_level",
 		"players" = "player_money",
+		"debt" = "takeover_debt",
 	)
 	for(var/field in fields)
 		use(enterprise, owner, "debug_set", list("field" = field, "value" = 3))
@@ -207,7 +208,7 @@
 	use(enterprise, owner, "debug_clear_patrons")
 	CHECK_SAME(length(enterprise.patrons), 0, "The guests after the debug page sent them away")
 	CHECK_THAT(isnull(enterprise.brawl), "The brawl goes on without guests")
-	for(var/action in list("debug_new_day", "debug_evening", "debug_night", "debug_orders", "debug_tired", "debug_grant", "debug_shift_rest"))
+	for(var/action in list("debug_new_day", "debug_evening", "debug_night", "debug_orders", "debug_tired", "debug_grant", "debug_shift_rest", "debug_sell"))
 		use(enterprise, owner, action)
 #else
 	CHECK_THAT(!("debug" in read_window(enterprise, owner)["pages"]), "The debug page is in a build for players")

@@ -588,6 +588,7 @@
 						client.prefs.read_preference(/datum/preference/choiced/pronouns),
 						ignore_pronouns = TRUE,
 					)
+					used_name += enterprise_rework_badge(job_datum, src)
 					var/current_positions = job_datum.get_position_count()
 					if(gated_jobs[job])
 						dat += "<span class='job gated' title=\"[html_encode(job_datum.get_required_jobs_text())]\">[used_name] ([current_positions])</span>"

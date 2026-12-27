@@ -269,6 +269,8 @@
 		"earned_today",
 		"exit_doors",
 		"guest_calls_left",
+		"handbook_day",
+		"keeper_level",
 		"morning_guest_due",
 		"next_chatter",
 		"order_log",
@@ -280,6 +282,7 @@
 		"reviews",
 		"shift_records",
 		"sneak_calm_until",
+		"takeover_debt",
 	)
 
 /datum/enterprise_stage/premises/open(enterprise_type, list/extras)

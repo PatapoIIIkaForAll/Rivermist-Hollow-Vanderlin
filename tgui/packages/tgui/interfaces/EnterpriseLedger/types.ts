@@ -43,6 +43,8 @@ export type PrestigeGrade = {
 export type PrestigeData = {
   level: number;
   max_level: number;
+  house: number;
+  share: number;
   earned: number;
   next: number | null;
   grades: PrestigeGrade[];
@@ -190,7 +192,9 @@ export type ChronicleKind =
   | 'regular_new'
   | 'regular_came'
   | 'regular_gift'
-  | 'regular_lost';
+  | 'regular_lost'
+  | 'tavern_sold'
+  | 'tavern_taken';
 
 export type ChronicleEntry = {
   id: number;
@@ -332,6 +336,7 @@ export type HouseData = {
   can_withdraw: BooleanLike;
   players: number;
   players_limit: number | null;
+  debt: number;
 };
 
 export type PersonInfo = {
@@ -353,6 +358,7 @@ export type StaffData = {
   people: PersonInfo[];
   recruits: { id: string; name: string }[];
   wage_max: number;
+  handbook: BooleanLike | null;
 };
 
 export type HandInfo = {
@@ -718,6 +724,7 @@ export type Locale = {
     bookBalance: string;
     earnedRound: string;
     earnedToday: string;
+    takeoverDebt: string;
   };
   prestige: {
     title: string;
@@ -725,6 +732,7 @@ export type Locale = {
     earned: string;
     next: string;
     nextNone: string;
+    house: string;
     gradesTitle: string;
     gradeEmpty: string;
     gradeReady: string;
@@ -815,8 +823,10 @@ export type Locale = {
     money: string;
     bank: string;
     players: string;
+    debt: string;
     ownerLevel: string;
     grant: string;
+    sell: string;
     rooms: string;
     allRooms: string;
     patrons: string;
@@ -956,6 +966,7 @@ export type Locale = {
   };
   formatTax: (percent: number) => string;
   formatPlayers: (sum: number, limit: number) => string;
+  formatExperience: (percent: number) => string;
   staff: {
     tabPeople: string;
     tabHands: string;
@@ -972,6 +983,8 @@ export type Locale = {
     dismiss: string;
     recall: string;
     sure: string;
+    copyHandbook: string;
+    copiedToday: string;
     handsNone: string;
     applicantsNone: string;
     roles: Record<string, string>;

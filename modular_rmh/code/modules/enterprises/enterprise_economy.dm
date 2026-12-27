@@ -6,13 +6,16 @@
 /datum/enterprise/proc/get_bank_balance(mob/user)
 	return enterprise_bank_balance(user)
 
-/datum/enterprise/proc/earn(amount, counted)
+/datum/enterprise/proc/earn(amount, from_players = 0)
 	amount = round(amount)
 	if(amount <= 0)
 		return FALSE
-	book_balance += amount
-	earned_round += isnull(counted) ? amount : counted
-	earned_today += amount
+	var/paid = pay_takeover(amount)
+	var/counted = takeover_debt ? 0 : max(amount - round(paid * 100 / ENTERPRISE_TAKEOVER_PAYMENT), 0)
+	from_players = min(round(from_players), counted)
+	book_balance += amount - paid
+	earned_round += counted - from_players + note_player_money(from_players)
+	earned_today += amount - paid
 	write_journal()
 	funds_changed()
 	return TRUE
@@ -125,7 +128,8 @@
 	if(!owner_ckey)
 		return FALSE
 	var/path = get_journal_path()
-	if(earned_round <= 0)
+	var/experience = get_round_experience()
+	if(experience <= 0)
 		fdel(path)
 		return FALSE
 	if(world.time < journal_age)
@@ -134,7 +138,7 @@
 		return FALSE
 	journal_pending = FALSE
 	fdel(path)
-	text2file(json_encode(list("ckey" = owner_ckey, "earned" = earned_round, "level" = owner_level, "players" = get_counted_money())), path)
+	text2file(json_encode(list("ckey" = owner_ckey, "earned" = experience, "level" = keeper_level, "players" = get_counted_money())), path)
 	return TRUE
 
 /datum/enterprise/proc/recover_journal()
@@ -163,31 +167,51 @@
 	if(!ckey)
 		return FALSE
 	var/known = owner_ckey == ckey
-	var/gathered = owner_ckey ? 0 : player_money
+	var/first = !length(welcomed)
+	var/gathered = first ? player_money : 0
 	earned_round += note_player_money(-gathered)
-	if(owner_ckey && !known && !bank_experience())
+	if(!known && !first)
+		bank_experience()
 		earned_round = 0
 	change_regulars(ckey)
 	change_records(ckey)
 	owner_ckey = ckey
-	owner_ref = WEAKREF(owner)
 	var/list/saved = load_prestige(ckey)
 	owner_earned = saved["earned"]
 	owner_grades = saved["grades"]
-	set_owner_level(get_prestige_level(owner_earned))
+	LAZYINITLIST(spent_by[ckey])
+	spent_grades = spent_by[ckey]
+	var/own_level = get_prestige_level(owner_earned)
+	set_owner_level(first ? own_level : max(owner_level, own_level), own_level)
+	watch_owner(owner)
 	if(!known)
 		load_player_money(ckey)
 		earned_round += note_player_money(gathered)
+		if(!first)
+			take_over(owner)
+	var/furnished = FALSE
 	if(!welcomed[ckey])
 		welcomed[ckey] = TRUE
-		if(grant_owner_rooms(owner_level))
-			redraw()
-			var/russian = get_preferred_ui_language(owner) == "ru"
-			to_chat(owner, span_notice(russian ? "Комнаты обставлены по моему уровню владельца: [owner_level]." : "The rooms are furnished to my owner level: [owner_level]."))
-		stock_house_water(owner_level)
+		var/finish = get_finish()
+		grant_owner_rooms(keeper_level)
+		stock_house_water(keeper_level)
+		furnished = get_finish() > finish
+	if(furnished)
+		redraw()
+	var/taken_over = !known && !first
+	addtimer(CALLBACK(src, PROC_REF(leave_word), owner, describe_welcome(furnished, taken_over, FALSE), describe_welcome(furnished, taken_over, TRUE)), ENTERPRISE_LOGIN_NOTE_DELAY)
 	write_journal()
 	SStgui.update_uis(src)
 	return TRUE
+
+/datum/enterprise/proc/describe_welcome(furnished, taken_over, russian)
+	var/list/lines = list()
+	if(furnished)
+		lines += russian ? "Комнаты обставлены по моему уровню владельца: [keeper_level]." : "The rooms are furnished to my owner level: [keeper_level]."
+	if(taken_over)
+		lines += describe_takeover(russian)
+	lines += describe_absence_rule(russian)
+	return lines.Join(" ")
 
 /datum/enterprise/proc/save_grade(level)
 	if(!owner_ckey || !can_carry_grade(level) || (level in owner_grades))
@@ -206,15 +230,16 @@
 	spent_grades += level
 	return TRUE
 
-/datum/enterprise/proc/bank_experience()
-	if(!owner_ckey || earned_round <= 0 || world.time < journal_age)
+/datum/enterprise/proc/bank_experience(percent = 100)
+	var/experience = get_round_experience(percent)
+	if(!owner_ckey || experience <= 0 || world.time < journal_age)
 		return FALSE
 	var/list/saved = load_prestige(owner_ckey)
-	owner_earned = saved["earned"] + earned_round
+	owner_earned = saved["earned"] + experience
 	earned_round = 0
 	journal_pending = FALSE
 	save_prestige(owner_ckey, owner_earned, owner_grades)
-	save_player_money(owner_ckey, owner_level, get_counted_money())
+	save_player_money(owner_ckey, keeper_level, get_counted_money())
 	fdel(get_journal_path())
 	return TRUE
 
@@ -222,7 +247,7 @@
 	var/reached = get_prestige_level(owner_earned)
 	var/client/player = GLOB.directory[owner_ckey]
 	var/mob/reader = player ? player.mob : get_owner()
-	if(reached <= owner_level || !reader)
+	if(reached <= keeper_level || !reader)
 		return FALSE
 	to_chat(reader, span_boldnotice(get_preferred_ui_language(reader) == "ru" ? "Заработок таверны за этот раунд засчитан. В следующем раунде мой уровень владельца будет [reached]." : "The tavern's earnings of this round are counted. Next round my owner level will be [reached]."))
 	return TRUE
@@ -238,10 +263,12 @@
 			"spent" = (level in spent_grades),
 		))
 	return list(
-		"level" = owner_level,
+		"level" = keeper_level,
 		"max_level" = length(prestige_thresholds),
+		"house" = owner_level,
+		"share" = get_experience_share(),
 		"earned" = owner_earned,
-		"next" = get_level_value(prestige_thresholds, owner_level + 1),
+		"next" = get_level_value(prestige_thresholds, keeper_level + 1),
 		"grades" = grades,
 	)
 

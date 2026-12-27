@@ -55,6 +55,7 @@
 #include "check_prices.dm"
 #include "check_regulars.dm"
 #include "check_run.dm"
+#include "check_sale.dm"
 #include "check_shifts.dm"
 #include "check_stage.dm"
 #include "check_tables.dm"

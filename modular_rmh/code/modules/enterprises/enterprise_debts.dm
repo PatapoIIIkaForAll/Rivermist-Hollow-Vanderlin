@@ -1,10 +1,23 @@
 /datum/enterprise
 	var/list/debts = list()
-	var/list/eviction_notes = list()
 
 /datum/enterprise_room
 	var/settled_day = -1
 	var/nights_missed = 0
+	var/free_until = -1
+
+/datum/enterprise_room/proc/is_free_night()
+	return enterprise.day_count <= free_until
+
+/datum/enterprise/proc/spend_free_night(datum/enterprise_room/room, mob/living/lodger)
+	var/datum/weakref/who = WEAKREF(lodger)
+	room.free_until = day_count
+	if(night_fees[who])
+		return
+	night_fees[who] = get_rest_price(room)
+	to_chat(lodger, span_notice(get_preferred_ui_language(lodger) == "ru" \
+		? "Первая ночь в комнате «[room.name]» бесплатная." \
+		: "The first night in [room.name] is free."))
 
 /datum/enterprise/proc/get_debt(mob/living/debtor)
 	var/datum/weakref/debtor_ref = WEAKREF(debtor)
@@ -17,7 +30,7 @@
 	for(var/lock_id in guest_rooms)
 		var/datum/enterprise_room/room = guest_rooms[lock_id]
 		var/mob/living/lodger = room.get_tenant()
-		if(lodger && room.settled_day != day_count)
+		if(lodger && room.settled_day != day_count && !room.is_free_night())
 			count_empty_night(room, lodger)
 
 /datum/enterprise/proc/count_empty_night(datum/enterprise_room/room, mob/living/lodger)
@@ -57,36 +70,4 @@
 	to_chat(debtor, span_notice(get_preferred_ui_language(debtor) == "ru" \
 		? "В счёт долга за комнату со счёта списано [paid].[left > 0 ? " За мной ещё [left]." : ""]" \
 		: "[paid] has been taken from my account to pay what I owe for the room.[left > 0 ? " I still owe [left]." : ""]"))
-	return TRUE
-
-/datum/enterprise/proc/describe_eviction(list/note, russian)
-	var/room_name = note["room"]
-	if(!note["unpaid"])
-		return russian \
-			? "Кажется, меня слишком долго не было в таверне. Думаю, меня уже выселили. Вещи, должно быть, лежат у двери комнаты «[room_name]»." \
-			: "I seem to have been away from the tavern for too long. I think I have been moved out by now. My things must be lying by the door of [room_name]."
-	var/inside = note["inside"]
-	return russian \
-		? "За комнату «[room_name]» нечем платить. Её освободили, а [inside ? "меня с вещами выставили" : "мои вещи вынесли"] за дверь." \
-		: "There is nothing to pay for [room_name] with. It has been cleared, and [inside ? "I was put out the door with my things" : "my things were put out the door"]."
-
-/datum/enterprise/proc/tell_evicted(mob/living/guest, list/note)
-	if(audience.is_here(guest))
-		to_chat(guest, span_boldwarning(describe_eviction(note, get_preferred_ui_language(guest) == "ru")))
-		return
-	eviction_notes[WEAKREF(guest)] = note
-	RegisterSignal(guest, COMSIG_MOB_LOGIN, PROC_REF(on_evicted_login), override = TRUE)
-
-/datum/enterprise/proc/on_evicted_login(mob/living/guest)
-	SIGNAL_HANDLER
-	addtimer(CALLBACK(src, PROC_REF(read_eviction_note), guest), ENTERPRISE_LOGIN_NOTE_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
-
-/datum/enterprise/proc/read_eviction_note(mob/living/guest)
-	var/datum/weakref/guest_ref = WEAKREF(guest)
-	var/list/note = guest_ref ? eviction_notes[guest_ref] : null
-	if(!note || !audience.is_here(guest))
-		return FALSE
-	eviction_notes -= guest_ref
-	UnregisterSignal(guest, COMSIG_MOB_LOGIN)
-	tell_evicted(guest, note)
 	return TRUE

@@ -93,6 +93,7 @@ const locale: Locale = {
     bookBalance: 'В кассе',
     earnedRound: 'Заработано за раунд',
     earnedToday: 'Заработано за день',
+    takeoverDebt: 'Долг за таверну',
   },
   prestige: {
     title: 'Престиж',
@@ -100,6 +101,7 @@ const locale: Locale = {
     earned: 'Заработано всего',
     next: 'Следующий уровень при',
     nextNone: 'Достигнут высший уровень',
+    house: 'Уровень таверны',
     gradesTitle: 'Сохранённые улучшения',
     gradeEmpty: 'Ещё не куплено',
     gradeReady: 'Можно поставить',
@@ -195,8 +197,10 @@ const locale: Locale = {
     money: 'Деньги',
     bank: 'Мой счёт в банке',
     players: 'Засчитано от жителей',
+    debt: 'Долг за таверну',
     ownerLevel: 'Уровень владельца',
     grant: 'Выдать комнаты этого уровня владельца',
+    sell: 'Продать таверну, будто трактирщика давно нет',
     rooms: 'Уровни комнат',
     allRooms: 'Все комнаты',
     patrons: 'Гости (NPC)',
@@ -391,6 +395,7 @@ const locale: Locale = {
   },
   formatTax: (percent) => `Налог на рассвете: ${percent}%`,
   formatPlayers: (sum, limit) => `Засчитано от жителей: ${sum} из ${limit}`,
+  formatExperience: (percent) => `В опыт идёт ${percent}% заработка`,
   staff: {
     tabPeople: 'Люди',
     tabHands: 'Наёмные работники',
@@ -407,6 +412,8 @@ const locale: Locale = {
     dismiss: 'Уволить',
     recall: 'Взять обратно',
     sure: 'Точно?',
+    copyHandbook: 'Сделать копию книги трактирщика',
+    copiedToday: 'Сегодня копию уже сделали',
     handsNone: 'Пока никого.',
     applicantsNone: 'Сегодня работу никто не ищет.',
     roles: {
@@ -690,6 +697,10 @@ const locale: Locale = {
         return `Новый совладелец: ${entry.who}`;
       case 'demoted':
         return `Уже не совладелец: ${entry.who}`;
+      case 'tavern_sold':
+        return `Таверна продана${entry.paid ? ` за ${entry.paid}` : ''}${entry.who ? `, прежний трактирщик: ${entry.who}` : ''}`;
+      case 'tavern_taken':
+        return `Новый трактирщик: ${entry.who}${entry.paid ? `, долг за таверну ${entry.paid}` : ''}`;
       case 'wages':
         return `Жалованье за смены: −${entry.paid}`;
       case 'hand_on':

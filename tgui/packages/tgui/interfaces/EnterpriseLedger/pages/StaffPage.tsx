@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button, NoticeBox, NumberInput, Section } from 'tgui-core/components';
+import { Button, NoticeBox, Section } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../../backend';
 import { Applicants, Hands } from '../hands';
-import { Avatar, Chip } from '../parts';
+import { AmountInput, Avatar, Chip } from '../parts';
 import type { Data, Locale, PageProps, PersonInfo, StaffData } from '../types';
 
 const RANK_PARTNER = 3;
@@ -53,13 +53,15 @@ const PersonRow = (props: {
         <div className="RmhTavern__wage">
           <span className="RmhTavern__hint">{text.wage}</span>
           {commanded ? (
-            <NumberInput
+            <AmountInput
               width="4.5em"
-              minValue={0}
-              maxValue={staff.wage_max}
-              step={5}
+              max={staff.wage_max}
               value={person.wage}
-              onChange={(wage) => act('wage', { id: person.id, wage })}
+              onDone={(wage) => {
+                if (wage !== person.wage) {
+                  act('wage', { id: person.id, wage });
+                }
+              }}
             />
           ) : (
             <b>{person.wage}</b>
@@ -121,6 +123,17 @@ const People = (props: { locale: Locale; staff: StaffData }) => {
             staff={staff}
           />
         ))}
+        {staff.handbook !== null && (
+          <Button
+            icon="book"
+            data-guide="handbook"
+            disabled={!staff.handbook}
+            tooltip={staff.handbook ? undefined : text.copiedToday}
+            onClick={() => act('copy_handbook')}
+          >
+            {text.copyHandbook}
+          </Button>
+        )}
       </Section>
       {staff.rank >= RANK_PARTNER && (
         <Section

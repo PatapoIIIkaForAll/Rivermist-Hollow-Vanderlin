@@ -11,8 +11,7 @@ import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { ItemName } from './ItemName';
-import { capitalize } from './names';
-import { Chip, Empty, Marks, Meter, type Tone } from './parts';
+import { Chip, DishPicker, Empty, Marks, Meter, type Tone } from './parts';
 import type {
   CookingInfo,
   Data,
@@ -105,13 +104,9 @@ const Cooking = (props: { locale: Locale }) => {
   const text = locale.staff;
   const [picked, setPicked] = useState<number | null>(null);
   const cooking = data.cooking || [];
-  const dishes = (data.menu_items || [])
-    .filter((item) => item.department === 'kitchen')
-    .map((item) => ({
-      value: item.id,
-      displayText: capitalize(item.name),
-    }))
-    .sort((a, b) => a.displayText.localeCompare(b.displayText));
+  const dishes = (data.menu_items || []).filter(
+    (item) => item.department === 'kitchen',
+  );
   const getWho = (entry: CookingInfo) => {
     if (entry.customer) {
       return locale.formatCustomer(entry.customer);
@@ -132,12 +127,12 @@ const Cooking = (props: { locale: Locale }) => {
         </div>
       ))}
       <div className="RmhTavern__queueAdd">
-        <Dropdown
+        <DishPicker
           width="100%"
-          selected={dishes.find((dish) => dish.value === picked)}
+          dishes={dishes}
+          picked={picked}
           placeholder={text.queuePick}
-          options={dishes}
-          onSelected={(value) => setPicked(Number(value))}
+          onPicked={setPicked}
         />
         <Button
           icon="plus"

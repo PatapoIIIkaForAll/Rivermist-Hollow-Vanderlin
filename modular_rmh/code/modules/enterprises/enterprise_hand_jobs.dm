@@ -66,7 +66,6 @@
 	sells = list(ENTERPRISE_MENU_BAR, ENTERPRISE_MENU_KITCHEN)
 
 /datum/enterprise_hand/barman/find_post()
-	var/obj/structure/fake_machine/enterprise_ledger/ledger = length(enterprise.ledgers) ? enterprise.ledgers[1] : null
 	var/turf/best
 	var/best_rank = INFINITY
 	for(var/turf/piece as anything in enterprise.get_bar_turfs())
@@ -74,10 +73,11 @@
 			var/turf/spot = get_step(piece, direction)
 			if(!enterprise.is_free_floor(spot))
 				continue
-			var/rank = ledger ? get_dist(spot, ledger) : 0
-			if(rank < best_rank)
-				best = spot
-				best_rank = rank
+			for(var/obj/structure/fake_machine/enterprise_ledger/ledger as anything in enterprise.ledgers)
+				var/rank = get_dist(spot, ledger)
+				if(ledger.z == spot.z && rank < best_rank)
+					best = spot
+					best_rank = rank
 	return best
 
 /datum/enterprise_hand/barman/find_chore()

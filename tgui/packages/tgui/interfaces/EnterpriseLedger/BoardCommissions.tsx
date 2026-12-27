@@ -1,16 +1,10 @@
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Dropdown,
-  NumberInput,
-  TimeDisplay,
-} from 'tgui-core/components';
+import { Box, Button, TimeDisplay } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { ItemName } from './ItemName';
-import { capitalize } from './names';
+import { AmountInput, DishPicker } from './parts';
 import type { CommissionInfo, MenuDepartment } from './types';
 
 export type CatalogueItem = {
@@ -23,7 +17,6 @@ export type CatalogueItem = {
 
 export type RequestLimits = { count: number; reward: number; portion: number };
 
-const REWARD_STEP = 5;
 const DECISECONDS_IN_MINUTE = 600;
 
 const STRINGS = {
@@ -85,12 +78,6 @@ const RequestForm = (props: {
   const [picked, setPicked] = useState<number | null>(null);
   const [count, setCount] = useState(1);
   const [reward, setReward] = useState(0);
-  const options = catalogue
-    .map((item) => ({
-      value: item.id,
-      displayText: capitalize(item.name),
-    }))
-    .sort((a, b) => a.displayText.localeCompare(b.displayText));
   const item = catalogue.find((entry) => entry.id === picked);
   const least = item ? item.price * count : 0;
   const pay = Math.max(reward, least);
@@ -98,28 +85,26 @@ const RequestForm = (props: {
     <div className="QuestBoard__HistoryRow">
       <div className="QuestBoard__HistoryTitle">{t.orderTitle}</div>
       <div className="QuestBoard__Request">
-        <Dropdown
+        <DishPicker
           width="18em"
-          selected={options.find((option) => option.value === picked)}
+          dishes={catalogue}
+          picked={picked}
           placeholder={t.what}
-          options={options}
-          onSelected={(value) => setPicked(Number(value))}
+          onPicked={setPicked}
         />
         <span>{item?.department === 'bar' ? t.portions : t.count}:</span>
-        <NumberInput
+        <AmountInput
           width="4em"
-          minValue={1}
-          maxValue={limits.count}
-          step={1}
+          min={1}
+          max={limits.count}
           value={count}
           onChange={setCount}
         />
         <span>{t.pay}:</span>
-        <NumberInput
+        <AmountInput
           width="5em"
-          minValue={least}
-          maxValue={Math.max(limits.reward, least)}
-          step={REWARD_STEP}
+          min={least}
+          max={Math.max(limits.reward, least)}
           value={pay}
           onChange={setReward}
         />
@@ -148,14 +133,7 @@ const PickUp = (props: { t: Texts; commission: CommissionInfo }) => {
       {!!most && (
         <>
           <span>{t.tip(most)}</span>
-          <NumberInput
-            width="4em"
-            minValue={0}
-            maxValue={most}
-            step={1}
-            value={tip}
-            onChange={setAsked}
-          />
+          <AmountInput width="4em" max={most} value={tip} onChange={setAsked} />
         </>
       )}
       <Button

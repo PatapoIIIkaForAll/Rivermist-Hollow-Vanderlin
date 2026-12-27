@@ -88,23 +88,24 @@
 	var/away_time = describe_hours(ENTERPRISE_TENANT_AWAY_TIME, russian)
 	var/limit = get_eviction_time()
 	var/balance = enterprise_bank_balance(guest)
+	var/carted = !!get_enterprise_carriage_spot()
 	var/list/rules = list()
 	if(russian)
-		rules += "Ночь в этой комнате стоит [night]. Деньги берут с вашего счёта, когда вы ложитесь спать. Сейчас на нём [balance]."
-		rules += "Если денег на ночь не хватает, вас выселят, даже когда вы в игре: вечером предупредят, с наступлением ночи выставят за дверь. Ляжете спать без денег — выставят сразу."
+		rules += "Первая ночь за мой счёт, отсыпайтесь с дороги. Дальше беру [night] за ночь прямо с вашего счёта, когда ложитесь спать. Сейчас у вас там [balance]."
+		rules += "Если на ночь не хватит денег, выселю, даже когда вы в игре. Вечером напомню, с наступлением ночи попрощаемся. Ляжете спать без денег — разбужу и выселю сразу."
 		if(limit)
-			rules += "Если вы не будете ночевать в купленной комнате, персонал может решить, что вы пропали, и выселить вас. Это случится после [ENTERPRISE_TENANT_SKIP_NIGHTS] пустых ночей подряд."
-		rules += "За каждую пустую ночь в долг запишут [empty_fee]. Долг спишут со счёта, когда вы переночуете в комнате или выселитесь."
-		rules += "Если вы вышли из игры больше чем на [away_time], вместо долга каждый вечер со счёта берут [away_fee]. [limit ? "Вас выселят, если платить нечем или если вас нет уже [describe_hours(limit, TRUE)]." : "Нечем платить — вас выселят в тот же вечер."]"
-		rules += "При выселении вас и ваши вещи вынесут за дверь, а ключи рассыплются."
+			rules += "Купили ключ, так ночуйте. После [ENTERPRISE_TENANT_SKIP_NIGHTS] пустых ночей подряд решу, что вы пропали, и выселю."
+		rules += "За каждую пустую ночь пишу вам в долг [empty_fee], а списываю его со счёта, когда вы переночуете здесь или съедете."
+		rules += "Если вы вышли из игры больше чем на [away_time], долг не пишу, зато каждый вечер беру со счёта [away_fee]. [limit ? "Нечем платить или вас нет уже [describe_hours(limit, TRUE)] — выселю." : "Нечем платить — выселю в тот же вечер."]"
+		rules += "[carted ? "Выселенных отвожу к повозке на дороге." : "Выселенных выставляю за дверь."] Что из вещей налезет, надену на вас, остальное сдам в банк. Ключи рассыплются."
 	else
-		rules += "A night in this room costs [night]. It is taken from your account when you go to sleep. The account holds [balance] now."
-		rules += "If you cannot pay for a night, you are put out, even if you are in the game: you are warned in the evening and shown the door at nightfall. Go to sleep without the money, and it happens at once."
+		rules += "The first night is on me, so sleep off the road. After that I take [night] a night, straight from your account, when you go to bed. It holds [balance] now."
+		rules += "If you cannot pay for a night, I put you out, even when you are in the game. I remind you in the evening, and at nightfall we say goodbye. Go to bed without the money, and I wake you and put you out at once."
 		if(limit)
-			rules += "If you do not spend your nights in the room you have bought, the staff may decide that you have gone missing and put you out. That happens after [ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights in a row."
-		rules += "Every empty night adds [empty_fee] to your debt. The debt is taken from your account when you sleep in the room or move out."
-		rules += "If you are out of the game for more than [away_time], [away_fee] is taken from your account every evening instead. [limit ? "You are put out if there is nothing to pay with or if you have been away for [describe_hours(limit, FALSE)]." : "If there is nothing to pay with, you are put out the same evening."]"
-		rules += "When you are put out, you and your things are carried out the door, and your keys crumble."
+			rules += "You bought the key, so sleep here. After [ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights in a row I decide that you have gone missing and put you out."
+		rules += "Every empty night adds [empty_fee] to your debt. I take it from your account when you sleep here or move out."
+		rules += "If you leave the game for more than [away_time], I write no debt, but I take [away_fee] from your account every evening. [limit ? "If there is nothing to take, or you have been away for [describe_hours(limit, FALSE)], I put you out." : "If there is nothing to take, I put you out the same evening."]"
+		rules += "[carted ? "If I put you out, I take you to the carriage on the road." : "If I put you out, you end up outside the door."] What fits goes on you, the rest goes to the bank. The keys crumble."
 	return rules
 
 /datum/enterprise/proc/get_rented_room(mob/living/who)
@@ -231,10 +232,10 @@
 	var/price = vendor.held_items[key]["PRICE"]
 	var/title = "[room.name]: [room.describe_grade(russian)]"
 	var/debt = get_debt(user)
-	var/lead = russian ? "Ключ стоит [price]." : "The key costs [price]."
+	var/lead = russian ? "Ключ отдам за [price]." : "The key is yours for [price]."
 	if(debt)
-		lead += russian ? " За вами долг [debt], его спишут со счёта." : " You owe the house [debt], and it will be taken from your account."
-	var/question = russian ? "Вы уверены, что хотите купить ключ?" : "Are you sure you want to buy the key?"
+		lead += russian ? " За вами долг [debt], спишу его со счёта." : " You owe me [debt], and I will take it from your account."
+	var/question = russian ? "Берёте ключ?" : "Will you take the key?"
 	var/yes = russian ? "Купить ключ" : "Buy the key"
 	var/no = russian ? "Отмена" : "Cancel"
 	if(!audience.accepts(user, title, lead, get_room_rules(room, user, russian), question, yes, no))
@@ -317,19 +318,6 @@
 	for(var/obj/item/left_behind as anything in room.get_loose_items())
 		room.carry_out(left_behind, hallway)
 	empty_room(room, hallway)
-
-/datum/enterprise/proc/empty_room(datum/enterprise_room/room, turf/hallway)
-	for(var/turf/member as anything in room.turfs)
-		for(var/mob/living/carbon/human/visitor as anything in member.GetAllContents(/mob/living/carbon/human))
-			var/lives_here = room.is_tenant(visitor)
-			if(visitor.stat == DEAD && !lives_here)
-				continue
-			visitor.buckled?.unbuckle_mob(visitor, TRUE)
-			visitor.forceMove(hallway)
-			if(!lives_here)
-				to_chat(visitor, span_warning(get_preferred_ui_language(visitor) == "ru" \
-					? "Комнату «[room.name]» освободили, и меня выставили за дверь." \
-					: "[room.name] has been cleared, and I was put out the door."))
 
 /datum/enterprise/proc/give_up_room(mob/living/carbon/human/user, datum/enterprise_room/room, obj/structure/fake_machine/vendor/vendor)
 	if(!room.is_tenant(user))

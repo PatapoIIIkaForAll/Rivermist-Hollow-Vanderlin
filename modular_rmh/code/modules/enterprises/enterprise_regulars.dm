@@ -181,13 +181,17 @@
 /datum/enterprise/proc/change_regulars(ckey)
 	if(owner_ckey == ckey)
 		return
-	if(owner_ckey)
-		save_regulars()
-		for(var/datum/enterprise_regular/regular as anything in regulars.Copy())
-			qdel(regular)
+	release_regulars()
 	get_menu_items()
 	for(var/list/entry in read_saved(ckey, "regulars"))
 		restore_regular(entry)
+
+/datum/enterprise/proc/release_regulars()
+	if(!owner_ckey)
+		return
+	save_regulars()
+	for(var/datum/enterprise_regular/regular as anything in regulars.Copy())
+		qdel(regular)
 
 /datum/enterprise/proc/restore_regular(list/entry)
 	var/patron_type = text2path("[entry["type"]]")

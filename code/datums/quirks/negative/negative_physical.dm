@@ -279,15 +279,37 @@
 	name = "Wild Night"
 	desc = "I don't remember what I did last night, and now I'm lost!"
 	point_value = 1
+	preview_render = FALSE
 
-/datum/quirk/negative/wild_night/on_spawn()
-	var/mob/living/carbon/human/character = owner
-	var/turf/location = get_spawn_turf_for_job("Pilgrim") || get_turf(character)
+/proc/spend_wild_night(mob/living/carbon/human/character)
+	var/turf/location = get_random_kidnap_wilds_turf()
 	if(location)
 		character.forceMove(location)
 	character.reagents.add_reagent(pick(/datum/reagent/ozium, /datum/reagent/moondust, /datum/reagent/druqks), 15)
 	character.reagents.add_reagent(/datum/reagent/consumable/ethanol/beer, 72)
 	character.grant_lit_torch()
+
+/datum/quirk/negative/wild_night/on_spawn()
+	if(!ishuman(owner))
+		return
+	spend_wild_night(owner)
+	if(owner.client)
+		recall_night()
+		return
+	RegisterSignal(owner, COMSIG_MOB_LOGIN, PROC_REF(on_owner_login))
+
+/datum/quirk/negative/wild_night/on_remove()
+	if(owner)
+		UnregisterSignal(owner, COMSIG_MOB_LOGIN)
+
+/datum/quirk/negative/wild_night/proc/on_owner_login(datum/source)
+	SIGNAL_HANDLER
+	UnregisterSignal(source, COMSIG_MOB_LOGIN)
+	addtimer(CALLBACK(src, PROC_REF(recall_night)), 3 SECONDS)
+
+/datum/quirk/negative/wild_night/proc/recall_night()
+	if(owner)
+		to_chat(owner, span_boldwarning(get_preferred_ui_language(owner) == "ru" ? "У вас была дикая ночь." : "You had a wild night."))
 
 /datum/quirk/negative/atrophy
 	name = "Atrophy"

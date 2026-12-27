@@ -61,6 +61,8 @@ Anyone on the staff may write the menu and take shifts. A manager also sends for
 
 The staff have somewhere to sleep for free: the staff quarters.
 
+Once a day you or a manager can copy this book on the Staff page. A stranger reads only the first chapter in it.
+
 ## Pay for the shifts
 
 A shift counts if the guests were served and not lost, and only for those who did not walk off halfway.
@@ -88,8 +90,8 @@ The ledger has a plan of the tavern. Click a room on it to see what is inside an
 
 ## Tenants
 
-[0-3] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights, and an empty bed adds to their debt. Out of money or gone for too long, they are moved out, and their things are left at the door.
-[4+] A townsperson who takes the key to a guest room becomes its tenant. They pay for the nights, and an empty bed adds to their debt. Out of money, they are moved out, and their things are left at the door.
+[0-3] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed adds to their debt. Out of money or gone for too long, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
+[4+] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed adds to their debt. Out of money, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
 
 The machine sells the keys: the better the room, the more they cost. It also gives the tenant keys for friends, replaces a lost one and lets them move out. A key can be handed to you too.
 
@@ -140,11 +142,17 @@ Took money out of the till and put it back? That is not takings.
 ## Owner level
 
 [0-3] The tavern remembers all it has earned with you, and your level grows with it. Not today, but by the next time you come.
-[4+] The tavern remembers all it has earned with you. There is no level higher than yours.
+[4+] The tavern remembers all it has earned with you, and it has nowhere higher to grow.
 
 [0-3] Each level opens something new, and this book gets another chapter.
 
 [2+] Guests now wait longer, and the rooms are furnished before you arrive.
+
+## If you are away for long
+
+Stay out of the game for long, and the tavern is sold: your place opens for someone else, and a part of what you earned is yours. The higher your level, the longer the tavern waits.
+
+The new innkeeper gets it as you left it. If they have not earned such rooms themselves, they get a debt along with the rooms, and a part of the takings goes towards it.
 
 # Kitchen
 ! /obj/machinery/light/fueled/oven | Dishes on the menu, a shift for the cook and a cook for hire.

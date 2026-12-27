@@ -52,6 +52,8 @@ const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
   regular_came: 'info',
   regular_gift: 'good',
   regular_lost: 'warn',
+  tavern_sold: 'gold',
+  tavern_taken: 'plum',
 };
 
 type ChronicleProps = {

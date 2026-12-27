@@ -3,7 +3,7 @@
 	var/player_money = 0
 	var/coins_out = 0
 
-/datum/enterprise/proc/get_player_limit(level = owner_level)
+/datum/enterprise/proc/get_player_limit(level = keeper_level)
 	var/percent = get_level_entry(player_shares, level)
 	var/next = get_level_value(prestige_thresholds, level + 1)
 	if(!percent || !next)
@@ -20,20 +20,19 @@
 	return get_counted_money() - before
 
 /datum/enterprise/proc/earn_from_players(amount)
-	amount = round(amount)
-	return amount > 0 && earn(amount, note_player_money(amount))
+	return earn(amount, amount)
 
 /datum/enterprise/proc/load_player_money(ckey)
 	var/list/saved = read_saved(ckey, "players")
-	player_money = (islist(saved) && saved["level"] == owner_level && isnum(saved["sum"])) ? saved["sum"] : 0
+	player_money = (islist(saved) && saved["level"] == keeper_level && isnum(saved["sum"])) ? saved["sum"] : 0
 	coins_out = 0
 
 /datum/enterprise/proc/save_player_money(ckey, level, sum)
 	return write_saved(ckey, "players", list("level" = level, "sum" = sum))
 
 /datum/enterprise/proc/get_deposit_room()
-	var/limit = get_player_limit()
-	return isnull(limit) ? INFINITY : coins_out + max(limit - player_money, 0)
+	var/limit = get_player_limit(owner_level)
+	return isnull(limit) ? INFINITY : coins_out + round(takeover_debt * 100 / ENTERPRISE_TAKEOVER_PAYMENT) + max(limit - player_money, 0)
 
 /datum/enterprise/proc/deposit(mob/living/carbon/human/user, amount)
 	if(!istype(user) || !is_staff(user) || !isnum(amount) || !press(user, "deposit"))
@@ -54,8 +53,8 @@
 	var/taken = min(amount, get_deposit_room())
 	if(taken <= 0)
 		to_chat(user, span_warning(russian \
-			? "Больше в кассу не положить: на уровне владельца [owner_level] от жителей принимают не больше [get_player_limit()]." \
-			: "The till takes no more: at owner level [owner_level] it accepts no more than [get_player_limit()] from townsfolk."))
+			? "Больше в кассу не положить: на уровне таверны [owner_level] от жителей принимают не больше [get_player_limit(owner_level)]." \
+			: "The till takes no more: at tavern level [owner_level] it accepts no more than [get_player_limit(owner_level)] from townsfolk."))
 		return FALSE
 	if(!enterprise_spend_coins(user, coins, taken))
 		return FALSE
@@ -63,6 +62,7 @@
 	coins_out -= returned
 	book_balance += returned
 	note_deposit(user, taken)
+	var/owed = takeover_debt
 	if(taken > returned)
 		earn_from_players(taken - returned)
 	else
@@ -72,6 +72,8 @@
 	var/list/lines = list(russian ? "В кассу положено [taken]." : "[taken] has been put into the till.")
 	if(returned)
 		lines += russian ? "Из них [returned] раньше взяли отсюда же, в заработок таверны они не идут." : "[returned] of it had been taken from here before and does not count as takings."
+	if(owed > takeover_debt)
+		lines += russian ? "Из них [owed - takeover_debt] ушло в счёт долга за таверну." : "[owed - takeover_debt] of it went towards the debt for the tavern."
 	if(taken < amount)
 		lines += russian ? "Больше от жителей на этом уровне не примут." : "It takes no more from townsfolk at this level."
 	to_chat(user, span_notice(jointext(lines, " ")))

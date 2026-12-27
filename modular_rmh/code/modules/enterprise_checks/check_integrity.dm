@@ -127,6 +127,8 @@
 	CHECK_THAT(enterprise.book_balance >= 0, "The book holds [enterprise.book_balance]")
 	CHECK_THAT(enterprise.earned_today >= 0 && enterprise.earned_round >= 0, "The takings are negative")
 	CHECK_THAT(enterprise.player_money >= 0 && enterprise.coins_out >= 0, "The money from townsfolk is [enterprise.player_money], the coins taken out are [enterprise.coins_out]")
+	CHECK_THAT(enterprise.takeover_debt >= 0, "The debt for the house is [enterprise.takeover_debt]")
+	CHECK_THAT(enterprise.keeper_level <= enterprise.owner_level, "The house of the level [enterprise.owner_level] has an innkeeper of the level [enterprise.keeper_level]")
 	for(var/mind_ref in enterprise.employees)
 		var/datum/enterprise_employee/record = enterprise.employees[mind_ref]
 		CHECK_THAT(record.owed_wage >= 0 && record.owed_share >= 0 && record.owed_tips >= 0, "[record.name] owes the house")

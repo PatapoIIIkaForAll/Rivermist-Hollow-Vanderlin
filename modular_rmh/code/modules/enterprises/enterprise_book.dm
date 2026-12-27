@@ -92,14 +92,15 @@
 	var/gap = FALSE
 	var/written = FALSE
 
-/datum/enterprise_book/New(datum/enterprise/enterprise, russian)
+/datum/enterprise_book/New(datum/enterprise/enterprise, russian, stranger = FALSE)
 	src.russian = russian
 	numbers = enterprise.get_book_numbers()
+	var/known_level = stranger ? 0 : enterprise.owner_level
 	for(var/datum/enterprise_book_line/line as anything in enterprise_book_lines(russian))
-		if(line.is_known(enterprise.owner_level))
+		if(line.is_known(known_level))
 			read_line(line.text)
 	set_group(null)
-	sheets.Insert(1, get_contents(enterprise.owner_level < length(enterprise.prestige_thresholds)))
+	sheets.Insert(1, get_contents(!stranger && known_level < length(enterprise.prestige_thresholds)))
 
 /datum/enterprise_book/proc/read_line(line)
 	if(!length(line))
@@ -175,13 +176,16 @@
 	html += "</table>"
 	return html.Join()
 
-/proc/enterprise_book_sheets(datum/enterprise/enterprise, russian)
+/proc/enterprise_book_sheets(datum/enterprise/enterprise, russian, stranger = FALSE)
 	var/static/list/books = list()
-	var/key = "[enterprise.type] [!!russian] [enterprise.owner_level]"
+	var/key = "[enterprise.type] [!!russian] [stranger ? "stranger" : enterprise.owner_level]"
 	if(!books[key])
-		var/datum/enterprise_book/book = new(enterprise, russian)
+		var/datum/enterprise_book/book = new(enterprise, russian, stranger)
 		books[key] = book.sheets
 	return books[key]
+
+/datum/enterprise
+	var/handbook_day = -1
 
 /datum/enterprise/proc/stash_handbook(mob/living/worker)
 	return FALSE
@@ -190,6 +194,23 @@
 	if(!worker.mind)
 		return FALSE
 	worker.mind.special_items["Innkeeper's Handbook"] = /obj/item/book/enterprise_handbook
+	return TRUE
+
+/datum/enterprise/proc/can_copy_handbook(mob/user)
+	return FALSE
+
+/datum/enterprise/tavern/can_copy_handbook(mob/user)
+	return is_manager(user)
+
+/datum/enterprise/proc/copy_handbook(mob/living/user)
+	if(!can_copy_handbook(user) || handbook_day == day_count || !press(user, "handbook"))
+		return FALSE
+	handbook_day = day_count
+	var/obj/item/book/enterprise_handbook/copy = new(get_turf(user))
+	user.put_in_hands(copy)
+	playsound(user, 'sound/items/write.ogg', 60, TRUE)
+	to_chat(user, span_notice(get_preferred_ui_language(user) == "ru" ? "Копия книги трактирщика готова." : "The copy of the innkeeper's handbook is ready."))
+	log_game("[key_name(user)] copied the handbook of the [name].")
 	return TRUE
 
 /obj/item/book/enterprise_handbook
@@ -209,8 +230,9 @@
 /obj/item/book/enterprise_handbook/ui_data(mob/user)
 	. = ..()
 	var/russian = .["language"] == "ru"
+	var/datum/enterprise/house = SSenterprises.get_enterprise(/datum/enterprise/tavern)
 	var/list/sheets = list()
-	for(var/html in enterprise_book_sheets(SSenterprises.get_enterprise(/datum/enterprise/tavern), russian))
+	for(var/html in enterprise_book_sheets(house, russian, !house.is_staff(user)))
 		sheets += list(list("html" = html, "kind" = "sheet", "writable" = FALSE))
 	.["title"] = russian ? "Книга трактирщика" : title
 	.["author"] = russian ? "Барнаби Крок" : author

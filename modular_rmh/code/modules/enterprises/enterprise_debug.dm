@@ -48,6 +48,8 @@
 					write_journal()
 				if("players")
 					player_money = value
+				if("debt")
+					takeover_debt = value
 				if("owner_level")
 					set_owner_level(value)
 				else
@@ -57,6 +59,8 @@
 			if(grant_owner_rooms(owner_level))
 				redraw()
 			return FALSE
+		if("debug_sell")
+			return owner_ckey && sell_house(get_owner())
 		if("debug_room_level")
 			var/level = params["level"]
 			var/room_id = params["room"]

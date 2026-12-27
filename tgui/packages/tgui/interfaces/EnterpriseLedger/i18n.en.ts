@@ -89,6 +89,7 @@ const locale: Locale = {
     bookBalance: 'In the till',
     earnedRound: 'Earned this round',
     earnedToday: 'Earned today',
+    takeoverDebt: 'Owed for the tavern',
   },
   prestige: {
     title: 'Prestige',
@@ -96,6 +97,7 @@ const locale: Locale = {
     earned: 'Earned in all',
     next: 'Next level at',
     nextNone: 'The highest level is reached',
+    house: 'Tavern level',
     gradesTitle: 'Saved upgrades',
     gradeEmpty: 'Not bought yet',
     gradeReady: 'Ready to use',
@@ -190,8 +192,10 @@ const locale: Locale = {
     money: 'Money',
     bank: 'My bank account',
     players: 'Counted from townsfolk',
+    debt: 'Owed for the tavern',
     ownerLevel: 'Owner level',
     grant: 'Give the rooms of this owner level',
+    sell: 'Sell the tavern as if the innkeeper were long gone',
     rooms: 'Room levels',
     allRooms: 'All rooms',
     patrons: 'Guests (NPC)',
@@ -386,6 +390,8 @@ const locale: Locale = {
   },
   formatTax: (percent) => `Tax at dawn: ${percent}%`,
   formatPlayers: (sum, limit) => `Counted from townsfolk: ${sum} of ${limit}`,
+  formatExperience: (percent) =>
+    `${percent}% of the takings count as experience`,
   staff: {
     tabPeople: 'People',
     tabHands: 'Hired hands',
@@ -402,6 +408,8 @@ const locale: Locale = {
     dismiss: 'Dismiss',
     recall: 'Take back',
     sure: 'Sure?',
+    copyHandbook: "Copy the innkeeper's handbook",
+    copiedToday: 'A copy has been made today',
     handsNone: 'Nobody yet.',
     applicantsNone: 'Nobody is looking for work today.',
     roles: {
@@ -687,6 +695,10 @@ const locale: Locale = {
         return `A new co-owner: ${entry.who}`;
       case 'demoted':
         return `No longer a co-owner: ${entry.who}`;
+      case 'tavern_sold':
+        return `The tavern is sold${entry.paid ? ` for ${entry.paid}` : ''}${entry.who ? `, its former innkeeper: ${entry.who}` : ''}`;
+      case 'tavern_taken':
+        return `New innkeeper: ${entry.who}${entry.paid ? `, ${entry.paid} owed for the tavern` : ''}`;
       case 'wages':
         return `Wages for the shifts: −${entry.paid}`;
       case 'hand_on':

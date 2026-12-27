@@ -163,6 +163,13 @@ export const PrestigePage = (props: PageProps) => {
     locale.roman[prestige.max_level] || `${prestige.max_level}`;
   const perks = data.perks || [];
   const limit = data.house?.players_limit;
+  const debt = data.house?.debt || 0;
+  const inherited = [
+    prestige.house > prestige.level &&
+      `${locale.prestige.house}: ${locale.roman[prestige.house] || prestige.house}`,
+    !!debt && `${locale.labels.takeoverDebt}: −${debt}`,
+    prestige.share < 100 && locale.formatExperience(prestige.share),
+  ].filter(Boolean);
 
   return (
     <div className="RmhTavern__stack">
@@ -194,11 +201,16 @@ export const PrestigePage = (props: PageProps) => {
             {!!limit &&
               ` · ${locale.formatPlayers(data.house?.players || 0, limit)}`}
           </div>
+          {!!inherited.length && (
+            <div className="RmhTavern__hint" data-guide="debt">
+              {inherited.join(' · ')}
+            </div>
+          )}
         </div>
       </div>
       {!!perks.length && (
         <Section title={locale.perks.title} data-guide="perks">
-          <PerksTable locale={locale} perks={perks} level={prestige.level} />
+          <PerksTable locale={locale} perks={perks} level={prestige.house} />
         </Section>
       )}
       {!!prestige.grades.length && (
