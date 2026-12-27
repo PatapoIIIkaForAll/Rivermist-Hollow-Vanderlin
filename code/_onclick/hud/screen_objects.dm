@@ -1395,6 +1395,8 @@
 		if(LAZYACCESS(modifiers, LEFT_CLICK))
 			user_mob.check_for_injuries(user_mob)
 			to_chat(user_mob, "Encumbrance: [user_mob.encumbrance_text()] (<b>[CEILING(user_mob.carry_weight, 1)]kg[CEILING(user_mob.carry_weight, 1) == 1 ? "" : "s"]</b>)")
+			to_chat(user_mob, "Satiation: [user_mob.get_nutrition_percent()]%")
+			to_chat(user_mob, "Saturation: [user_mob.get_hydration_percent()]%")
 		if(LAZYACCESS(modifiers, RIGHT_CLICK))
 			if(!user_mob.mind)
 				return

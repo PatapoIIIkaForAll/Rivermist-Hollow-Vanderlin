@@ -1094,3 +1094,10 @@
 			return "Visitor"
 		used_title = job_datum.get_informed_title(src, ignore_pronouns)
 	return used_title
+
+/mob/proc/get_nutrition_percent()
+	return floor(src.nutrition * 100 / NUTRITION_LEVEL_FULL)
+
+/mob/proc/get_hydration_percent()
+	return floor(src.hydration * 100 / HYDRATION_LEVEL_FULL)
+
