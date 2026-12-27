@@ -102,6 +102,7 @@
 	if(!victim.try_reserve_kidnap(src) && victim.get_kidnap_reserver() != src)
 		return FALSE
 	var/carry_mode = get_kidnap_carry_mode()
+	var/lift_started = world.time
 	var/lifted = carry_mode == KIDNAP_CARRY_SHOULDER ? kidnap_shoulder_lift(victim) : kidnap_scruff_grab(victim)
 	if(QDELETED(victim))
 		return FALSE
@@ -111,6 +112,7 @@
 			stop_pulling()
 		return FALSE
 	kidnap_carry = new /datum/kidnap_carry(src, victim, carry_mode, destination)
+	kidnap_carry.unhurt_since = lift_started
 	return TRUE
 
 /mob/living/proc/kidnap_shoulder_lift(mob/living/victim)
@@ -144,7 +146,7 @@
 /mob/living/proc/can_continue_kidnap_carry(datum/kidnap_carry/carry)
 	if(stat != CONSCIOUS || !carry?.link_intact())
 		return FALSE
-	if(recent_damage_source_time >= carry.started_at)
+	if(recent_damage_source_time >= carry.unhurt_since)
 		return FALSE
 	if(carry.destination_ref)
 		return TRUE
@@ -354,6 +356,8 @@
 	var/datum/weakref/destination_ref
 	var/mode
 	var/started_at
+	/// A blow to the captor from this moment on breaks the carry; the lift counts too.
+	var/unhurt_since
 	var/turf/start_turf
 	var/next_struggle = 0
 	var/ending = FALSE
@@ -377,7 +381,7 @@
 		span_userdanger("[captor] makes off [where] with [victim]!"),
 		span_danger("I make off [where] with [victim]..."),
 	)
-	to_chat(victim, span_userdanger("[captor] is carrying me off! A shove against me or a blow that floors [captor.p_them()] would free me. If I am awake, Resist to try to slip loose."))
+	to_chat(victim, span_userdanger("[captor] is carrying me off! A shove against me or a wounding blow to [captor.p_them()] would free me. If I am awake, Resist to try to slip loose."))
 	return ..()
 
 /datum/kidnap_carry/Destroy(force)

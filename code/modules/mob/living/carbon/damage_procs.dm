@@ -37,6 +37,8 @@
 //	var/hit_percent = (100-blocked)/100
 	if(!damage || (!forced && hit_percent <= 0))
 		return 0
+	// Limb damage skips the base adjust procs that record it, and a knockout reads the record as the blow lands.
+	record_recent_damage_source(damagetype, damage)
 
 	var/obj/item/bodypart/BP = null
 	if(!spread_damage)

@@ -95,11 +95,15 @@
 /// How much slower we'll be bleeding for every CON point. 0.1 = 10% slower.
 #define CONSTITUTION_BLEEDRATE_MOD 0.03
 
+/// TRUE while this mob's yield keeps its wounds from bleeding.
+/mob/living/proc/yield_stops_bleeding()
+	return TRUE
+
 /// Makes a blood drop, leaking amt units of blood from the mob
 /mob/living/proc/bleed(amt, should_update = TRUE)
 	if(!iscarbon(src) && !HAS_TRAIT(src, TRAIT_SIMPLE_WOUNDS))
 		return
-	if(surrendering)
+	if(surrendering && yield_stops_bleeding())
 		return FALSE
 	if(blood_volume <= 0)
 		return

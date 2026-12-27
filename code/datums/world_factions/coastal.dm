@@ -222,6 +222,7 @@
 		/datum/supply_pack/medicine/antipregpot,
 		/datum/supply_pack/medicine/moon_tea,
 		/datum/supply_pack/medicine/cold_seed,
+		/datum/supply_pack/medicine/quiet_nest,
 		/datum/supply_pack/medicine/seed_sachets,
 		/datum/supply_pack/narcotics/slick_balm,
 		/datum/supply_pack/narcotics/rosewater_salve,

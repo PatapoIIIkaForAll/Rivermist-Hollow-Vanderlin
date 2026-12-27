@@ -30,7 +30,7 @@
 	var/patrol_mode = FALSE
 	var/atom/movable/screen/controller_ui/controller_ui/parent_ui
 
-/atom/movable/screen/controller_ui/controller_button/patrol/Initialize(mapload, datum/hud/hud_owner, /atom/movable/screen/controller_ui/controller_ui/parent_ui)
+/atom/movable/screen/controller_ui/controller_button/patrol/Initialize(mapload, datum/hud/hud_owner, atom/movable/screen/controller_ui/controller_ui/parent_ui)
 	src.parent_ui = parent_ui
 	return ..()
 

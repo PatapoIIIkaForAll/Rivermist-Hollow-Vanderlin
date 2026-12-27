@@ -68,10 +68,11 @@
 		return COMPONENT_HOSTILE_NO_PREATTACK
 
 	var/datum/component/breed/target_breed = target.GetComponent(/datum/component/breed)
+	// A mate who is not ready or not willing is left alone, not struck.
 	if(!target_breed || !target_breed.ready_to_breed)
-		return
+		return COMPONENT_HOSTILE_NO_PREATTACK
 	if(!is_type_in_list(source, target_breed.can_breed_with))
-		return
+		return COMPONENT_HOSTILE_NO_PREATTACK
 
 	new /obj/effect/temp_visual/heart(get_turf(source))
 	toggle_status(source)

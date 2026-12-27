@@ -14,7 +14,7 @@
 	else if(bodypart)
 		owner = bodypart.owner
 		if(!owner)
-			owner = bodypart.original_owner
+			owner = bodypart.original_owner?.resolve()
 
 	var/taur_icon_state = get_taur_icon_state(organ, owner)
 	if(!taur_icon_state)

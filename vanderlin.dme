@@ -5382,6 +5382,7 @@
 #include "modular_rmh\modular\fluids\heat_cycle.dm"
 #include "modular_rmh\modular\fluids\npc_jerk_over.dm"
 #include "modular_rmh\modular\fluids\penis_grip.dm"
+#include "modular_rmh\modular\fluids\quiet_nest.dm"
 #include "modular_rmh\modular\fluids\sex_action_organ_uses.dm"
 #include "modular_rmh\modular\fluids\species_fluids.dm"
 #include "modular_rmh\modular\fluids\womb_intake.dm"

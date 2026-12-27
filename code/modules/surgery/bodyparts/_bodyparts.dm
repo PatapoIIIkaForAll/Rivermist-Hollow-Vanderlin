@@ -14,7 +14,8 @@
 
 	var/disinfects_in
 	var/mob/living/carbon/owner
-	var/mob/living/carbon/original_owner
+	/// Weakref to the body the limb was first cut from
+	var/datum/weakref/original_owner
 	/// a cache of the original owner's DNA unique identifier. only gets updated from shit like changeling absorb so it carries between owners
 	var/fingerprint
 	var/status = BODYPART_ORGANIC
@@ -243,8 +244,9 @@
 	var/datum/blood_type/blood_type
 	if(owner)
 		blood_type = owner.get_blood_type()
-	else if(original_owner)
-		blood_type = original_owner.get_blood_type()
+	else
+		var/mob/living/carbon/former_owner = original_owner?.resolve()
+		blood_type = former_owner?.get_blood_type()
 	return blood_type?.color || COLOR_BLOOD
 
 /obj/item/bodypart/proc/is_robotic_limb()
@@ -1243,8 +1245,8 @@
 	if(source)
 		C = source
 		if(!original_owner)
-			original_owner = source
-	else if(original_owner && owner != original_owner) //Foreign limb
+			original_owner = WEAKREF(source)
+	else if(original_owner && (!owner || WEAKREF(owner) != original_owner)) //Foreign limb
 		no_update = TRUE
 	else
 		C = owner

@@ -45,7 +45,7 @@
 		COMSIG_MOB_RETURN_HUNGER,
 		COMSIG_MOB_ADJUST_HUNGER,
 		COMSIG_ATOM_MOUSE_ENTERED,
-		COMSIG_MOB_START_HUNGER,
+		COMSIG_MOB_DRAIN_HUNGER,
 		COMSIG_MOB_FILL_HUNGER
 	))
 
@@ -59,7 +59,8 @@
 	current_hunger = max_hunger
 	update_empty_since()
 
-/datum/component/generic_mob_hunger/proc/on_drain_hunger(precent)
+/datum/component/generic_mob_hunger/proc/on_drain_hunger(datum/source, precent)
+	SIGNAL_HANDLER
 	if(!precent)
 		return
 	current_hunger = max(current_hunger - (max_hunger * precent), 0)

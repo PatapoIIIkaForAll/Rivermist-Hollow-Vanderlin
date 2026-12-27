@@ -89,3 +89,89 @@
 			TEST_FAIL("A deleted ghost with nobody connected must not leave another ghost holding its mind.")
 			return
 	ghost = null
+
+/// Buttons and the drop landing call back into the palette while the HUD holding it is being deleted.
+/datum/unit_test/hud_with_palette_buttons_deletes_cleanly
+#ifdef FOCUS_GC_RUNTIME_REGRESSION_TEST
+	focus = TRUE
+#endif
+
+/datum/unit_test/hud_with_palette_buttons_deletes_cleanly/Run()
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human)
+	var/datum/hud/human/hud = new(viewer)
+	viewer.set_hud_used(hud)
+	var/list/buttons = list()
+	for(var/i in 1 to 2)
+		var/datum/action/action = allocate(/datum/action)
+		action.Grant(viewer)
+		var/atom/movable/screen/movable/action_button/button = action.viewers[hud]
+		TEST_ASSERT_NOTNULL(button, "Test setup needs a button on the HUD.")
+		hud.position_action(button, SCRN_OBJ_IN_PALETTE)
+		buttons += button
+	hud.generate_landings()
+	TEST_ASSERT_EQUAL(length(hud.palette_actions.actions), 2, "Test setup needs both buttons in the palette.")
+
+	qdel(hud)
+
+	TEST_ASSERT(QDELETED(hud), "The HUD should be deleted.")
+	for(var/atom/movable/screen/movable/action_button/button as anything in buttons)
+		TEST_ASSERT(QDELETED(button), "A palette button outlived its HUD.")
+
+/// Organs and limbs left by a gib must not keep the deleted body in memory.
+/datum/unit_test/gore_lets_go_of_deleted_body
+#ifdef FOCUS_GC_RUNTIME_REGRESSION_TEST
+	focus = TRUE
+#endif
+
+/datum/unit_test/gore_lets_go_of_deleted_body/Run()
+	for(var/body_type in list(/mob/living/carbon/human, /mob/living/carbon/human/species/elf/dark, /mob/living/carbon/human/species/dullahan))
+		var/mob/living/carbon/human/body = allocate(body_type)
+		var/list/remains = body.bodyparts + body.internal_organs
+		body.gib()
+		if(!QDELETED(body))
+			qdel(body)
+		var/limbs_left = 0
+		var/organs_left = 0
+		for(var/obj/item/remain as anything in remains)
+			if(QDELETED(remain))
+				continue
+			if(isorgan(remain))
+				organs_left++
+			for(var/var_name in remain.vars)
+				if(remain.vars[var_name] == body)
+					TEST_FAIL("[remain.type] still holds the deleted [body_type] in [var_name].")
+			if(!isbodypart(remain))
+				continue
+			limbs_left++
+			var/obj/item/bodypart/limb = remain
+			limb.update_icon_dropped()
+			limb.get_blood_splatter_color()
+		if(!limbs_left || !organs_left)
+			TEST_FAIL("Gibbing [body_type] left [limbs_left] limbs and [organs_left] organs; the test needs both.")
+
+/// A limb sewn onto somebody else keeps its own look, also after its first body is gone.
+/datum/unit_test/foreign_limb_keeps_its_look
+#ifdef FOCUS_GC_RUNTIME_REGRESSION_TEST
+	focus = TRUE
+#endif
+
+/datum/unit_test/foreign_limb_keeps_its_look/Run()
+	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human/species/human/northern)
+	var/mob/living/carbon/human/patient = allocate(/mob/living/carbon/human/species/human/northern)
+	donor.skin_tone = "112233"
+	patient.skin_tone = "445566"
+	donor.update_body_parts(TRUE)
+	patient.update_body_parts(TRUE)
+	var/obj/item/bodypart/arm = donor.get_bodypart(BODY_ZONE_L_ARM)
+	arm.drop_limb(TRUE)
+	var/own_tone = arm.skin_tone
+	arm.replace_limb(patient, TRUE)
+	TEST_ASSERT_EQUAL(arm.owner, patient, "Test setup needs the arm on the patient.")
+	var/obj/item/bodypart/patient_leg = patient.get_bodypart(BODY_ZONE_L_LEG)
+	TEST_ASSERT_NOTEQUAL(own_tone, patient_leg.skin_tone, "Test setup needs two different skin tones.")
+	arm.update_limb()
+	TEST_ASSERT_EQUAL(arm.skin_tone, own_tone, "A foreign arm should keep its look while its first body exists.")
+
+	qdel(donor)
+	arm.update_limb()
+	TEST_ASSERT_EQUAL(arm.skin_tone, own_tone, "A foreign arm should keep its look after its first body is deleted.")

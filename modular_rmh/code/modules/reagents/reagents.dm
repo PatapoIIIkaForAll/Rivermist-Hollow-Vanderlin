@@ -138,7 +138,8 @@
 		var/obj/item/organ/genitals/filling_organ/forgan = A
 		var/mob/living/father = get_parent_from_transfer()
 		var/mob/living/impregnation_actor = get_impregnation_actor_from_transfer(father, transfered_by)
-		if(!target_allows_mob_erp_action(impregnation_actor, forgan.owner, /datum/erp_preference/boolean/allow_mob_breeding))
+		// Seed reaches the womb minutes after the act, so its player may be gone by now.
+		if(!impregnation_actor?.fathers_as_player() && !target_allows_mob_erp_action(impregnation_actor, forgan.owner, /datum/erp_preference/boolean/allow_mob_breeding))
 			return
 		var/allow_embryo_pregnancy = triggers_embryo_pregnancy || parent_triggers_oviposition_embryo_pregnancy(father)
 		// Recorded even while conception is blocked, so the seed can still take once the block ends.

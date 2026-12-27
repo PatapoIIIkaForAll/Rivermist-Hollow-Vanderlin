@@ -423,15 +423,14 @@
 	return multiplier
 
 /// Nutrition one egg takes from its carrier: the food value of its nutriment-unit price.
-/proc/get_oviposition_nutrient_cost(egg_type, scale = OVI_EGG_DEFAULT_SCALE, list/trait_flags = null, clutch_size = 1)
-	var/cost = 0.35 * sanitize_oviposition_scale(scale)
+/proc/get_oviposition_nutrient_cost(egg_type, scale = OVI_EGG_DEFAULT_SCALE, list/trait_flags = null)
+	var/cost = OVI_EGG_COST * sanitize_oviposition_scale(scale)
 	cost *= get_oviposition_egg_type_resource_cost_multiplier(egg_type)
-	cost += max(0, clutch_size - 1) * 0.05
 	if(islist(trait_flags))
 		if(OVI_EGG_TRAIT_POISON in trait_flags)
-			cost += 0.25
+			cost += OVI_EGG_COST_POISON
 		if(OVI_EGG_TRAIT_PARASITE in trait_flags)
-			cost += 0.35
+			cost += OVI_EGG_COST_PARASITE
 	return round(max(0.1, cost) * /datum/reagent/consumable/nutriment::nutriment_factor)
 
 /// 0 when hungry, 1 when well fed; resource-dependent eggs follow it. A body that never hungers counts as fed.

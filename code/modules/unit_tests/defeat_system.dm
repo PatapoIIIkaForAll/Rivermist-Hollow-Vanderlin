@@ -1397,6 +1397,41 @@
 	TEST_ASSERT(patient.defeat_treat_trauma(medic, DEFEAT_TREATMENT_MEDICAL, wounds), "Medical care should treat Grievous Wounds.")
 	TEST_ASSERT_NULL(patient.has_status_effect(/datum/status_effect/debuff/defeat/grievous), "Medical care should clear Grievous Wounds.")
 
+/datum/unit_test/rune_return_death_trauma
+
+/datum/unit_test/rune_return_death_trauma/Run()
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human)
+	var/mob/living/simple_animal/hostile/retaliate/wolf/wolf = allocate(/mob/living/simple_animal/hostile/retaliate/wolf)
+	defeat_unit_place_adjacent(victim, wolf, run_loc_floor_bottom_left)
+	victim.mind = allocate(/datum/mind)
+	victim.mind.current = victim
+	victim.mind.key = "death-trauma-player"
+	victim.defeat_system_ai_opt_in = TRUE
+	var/obj/structure/resurrection_rune/rune = allocate(/obj/structure/resurrection_rune, run_loc_floor_top_right)
+	var/datum/resurrection_rune_controller/controller = rune.resrunecontroler
+
+	TEST_ASSERT(!controller.apply_resurrection_trauma(victim), "Someone no creature hurt should return without a trauma.")
+	victim.take_animal_hit(wolf, 20, BODY_ZONE_CHEST)
+	TEST_ASSERT_EQUAL(victim.recent_attacker_damage_mob_type, wolf.type, "A creature's bite on a humanoid should be recorded.")
+	victim.enter_defeat(DEFEAT_REASON_DAMAGE, DEFEAT_SEVERITY_NORMAL)
+	TEST_ASSERT_EQUAL(victim.last_defeat_snapshot?.source_weakref?.resolve(), wolf, "The defeat should name the creature that bit last.")
+
+	TEST_ASSERT(controller.apply_resurrection_trauma(victim), "A return after a creature's bite should leave a trauma.")
+	var/datum/status_effect/debuff/resurrection_trauma/trauma = victim.has_status_effect(/datum/status_effect/debuff/resurrection_trauma)
+	TEST_ASSERT_EQUAL(trauma?.fear_mob_type, wolf.type, "The trauma should fear the creature that did it.")
+	victim.remove_status_effect(/datum/status_effect/defeat_knockout)
+	victim.SetImmobilized(0)
+	trauma.tick()
+	TEST_ASSERT(victim.IsImmobilized(), "The sight of the feared creature should freeze the victim.")
+	victim.remove_status_effect(/datum/status_effect/debuff/resurrection_trauma)
+
+	victim.set_damage_attack_context(allocate(/mob/living/carbon/human))
+	victim.apply_damage(10, BRUTE, BODY_ZONE_CHEST)
+	victim.clear_damage_attack_context()
+	TEST_ASSERT(!controller.apply_resurrection_trauma(victim), "A person's blow should not leave a creature trauma.")
+	victim.mind.current = null
+	victim.mind = null
+
 /datum/unit_test/defeat_depleted_rune_arms_struggle_up
 
 /datum/unit_test/defeat_depleted_rune_arms_struggle_up/Run()

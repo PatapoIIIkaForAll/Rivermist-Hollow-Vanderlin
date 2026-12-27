@@ -2225,6 +2225,8 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	hit_percent = (hit_percent * (100-H.physiology.damage_resistance))/100
 	if(!damage || (!forced && hit_percent <= 0))
 		return 0
+	// Limb damage skips the base adjust procs that record it, and a knockout reads the record as the blow lands.
+	H.record_recent_damage_source(damagetype, damage)
 
 	var/obj/item/bodypart/BP = null
 	if(!spread_damage)

@@ -65,6 +65,17 @@
 	finished_smell = /datum/pollutant/food/mint
 	complete_message = "The tea turns cloudy and green."
 
+/// Lavender and chamomile, the herbs strewn in a nest to calm a brooding hen.
+/datum/container_craft/cooking/herbal_tea/fluid_brew/quiet_nest
+	name = "Quiet Nest Draught (herbal)"
+	created_reagent = /datum/reagent/fluid_potion/quiet_nest
+	requirements = list(
+		/obj/item/alch/herb/lavender = 1,
+		/obj/item/alch/herb/matricaria = 1,
+	)
+	finished_smell = /datum/pollutant/food/flower
+	complete_message = "The brew goes pale and smells of dry hay."
+
 /// Calming herbs that cool desire.
 /datum/container_craft/cooking/herbal_tea/fluid_brew/cold_seed
 	name = "Cold Seed Draught (herbal)"

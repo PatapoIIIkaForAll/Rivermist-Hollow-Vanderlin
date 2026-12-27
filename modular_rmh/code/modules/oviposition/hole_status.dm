@@ -274,6 +274,7 @@
 	od["egg_count"] = length(womb_eggs)
 	od["shell_eggs"] = uses_shell_egg_art(womb_eggs)
 	od["is_egg_layer"] = is_egg_layer
+	od["nest_stilled"] = HAS_TRAIT(owner, TRAIT_STILLED_NEST)
 	od["hatchling_count"] = womb.count_internal_womb_hatchlings()
 	od["hatchlings"] = build_hatchlings(womb)
 	if(is_egg_layer)
@@ -328,6 +329,7 @@
 	ovi["custom_name"] = ovi_organ.custom_egg_name
 	ovi["resource_dependent"] = ovi_organ.resource_dependent_yield
 	ovi["egg_stage"] = ovi_comp.egg_stage
+	ovi["nest_stilled"] = HAS_TRAIT(owner, TRAIT_STILLED_NEST)
 	ovi["interval_seconds"] = round((ovi_comp.get_egg_stage_time() * 2) / 10, 1)
 	ovi["settings"] = build_ovipositor_settings(ovi_organ, ovi_comp)
 	ovi["eggs"] = list()
@@ -372,7 +374,7 @@
 	settings["available_egg_types"] = build_egg_type_options()
 	settings["available_traits"] = build_trait_options()
 	settings["color_presets"] = get_oviposition_color_presets(owner)
-	settings["nutrient_cost"] = get_oviposition_cost_percent(get_oviposition_nutrient_cost(ovipositor.ovi_egg_type, ovipositor.egg_scale, ovipositor.egg_traits, settings["clutch_size"]))
+	settings["nutrient_cost"] = get_oviposition_cost_percent(get_oviposition_nutrient_cost(ovipositor.ovi_egg_type, ovipositor.egg_scale, ovipositor.egg_traits))
 	return settings
 
 /datum/hole_status_menu/proc/build_womb_settings(obj/item/organ/genitals/filling_organ/womb/womb)
@@ -394,7 +396,7 @@
 	settings["available_egg_types"] = build_egg_type_options()
 	settings["available_traits"] = build_trait_options()
 	settings["color_presets"] = get_oviposition_color_presets(owner)
-	settings["nutrient_cost"] = get_oviposition_cost_percent(get_oviposition_nutrient_cost(egg_type, womb.egg_scale, womb.egg_traits, womb.oviposition_egg_production_limit))
+	settings["nutrient_cost"] = get_oviposition_cost_percent(get_oviposition_nutrient_cost(egg_type, womb.egg_scale, womb.egg_traits))
 	return settings
 
 /// An egg's nutrition cost as a share of a full belly, for the window.

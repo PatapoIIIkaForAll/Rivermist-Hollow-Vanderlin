@@ -75,7 +75,7 @@ GLOBAL_LIST_INIT(fluid_swap_blacklist, list(
 
 /datum/reagent/fluid_potion/surge
 	name = "Brimming Draught"
-	description = "Makes every gland in the body work twice as hard for a while."
+	description = "Makes every gland in the body work twice as hard for a while. Wakes a nest stilled by a Quiet Nest Draught."
 	color = "#f2b8c6"
 	taste_description = "warm cream and honey"
 	scent_description = "warm milk"
@@ -268,7 +268,7 @@ GLOBAL_LIST_INIT(fluid_swap_blacklist, list(
 
 /obj/item/reagent_containers/glass/bottle/vial/fluid_surge
 	name = "Brimming Draught"
-	desc = "A vial of thick, rosy liquid. The label shows an overflowing jug and reads: one sip, and for twenty minutes the body makes its fluids twice as fast and releases more of them."
+	desc = "A vial of thick, rosy liquid. The label shows an overflowing jug and reads: one sip, and for twenty minutes the body makes its fluids twice as fast and releases more of them. It also wakes a nest that a Quiet Nest Draught has stilled."
 	fancy = TRUE
 	list_reagents = list(/datum/reagent/fluid_potion/surge = 25)
 

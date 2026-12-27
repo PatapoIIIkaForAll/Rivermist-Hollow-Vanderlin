@@ -163,6 +163,7 @@ export default {
     off: 'ВЫКЛ',
     active: 'Активно',
     inactive: 'Неактивно',
+    stilled: 'Подавлено зельем',
     yes: 'Да',
     no: 'Нет',
     unknownStage: '-',

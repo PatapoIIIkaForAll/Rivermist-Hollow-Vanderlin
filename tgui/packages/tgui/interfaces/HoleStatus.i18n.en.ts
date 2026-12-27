@@ -163,6 +163,7 @@ export default {
     off: 'OFF',
     active: 'Active',
     inactive: 'Inactive',
+    stilled: 'Stilled by a draught',
     yes: 'Yes',
     no: 'No',
     unknownStage: '-',

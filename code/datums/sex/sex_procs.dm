@@ -514,6 +514,14 @@
 		return TRUE
 	return get_cached_erp_pref(/datum/erp_preference/boolean/allow_player_erp_when_disconnected) == TRUE
 
+/// TRUE for a player's body, also after its player logged out, ghosted or moved to another body; one an AI runs now is a mob.
+/mob/living/proc/fathers_as_player()
+	if(client)
+		return TRUE
+	if(ai_controller)
+		return FALSE
+	return !!(mind?.key || mind?.cached_erp_preferences || cached_erp_preferences)
+
 /datum/mind
 	var/tmp/list/cached_erp_preferences
 	var/tmp/cached_erp_preferences_revision = -1

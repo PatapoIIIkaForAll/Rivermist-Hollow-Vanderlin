@@ -123,6 +123,7 @@ GLOBAL_LIST_INIT(traits_by_type, list(
 		"Identity Shifting" = TRAIT_IDENTITY_SHIFTING,
 		"Lustful Stamina" = TRAIT_LUSTFUL_STAMINA,
 		"Vaginal Egg Layer" = TRAIT_EGG_LAYER,
+		"Stilled Nest" = TRAIT_STILLED_NEST,
 		"Fluid Engorgement" = TRAIT_FLUID_ENGORGEMENT,
 		"Heat Cycle" = TRAIT_HEAT_CYCLE,
 		"Bathhouse Dancer" = TRAIT_BATHHOUSE_DANCER,

@@ -67,6 +67,10 @@
 
 // Oviposition customization and balance limits.
 #define OVI_EGG_MAX_CLUTCH 30
+/// Nutriment units a carrier with a resource-dependent yield pays for a normal-sized egg, and what a harmful trait adds.
+#define OVI_EGG_COST 0.2
+#define OVI_EGG_COST_POISON 0.1
+#define OVI_EGG_COST_PARASITE 0.15
 #define OVI_EGG_DEFAULT_SCALE 1
 #define OVI_EGG_MIN_SCALE 0.5
 #define OVI_EGG_MAX_SCALE 2
