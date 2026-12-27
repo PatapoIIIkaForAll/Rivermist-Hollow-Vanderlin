@@ -7,7 +7,6 @@
 
 	SSticker.start_immediately = TRUE
 	//SSticker.fire()
-GLOBAL_VAR_INIT(round_timer, INITIAL_ROUND_TIMER)
 
 SUBSYSTEM_DEF(ticker)
 	name = "Ticker"
@@ -45,9 +44,6 @@ SUBSYSTEM_DEF(ticker)
 	//376000 day
 	var/gametime_offset = 288001		//Deciseconds to add to world.time for station time.
 	var/station_time_rate_multiplier = 12.5		//factor of station time progressal vs real time.
-	var/time_until_vote = 135 MINUTES
-	var/last_vote_time = null
-	var/firstvote = TRUE
 
 	var/totalPlayers = 0					//used for pregame stats on statpanel
 	var/totalPlayersReady = 0				//used for pregame stats on statpanel
@@ -85,7 +81,6 @@ SUBSYSTEM_DEF(ticker)
 
 	var/end_party = FALSE
 	var/last_lobby = 0
-	var/reboot_anyway
 
 	var/next_lord_check = 0
 	var/missing_lord_time = 0
@@ -176,10 +171,6 @@ SUBSYSTEM_DEF(ticker)
 	return ..()
 
 /datum/controller/subsystem/ticker/fire()
-	if(reboot_anyway)
-		if(world.time > reboot_anyway)
-			force_ending = TRUE
-			reboot_anyway = null
 	switch(current_state)
 		if(GAME_STATE_STARTUP)
 			for(var/client/C in GLOB.clients)

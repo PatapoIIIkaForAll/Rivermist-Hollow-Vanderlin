@@ -21,3 +21,7 @@ COMMS_KEY house123
 
 ##Github API 'slug' for issue reporting, format owner/repo
 ISSUE_SLUG x/x
+
+## Secret shared with the new client's server: 64 hexadecimal digits, one space after the entry's name.
+## Both work out the one-time codes of the New Client Code verb from it, so whoever has it can claim any key. Never commit it.
+#NEW_CLIENT_CODE_SECRET 64_HEXADECIMAL_DIGITS

@@ -176,16 +176,19 @@
 	name = "brown harness gag"
 	icon_state = "brown_harnessgag"
 
-/// The fastened gag worn as a mask or in the mouth, if any.
+/// The fastened gag worn as a mask or in the mouth, or a pony harness on the head, if any.
 /mob/living/carbon/human/proc/get_fastened_gag()
+	RETURN_TYPE(/obj/item/clothing)
 	for(var/obj/item/clothing/face/bdsm_gag/gag in list(wear_mask, mouth))
 		if(gag.fastened)
 			return gag
+	if(istype(head, /obj/item/clothing/head/helmet/pony_harness))
+		return head
 	return null
 
 // A fastened gag still lets voice through for muffled emotes; say() mumbles it.
 /mob/living/carbon/human/can_speak_vocal(message)
-	var/obj/item/clothing/face/bdsm_gag/gag = get_fastened_gag()
+	var/obj/item/clothing/gag = get_fastened_gag()
 	if(!gag)
 		return ..()
 	if(HAS_TRAIT(src, TRAIT_MUTE) || HAS_TRAIT(src, TRAIT_BAGGED) || !IsVocal())
@@ -219,7 +222,7 @@
 	var/mob/living/carbon/human/wearer = user
 	if(!istype(wearer) || !(emote_type & EMOTE_AUDIBLE) || targetted || only_forced_audio)
 		return ..()
-	var/obj/item/clothing/face/bdsm_gag/gag = wearer.get_fastened_gag()
+	var/obj/item/clothing/gag = wearer.get_fastened_gag()
 	if(!gag || istype(gag, /obj/item/clothing/face/bdsm_gag/ring) || (key == "scream" && !intentional))
 		return ..()
 	var/old_sound_range = snd_range
@@ -239,7 +242,7 @@
 	var/mob/living/carbon/human/wearer = user
 	if(!istype(wearer))
 		return
-	var/obj/item/clothing/face/bdsm_gag/gag = wearer.get_fastened_gag()
+	var/obj/item/clothing/gag = wearer.get_fastened_gag()
 	if(!gag || (key == "scream" && !intentional))
 		return
 	if(istype(gag, /obj/item/clothing/face/bdsm_gag/ring))

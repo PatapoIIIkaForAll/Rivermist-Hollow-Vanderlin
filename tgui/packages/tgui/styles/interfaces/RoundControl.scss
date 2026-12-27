@@ -1,0 +1,6 @@
+@use 'admin_palette' as pal;
+
+// The theme draws numbers in its border colour, which is too dark to read here.
+.RoundControl__number.NumberInput {
+  color: pal.$text;
+}

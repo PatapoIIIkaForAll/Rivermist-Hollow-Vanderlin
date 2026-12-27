@@ -72,6 +72,24 @@
 		TEST_ASSERT_EQUAL(last_spoken, "Mmmph mmmph mmmmph", "Speech through [gag_type] in the mouth carried other words")
 		speaker.dropItemToGround(mouth_gag, force = TRUE)
 
+	// The pony harness gags from the head slot, but not while it hangs from the belt.
+	var/obj/item/clothing/head/helmet/pony_harness/harness = allocate(/obj/item/clothing/head/helmet/pony_harness)
+	speaker.equip_to_slot_or_del(harness, ITEM_SLOT_HEAD)
+	TEST_ASSERT_EQUAL(speaker.head, harness, "The pony harness did not go on the head")
+	TEST_ASSERT(speaker.is_speech_muffled(), "A worn pony harness does not muffle speech")
+	TEST_ASSERT(speaker.can_speak_vocal(), "A worn pony harness blocks muffled noises")
+	last_spoken = null
+	speaker.say("Hello there friend", forced = "unit test")
+	TEST_ASSERT_EQUAL(last_spoken, "Mmmph mmmph mmmmph", "Speech through a pony harness carried other words")
+	speaker.dropItemToGround(harness, force = TRUE)
+	TEST_ASSERT(!speaker.is_speech_muffled(), "Taking off the pony harness did not free the mouth")
+
+	speaker.equip_to_slot_or_del(allocate(/obj/item/storage/belt/leather), ITEM_SLOT_BELT)
+	speaker.equip_to_slot_or_del(harness, ITEM_SLOT_BELT_L)
+	TEST_ASSERT_EQUAL(speaker.beltl, harness, "The pony harness did not go on the belt")
+	TEST_ASSERT(!speaker.is_speech_muffled(), "A pony harness on the belt muffles speech")
+	speaker.dropItemToGround(harness, force = TRUE)
+
 	ADD_TRAIT(speaker, TRAIT_MUTE, TRAIT_SOURCE_UNIT_TESTS)
 	TEST_ASSERT(!speaker.can_voice_words(), "A mute speaker can voice words")
 	last_spoken = null

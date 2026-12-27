@@ -718,4 +718,4 @@ GLOBAL_LIST_INIT(ritualslist, build_zizo_rituals())
 			V.add_stress(/datum/stress_event/lovezizo)
 		else
 			V.add_stress(/datum/stress_event/hatezizo)
-	SSgamemode.roundvoteend = TRUE
+	SSround_control.end_from_play("The cult has ascended.")

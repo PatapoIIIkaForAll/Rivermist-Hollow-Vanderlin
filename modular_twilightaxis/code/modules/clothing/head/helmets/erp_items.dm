@@ -13,6 +13,10 @@
 	armor_type = /datum/armor/none
 	ported_clothing = TRUE
 
-/obj/item/clothing/head/helmet/pony_harness/Initialize(mapload)
+// Gags only on the head, not while it hangs from the hip.
+/obj/item/clothing/head/helmet/pony_harness/equipped(mob/user, slot)
 	. = ..()
-	flags_inv |= HIDEMASK
+	if(slot & ITEM_SLOT_HEAD)
+		clothing_flags |= BLOCKS_SPEECH
+	else
+		clothing_flags &= ~BLOCKS_SPEECH

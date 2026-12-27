@@ -186,10 +186,6 @@ SUBSYSTEM_DEF(gamemode)
 	var/can_run_roundstart = TRUE
 	var/list/triggered_round_events = list()
 
-	var/round_ends_at = 0
-	var/roundvoteend = FALSE
-	var/reb_end_time = 0
-
 	var/list/chronicle_sets = list(
 		"Total Skills" = list(
 			CHRONICLE_STATS_MOST_SKILLS_PERSON,
@@ -505,13 +501,15 @@ SUBSYSTEM_DEF(gamemode)
 	///Handle scheduled events
 	for(var/datum/scheduled_event/sch_event in scheduled_events)
 		if(world.time >= sch_event.start_time)
+			if(SSround_control.countdown_running() && !sch_event.ignores_checks)
+				continue // the last minutes of a round are for finishing scenes; events staff forced still run
 			sch_event.try_fire()
 		else if(!sch_event.alerted_admins && world.time >= sch_event.start_time - 1 MINUTES)
 			///Alert admins 1 minute before running and allow them to cancel or refund the event, once again.
 			sch_event.alerted_admins = TRUE
 			message_admins("Scheduled Event: [sch_event.event] will run in [(sch_event.start_time - world.time) / 10] seconds. (<a href='byond://?src=[REF(sch_event)];action=cancel'>CANCEL</a>) (<a href='byond://?src=[REF(sch_event)];action=refund'>REFUND</a>)")
 
-	if(!halted_storyteller && next_storyteller_process <= world.time && current_storyteller)
+	if(!halted_storyteller && !SSround_control.countdown_running() && next_storyteller_process <= world.time && current_storyteller)
 		// We update crew information here to adjust population scalling and event thresholds for the storyteller.
 		update_crew_infos()
 		next_storyteller_process = world.time + STORYTELLER_WAIT_TIME
@@ -830,25 +828,7 @@ SUBSYSTEM_DEF(gamemode)
 	if(force_ending)
 		return TRUE
 
-	var/ttime = world.time - SSticker.round_start_time
-	/*if(ttime >= GLOB.round_timer)
-		if(roundvoteend)
-			if(ttime >= round_ends_at)
-				return TRUE
-		else if(!SSvote.mode)
-			SSvote.initiate_vote("endround", "The Gods")*/
-
-	if(SSmapping.retainer.head_rebel_decree)
-		if(reb_end_time == 0)
-			to_chat(world, span_boldannounce("The peasant rebels took control of the throne, hail the new community!"))
-			if(ttime >= INITIAL_ROUND_TIMER)
-				reb_end_time = ttime + 15 MINUTES
-				to_chat(world, span_boldwarning("The round will end in 15 minutes."))
-			else
-				reb_end_time = INITIAL_ROUND_TIMER
-				to_chat(world, span_boldwarning("The round will end at the 2:30 hour mark."))
-		if(ttime >= reb_end_time)
-			return TRUE
+	return SSround_control.countdown_finished()
 
 /datum/controller/subsystem/gamemode/proc/generate_town_goals()
 	return

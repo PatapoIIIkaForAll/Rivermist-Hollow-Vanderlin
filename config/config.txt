@@ -177,25 +177,39 @@ ALLOW_ADMIN_ASAYCOLOR
 ## Job slot open/close by identification consoles delay in seconds
 ID_CONSOLE_JOBSLOT_DELAY 30
 
-## allow players to initiate a restart vote
-#ALLOW_VOTE_RESTART
+## Hold round end votes on a timer. Comment this out to turn them off; staff can still start votes by hand.
+## This and the settings below it are starting values: staff can change them in game in the Round Control window,
+## and settings they keep there for later rounds (data/round_control.json) are used instead of these.
+AUTO_ROUND_END_VOTE
 
-## allow players to initiate a mode-change vote
-#ALLOW_VOTE_MODE
+## Minutes from the start of the round to the first automatic round end vote (default 1440, a full day)
+ROUND_END_VOTE_FIRST 1440
+
+## Minutes from a round end vote that kept the round going to the next one (default 1440)
+ROUND_END_VOTE_INTERVAL 1440
+
+## Minutes players have to finish their scenes once it is decided that the round ends (default 10)
+ROUND_END_GRACE_PERIOD 10
+
+## How many round end votes may keep the round going before it ends without another vote. 0 is no limit.
+ROUND_END_MAX_CONTINUES 0
+
+## Hold a map vote once the round is ending
+#ROUND_END_MAP_VOTE
+
+## Give living characters, town hall roles, antagonists and staff more than one vote
+#WEIGHTED_VOTES
 
 ## allow players to initiate a map-change vote
 #ALLOW_VOTE_MAP
 
-## min delay (deciseconds) between voting sessions (default 10 minutes)
+## time (deciseconds) after a vote before players can start a map vote (default 10 minutes)
 VOTE_DELAY 6000
 
 ## time period (deciseconds) which voting session will last (default 1 minute)
 VOTE_PERIOD 1200
 
-## prevents dead players from voting or starting votes
-# NO_DEAD_VOTE
-
-## players' votes default to "No vote" (otherwise,  default to "No change")
+## players who did not take part in a map vote do not count for the default map
 # DEFAULT_NO_VOTE
 
 ## disable abandon mob

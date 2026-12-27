@@ -467,6 +467,8 @@
 	if(spectate_rejoin_blocked(client))
 		return
 	var/list/dat = list("<div class='notice' style='font-style: normal; font-size: 14px; margin-bottom: 2px; padding-bottom: 0px'>Round Duration: [DisplayTimeText(world.time - SSticker.round_start_time, 1)]</div>")
+	if(SSround_control.countdown_running())
+		dat += "<div class='notice' style='font-style: normal; font-size: 14px; margin-bottom: 2px; padding-bottom: 0px'><b>The round is ending. Time left: [DisplayTimeText(SSround_control.countdown_left(), 1)]</b></div>"
 	for(var/datum/job/prioritized_job in SSjob.prioritized_jobs)
 		if(!prioritized_job.has_open_position(TRUE))
 			SSjob.prioritized_jobs -= prioritized_job

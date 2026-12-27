@@ -143,14 +143,6 @@
 	popup.set_content(popup_window_data)
 	popup.open()
 
-/client/proc/stop_restart()
-	set category = "Server.Round Control"
-	set name = "Stop Restart"
-	if(!holder)
-		return
-	SSticker.reboot_anyway = null
-	message_admins("[usr] stopped the 15 minute reboot after a successful vote.")
-
 /client/proc/adjust_pq()
 	set category = "GameMaster.Triumphs"
 	set name = "AdjustPQ"

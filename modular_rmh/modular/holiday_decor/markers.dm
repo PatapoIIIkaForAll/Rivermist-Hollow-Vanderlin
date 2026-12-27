@@ -123,7 +123,8 @@
 
 /obj/effect/landmark/holiday_spawner/proc/extract_properties()
 	PROTECTED_PROC(TRUE)
-	return src.get_configuration()[SSseason.get_active_holiday().id]
+	var/datum/decor_holiday/holiday = SSseason.get_active_holiday()
+	return holiday && src.get_configuration()[holiday.id]
 
 /obj/effect/landmark/holiday_spawner/proc/is_valid_turf()
 	PROTECTED_PROC(TRUE)

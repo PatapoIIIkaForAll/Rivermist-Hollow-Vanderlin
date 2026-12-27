@@ -65,6 +65,7 @@
 //Keep this sorted alphabetically
 
 // BEGIN_INCLUDE
+#include "admin_proccall_files.dm"
 #include "ai_combat_flow.dm"
 #include "ai_detection_fields.dm"
 #include "ai_hazard_avoidance.dm"
@@ -135,6 +136,7 @@
 #include "mindbound_actions.dm"
 #include "mob_grudge.dm"
 #include "muffled_speech.dm"
+#include "new_client_code.dm"
 #include "notice_boards.dm"
 #include "npc_act_families.dm"
 #include "npc_act_text.dm"
@@ -163,6 +165,7 @@
 #include "rmh_paper_writer.dm"
 #include "rogue_inhands.dm"
 #include "roguetown_clothing.dm"
+#include "round_control.dm"
 #include "rune_insurance.dm"
 #include "runtime_gc_regressions.dm"
 #include "saved_map_choice.dm"
