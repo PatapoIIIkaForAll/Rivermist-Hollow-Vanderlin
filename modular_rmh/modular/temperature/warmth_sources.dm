@@ -1,7 +1,3 @@
-/// Highest body temperature that arousal and hard work warm a body to.
-#define FLUSHED_WARMTH_CAP (BODYTEMP_NORMAL + 1.5)
-/// Highest body temperature a climax warms a body to: hot for a moment, well short of heatstroke.
-#define CLIMAX_WARMTH_CAP (BODYTEMP_FEELS_HOT + 0.5)
 /// Degrees a climax warms the body by.
 #define CLIMAX_WARMTH 3
 /// Arousal from which the body starts to warm, and the span above it over which the warmth reaches its most.
@@ -113,11 +109,11 @@
 	if(!body.client || body.stat == DEAD)
 		return
 	var/share = min((arousal - AROUSAL_WARMTH_START) / AROUSAL_WARMTH_SPAN, 1)
-	body.warm_body(share * AROUSAL_WARMTH_MAX, FLUSHED_WARMTH_CAP)
+	body.warm_body(share * AROUSAL_WARMTH_MAX)
 
-/// A climax sends a rush of heat through the body.
+/// A climax sends a rush of warmth through the body.
 /datum/component/arousal/proc/warm_after_climax(mob/living/user)
-	user.warm_body(CLIMAX_WARMTH, CLIMAX_WARMTH_CAP)
+	user.warm_body(CLIMAX_WARMTH)
 
 // Hugs
 
@@ -144,7 +140,7 @@
  */
 /mob/living/carbon/human/proc/handle_body_warmth_sources()
 	if(recent_exertion)
-		warm_body(min(recent_exertion * EXERTION_WARMTH_PER_STAMINA, EXERTION_WARMTH_MAX), FLUSHED_WARMTH_CAP)
+		warm_body(min(recent_exertion * EXERTION_WARMTH_PER_STAMINA, EXERTION_WARMTH_MAX))
 		recent_exertion = 0
 	var/turf/open/water/water = loc
 	if(istype(water))
@@ -157,6 +153,21 @@
 			warm_body(HUDDLE_WARMTH)
 	. = pending_warmth_change
 	pending_warmth_change = 0
+
+/**
+ * Keeps fires, stoves and other heat sources from warming a body past comfortable. Hot air still can.
+ *
+ * temp_change is what the surroundings, heat sources included, do to the body this life tick. Returns how much of it applies.
+ */
+/datum/species/proc/limit_heat_source_warmth(mob/living/carbon/human/H, temp_change, natural_adjustment, turf/location)
+	if(location?.temperature_modification <= 0 || H.bodytemperature + temp_change <= COMFORT_WARMTH_CAP)
+		return temp_change
+	// Past comfortable only the air itself counts.
+	var/air_temp = H.get_felt_temperature(location.return_temperature() - location.temperature_modification, location)
+	var/air_change = natural_adjustment
+	if(air_temp < AMBIENT_COMFORT_MIN || air_temp > AMBIENT_COMFORT_MAX)
+		air_change = calculate_temperature_change(H, air_temp, calculate_thermal_protection(H, air_temp), natural_adjustment)
+	return min(temp_change, max(COMFORT_WARMTH_CAP - H.bodytemperature, air_change))
 
 /// Whether another living body lies close enough to share its warmth.
 /mob/living/carbon/human/proc/has_huddle_partner()
@@ -187,8 +198,6 @@
 		return BATH_TEMPERATURE
 	return null
 
-#undef FLUSHED_WARMTH_CAP
-#undef CLIMAX_WARMTH_CAP
 #undef CLIMAX_WARMTH
 #undef AROUSAL_WARMTH_START
 #undef AROUSAL_WARMTH_SPAN

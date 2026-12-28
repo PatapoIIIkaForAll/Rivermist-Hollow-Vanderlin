@@ -37,7 +37,7 @@
 		if(VOTE_RESULT_CONTINUE)
 			SSround_control.continue_round(value)
 		if(VOTE_RESULT_MAP)
-			var/datum/map_config/chosen = global.config.maplist[value]
+			var/datum/map_config/chosen = global.config.maplist?[value]
 			if(!chosen)
 				message_admins("The vote \"[html_encode(vote.question)]\" chose the map [html_encode(value)], which no longer exists.")
 				return
@@ -267,7 +267,7 @@
 				if(!value)
 					return "\"[text]\" needs a time in minutes."
 			if(VOTE_RESULT_MAP)
-				if(!istext(value) || !global.config.maplist[value])
+				if(!istext(value) || !global.config.maplist?[value]) // there is no list without a maps.txt
 					return "\"[text]\" needs a map."
 			if(VOTE_RESULT_EVENT)
 				value = istext(value) ? text2path(value) : null

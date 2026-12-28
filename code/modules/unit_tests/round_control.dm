@@ -244,7 +244,7 @@
 /datum/unit_test/round_control/windows/Run()
 	var/mob/living/carbon/human/person = allocate(/mob/living/carbon/human)
 	TEST_ASSERT(!SSround_control.ui_data(person)["can_server"], "Someone without rights can change the settings")
-	TEST_ASSERT(length(SSround_control.ui_static_data(person)["maps"]), "The window has no maps to offer")
+	TEST_ASSERT_EQUAL(length(SSround_control.ui_static_data(person)["maps"]), length(global.config.maplist), "The window does not offer the maps from the config")
 	TEST_ASSERT_NULL(SSvote.ui_data(person)["vote"], "The voting window shows a vote when there is none")
 
 	TEST_ASSERT(SSround_control.vote_act(person, "start_custom_vote", list(
