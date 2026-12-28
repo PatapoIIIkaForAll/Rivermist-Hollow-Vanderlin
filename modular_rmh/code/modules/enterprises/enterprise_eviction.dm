@@ -14,9 +14,10 @@ GLOBAL_LIST_EMPTY(enterprise_carriages)
 		var/turf/aim = locate(carriage.x, carriage.y - ENTERPRISE_CARRIAGE_STEPS, carriage.z)
 		if(!aim)
 			continue
-		for(var/turf/spot as anything in spiral_range_turfs(ENTERPRISE_CARRIAGE_STEPS, aim))
-			if(isopenturf(spot) && !isopenspace(spot) && !spot.is_blocked_turf(TRUE))
-				return spot
+		for(var/distance in 0 to ENTERPRISE_CARRIAGE_STEPS)
+			for(var/turf/spot as anything in RANGE_TURFS(distance, aim))
+				if(isopenturf(spot) && !isopenspace(spot) && !spot.is_blocked_turf(TRUE))
+					return spot
 	return null
 
 /datum/enterprise

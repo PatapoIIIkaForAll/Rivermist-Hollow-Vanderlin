@@ -58,6 +58,7 @@
 	set_bank(seller, 0)
 	enterprise.earn(1000)
 	enterprise.absent_since = world.time - enterprise.get_absence_limit()
+	var/list/known = get_fighting_skills(seller)
 	CHECK_NEEDED(enterprise.end_absence(), "The house was not sold after a long absence")
 	CHECK_SAME(get_bank(seller), 500, "The account of the innkeeper after the sale")
 	CHECK_SAME(enterprise.book_balance, 500, "The till after the sale")
@@ -72,15 +73,18 @@
 	CHECK_THAT(!QDELETED(belonging) && isnull(belonging.loc), "The things from the room of the innkeeper are not at the bank")
 	CHECK_SAME(get_turf(seller), get_enterprise_carriage_spot() || enterprise.get_entrance_turf(), "The place of the former innkeeper")
 	CHECK_SAME(seller.invisibility, INVISIBILITY_MAXIMUM, "The sight of a former innkeeper who is away")
-	check_arms(seller)
+	check_arms(seller, known)
 	qdel(belonging)
 
-/datum/enterprise_check/sale/proc/check_arms(mob/living/carbon/human/seller)
-	var/list/learnt = list()
+/datum/enterprise_check/sale/proc/get_fighting_skills(mob/living/carbon/human/seller)
+	var/list/skills = list()
 	for(var/skill in subtypesof(/datum/attribute/skill/combat))
 		if(seller.get_skill_level(skill) >= ENTERPRISE_SALE_SKILL)
-			learnt += skill
-	CHECK_SAME(length(learnt), 1, "The weapon skills of the former innkeeper")
+			skills += skill
+	return skills
+
+/datum/enterprise_check/sale/proc/check_arms(mob/living/carbon/human/seller, list/known)
+	CHECK_SAME(length(get_fighting_skills(seller) - known), 1, "The weapon skills the former innkeeper has learnt")
 	var/armed = FALSE
 	for(var/obj/item/thing in seller.get_all_gear())
 		if(istype(thing, /obj/item/weapon) || istype(thing, /obj/item/gun))

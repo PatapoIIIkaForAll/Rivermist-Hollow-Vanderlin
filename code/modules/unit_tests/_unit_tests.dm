@@ -108,6 +108,7 @@
 #include "emote_presentation.dm"
 #include "faction_supply_packs.dm"
 #include "fire_deaths.dm"
+#include "fishboss_minions.dm"
 #include "flight.dm"
 #include "focus_only_tests.dm"
 #include "guild_shops.dm"

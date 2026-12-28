@@ -20,6 +20,11 @@
 	if(phase >= 3)
 		actual_minions += 3
 
+	actual_minions = min(actual_minions, fishboss.get_minion_places())
+	if(!actual_minions)
+		finish_action(controller, FALSE)
+		return
+
 	spawn_minions(fishboss, actual_minions, phase)
 
 	// More dramatic message based on phase
@@ -37,7 +42,7 @@
 	controller.set_blackboard_key(BB_NEXT_SUMMON, world.time + (60 - (phase * 10)) SECONDS)  // Reduce cooldown in higher phases
 	finish_action(controller, TRUE)
 
-/datum/ai_behavior/fishboss_summon_minions/proc/spawn_minions(mob/living/simple_animal/fishboss, minions_to_spawn, phase)
+/datum/ai_behavior/fishboss_summon_minions/proc/spawn_minions(mob/living/simple_animal/hostile/boss/fishboss/fishboss, minions_to_spawn, phase)
 	var/list/minions = list(
 		/mob/living/simple_animal/hostile/deepone/boss = 40,
 		/mob/living/simple_animal/hostile/deepone/spit/boss = 30,
@@ -47,9 +52,9 @@
 
 	// In higher phases, add some elite versions
 	if(phase >= 2)
-		minions[/mob/living/simple_animal/hostile/deepone/elite] = 15
+		minions[/mob/living/simple_animal/hostile/deepone/elite/boss] = 15
 	if(phase >= 3)
-		minions[/mob/living/simple_animal/hostile/deepone/elite] = 25
+		minions[/mob/living/simple_animal/hostile/deepone/elite/boss] = 25
 
 	var/i = 0
 	while (i < minions_to_spawn)
@@ -58,6 +63,7 @@
 			var/mob_type = pickweight(minions)
 			var/mob/living/new_mob = new mob_type(spawn_turf)
 			if (new_mob)
+				fishboss.add_minion(new_mob)
 				// Visual effect for spawning
 				new /obj/effect/temp_visual/guardian/phase/out(spawn_turf)
 

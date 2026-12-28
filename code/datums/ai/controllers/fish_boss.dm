@@ -8,6 +8,7 @@
 		BB_MINIONS_TO_SPAWN = 2,
 		BB_NEXT_SUMMON = 0,
 		BB_SPAWNED_MOBS = 0,
+		BB_MINION_COUNT = 0,
 		BB_RANGED_COOLDOWN = 0,
 		BB_RAGE_PHASE = 0,      // Track boss phase (0-3)
 		BB_FISHBOSS_SPECIAL_COOLDOWN = 0, // Cooldown for special abilities

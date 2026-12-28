@@ -23,7 +23,7 @@
 			minion.apply_status_effect(/datum/status_effect/deep_blessing)
 
 	// Summon stronger elite minions
-	var/num_elites = rand(2, 4)
+	var/num_elites = min(rand(2, 4), boss.get_minion_places())
 	var/list/spawn_locs = list()
 	for(var/turf/T in orange(3, boss))
 		if(istype(T, /turf/open/floor) && !T.density)
@@ -34,7 +34,8 @@
 			var/turf/spawn_loc = pick(spawn_locs)
 			spawn_locs -= spawn_loc
 
-			var/mob/living/simple_animal/hostile/deepone/elite/new_elite = new(spawn_loc)
+			var/mob/living/simple_animal/hostile/deepone/elite/boss/new_elite = new(spawn_loc)
+			boss.add_minion(new_elite)
 			new_elite.apply_status_effect(/datum/status_effect/deep_blessing)
 			new /obj/effect/temp_visual/guardian/phase/out(spawn_loc)
 

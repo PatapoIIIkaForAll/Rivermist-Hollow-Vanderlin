@@ -113,8 +113,12 @@
 		return
 	open_door(locate(/obj/structure/door) in here)
 	var/turf/ahead = movement_dir ? get_step(here, movement_dir) : null
-	if(ahead)
+	if(ahead && is_on_way(ahead))
 		open_door(locate(/obj/structure/door) in ahead)
+
+/mob/living/simple_animal/enterprise_folk/proc/is_on_way(turf/spot)
+	var/list/turf/path = istype(ai_controller) ? ai_controller.movement_path : null
+	return !length(path) || (spot in path)
 
 /mob/living/simple_animal/enterprise_folk/proc/open_door(obj/structure/door/door)
 	if(QDELETED(door) || door.door_opened || door.switching_states || !door.anchored || (door.locked() && !has_key_for(door)))

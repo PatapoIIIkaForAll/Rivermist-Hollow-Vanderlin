@@ -99,7 +99,7 @@
 		drunkenness = ENTERPRISE_TIPSY
 
 /mob/living/simple_animal/enterprise_patron/proc/take_room(datum/enterprise_room/wanted)
-	if(wanted.tenant_name || wanted.get_patron() || wanted.kind != ENTERPRISE_ROOM_GUEST)
+	if(!wanted.is_vacant())
 		return FALSE
 	if(lodging)
 		lodging.patron = null
@@ -309,7 +309,7 @@
 	var/list/datum/enterprise_room/found = list()
 	for(var/lock_id in guest_rooms)
 		var/datum/enterprise_room/room = guest_rooms[lock_id]
-		if(!room.tenant_name && !room.get_patron() && room.template?.lodges_patrons)
+		if(room.template?.lodges_patrons && room.is_vacant())
 			found += room
 	return length(found) ? pick(found) : null
 

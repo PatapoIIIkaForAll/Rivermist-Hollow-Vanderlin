@@ -9,14 +9,15 @@
 	var/phase = controller.blackboard[BB_RAGE_PHASE]
 	var/atom/target = controller.blackboard[BB_BASIC_MOB_CURRENT_TARGET]
 
-	if(QDELETED(target))
+	var/mob/living/simple_animal/hostile/boss/fishboss/boss = controller.pawn
+	if(QDELETED(target) || !istype(boss))
 		return
 
 	// Check which abilities are available based on phase and cooldowns
 	var/can_tidal = (phase >= 1) && (controller.blackboard[BB_FISHBOSS_TIDAL_WAVE_COOLDOWN] < world.time)
 	var/can_coral_wall = (phase >= 1) && (controller.blackboard[BB_FISHBOSS_SPECIAL_COOLDOWN] < world.time)
 	var/can_whirlpool = (phase >= 2) && (controller.blackboard[BB_FISHBOSS_WHIRLPOOL_COOLDOWN] < world.time)
-	var/can_deep_call = (phase >= 3) && (controller.blackboard[BB_FISHBOSS_DEEP_CALL_COOLDOWN] < world.time)
+	var/can_deep_call = (phase >= 3) && (controller.blackboard[BB_FISHBOSS_DEEP_CALL_COOLDOWN] < world.time) && (controller.blackboard[BB_MINION_COUNT] || boss.get_minion_places())
 
 	// Randomly select an available ability with weighting toward higher level abilities
 	var/list/possible_abilities = list()

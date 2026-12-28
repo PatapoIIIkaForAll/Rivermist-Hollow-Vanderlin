@@ -164,6 +164,20 @@
 	var/mob/living/simple_animal/enterprise_patron/found = patron?.resolve()
 	return QDELETED(found) ? null : found
 
+/datum/enterprise_room/proc/is_vacant()
+	if(tenant_name || get_patron() || kind != ENTERPRISE_ROOM_GUEST)
+		return FALSE
+	if(enterprise.get_key_desk() && !enterprise.find_stock_key(src))
+		return FALSE
+	return !has_player()
+
+/datum/enterprise_room/proc/has_player()
+	for(var/turf/member as anything in turfs)
+		for(var/mob/living/person as anything in member.GetAllContents(/mob/living))
+			if(person.mind)
+				return TRUE
+	return FALSE
+
 /datum/enterprise_room/proc/get_occupant_name()
 	var/mob/living/lodger = get_patron()
 	return lodger ? lodger.name : tenant_name

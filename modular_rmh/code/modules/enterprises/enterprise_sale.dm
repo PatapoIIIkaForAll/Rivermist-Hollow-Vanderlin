@@ -100,7 +100,8 @@
 
 /datum/enterprise/proc/take_house_keys(mob/living/carbon/human/seller)
 	for(var/obj/item/key/key in seller.get_all_gear())
-		if(is_house_key(key) && !get_key_room(key)?.is_tenant(seller))
+		var/datum/enterprise_room/room = get_key_room(key)
+		if(is_house_key(key) && !room?.is_tenant(seller))
 			qdel(key)
 
 /datum/enterprise/proc/take_owner_role(mob/living/carbon/human/seller)

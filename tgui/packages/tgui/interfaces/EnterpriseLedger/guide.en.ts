@@ -101,7 +101,7 @@ const guide: Record<string, GuideStep[]> = {
     {
       target: "[data-guide='lodging']",
       title: 'Lodgers',
-      text: 'NPC guests rent no more than half of the rooms and pay at dusk: the bright squares are for them, the rest for players.',
+      text: 'NPC guests rent no more than half of the rooms and pay at dusk: the bright squares are for them, the rest for players. To keep a room free, take its key out of the machine.',
     },
     {
       target: "[data-guide='kinds']",
