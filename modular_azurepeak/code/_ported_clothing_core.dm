@@ -404,7 +404,7 @@ GLOBAL_LIST_INIT(ported_color_map, COLOR_MAP)
 			accepted = "helmets, hats, masks and neckwear"
 		else if(slots & ITEM_SLOT_MASK)
 			accepted = "masks and face accessories"
-		. += span_info("Shift+RMB opens a 4x4 cosmetic grid for [accepted]. Drag a piece onto [src] to add it. Alt+RMB shows or hides layers. Attaching or removing armor takes 6 seconds. Decorations add weight but no protection or durability.")
+		. += span_info("Shift+RMB opens a 4x4 cosmetic grid for [accepted]. Drag a piece onto [src] to add it. Alt+RMB shows or hides layers. Attaching or removing armor takes 6 seconds. Decorations add no weight, protection or durability.")
 	if(!ported_clothing)
 		return
 	if(hoodtype)
