@@ -29,6 +29,11 @@
 	SIGNAL_HANDLER
 	if(!ishuman(user) || !is_key_desk(vendor))
 		return NONE
+	if(vendor.obj_broken)
+		to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" \
+			? "Автомат сломан: пока его не починят, ключ здесь не взять и не сдать." \
+			: "The machine is broken: until it is mended, no key can be taken or given back here."))
+		return COMPONENT_CANCEL_ATTACK_CHAIN
 	INVOKE_ASYNC(src, PROC_REF(open_key_desk), user, vendor)
 	return COMPONENT_CANCEL_ATTACK_CHAIN
 

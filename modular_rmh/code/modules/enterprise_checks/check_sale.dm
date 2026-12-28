@@ -80,7 +80,7 @@
 	var/list/skills = list()
 	for(var/skill in subtypesof(/datum/attribute/skill/combat))
 		if(seller.get_skill_level(skill) >= ENTERPRISE_SALE_SKILL)
-			skills += skill
+			skills |= canonical_skill_type(skill)
 	return skills
 
 /datum/enterprise_check/sale/proc/check_arms(mob/living/carbon/human/seller, list/known)

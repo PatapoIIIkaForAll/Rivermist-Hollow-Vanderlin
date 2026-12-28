@@ -565,7 +565,7 @@
 	var/amount = params["amount"]
 	if(istext(amount))
 		amount = text2num(amount)
-	if(!ispath(drink_type, /datum/reagent) || !isnum(amount))
+	if(!ispath(drink_type, /datum/reagent) || !isnum(amount) || isnan(amount))
 		return FALSE
 	fill(user, drink_type, round(amount, 0.1))
 	return FALSE

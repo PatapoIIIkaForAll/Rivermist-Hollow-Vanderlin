@@ -456,7 +456,7 @@
 /obj/structure/fake_machine/enterprise_stock/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..())
 		return FALSE
-	if(!stock)
+	if(!stock || enterprise_has_broken_number(params))
 		return FALSE
 	var/mob/user = ui.user
 	if(action != "buy")

@@ -86,7 +86,7 @@
 	CHECK_THAT(!use_at_once(enterprise, worker, "deposit", list("amount" = 25)), "The coins go into the till twice within two seconds")
 	check_till(25, 25, 25, "after the button with 25")
 	CHECK_SAME(count_purse(worker), 75, "The change from a gold coin")
-	for(var/amount in list(-5, 0, null, "50", list(1)))
+	for(var/amount in list(-5, 0, null, "50", list(1), get_broken_number()))
 		CHECK_THAT(!use(enterprise, worker, "deposit", list("amount" = amount)), "The till takes an odd sum: [show_value(amount)]")
 	use(enterprise, worker, "deposit", list("amount" = 1.9))
 	check_till(26, 26, 26, "after the button with 1.9")

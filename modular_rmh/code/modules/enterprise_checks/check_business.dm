@@ -35,7 +35,7 @@
 		CHECK_THAT(QDELETED(coin), "The till has not taken the coins of the owner back")
 	CHECK_SAME(enterprise.book_balance, 300, "The till after the owner put the coins back")
 	CHECK_SAME(enterprise.earned_round, 300, "What goes into the save after the owner took money and put it back")
-	for(var/amount in list(-5, 0, null, "50", 1.4))
+	for(var/amount in list(-5, 0, null, "50", 1.4, get_broken_number()))
 		use(enterprise, owner, "withdraw", list("amount" = amount))
 	CHECK_SAME(enterprise.book_balance, 299, "The till after odd requests")
 	for(var/obj/item/coin/coin in owner.get_all_gear())

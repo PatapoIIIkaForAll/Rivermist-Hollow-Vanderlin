@@ -161,7 +161,7 @@
 		"tip",
 		"z",
 	)
-	for(var/oddity in oddities)
+	for(var/oddity in oddities + get_broken_number())
 		var/list/params = list()
 		for(var/name in names)
 			params[name] = oddity

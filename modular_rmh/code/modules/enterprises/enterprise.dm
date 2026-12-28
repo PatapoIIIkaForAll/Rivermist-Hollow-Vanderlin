@@ -113,8 +113,14 @@
 		"funds" = is_manager(user) ? book_balance + get_bank_balance(user) : null,
 	)
 
+/proc/enterprise_has_broken_number(list/params)
+	for(var/key in params)
+		if(isnan(params[key]))
+			return TRUE
+	return FALSE
+
 /datum/enterprise/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
+	if(..() || enterprise_has_broken_number(params))
 		return FALSE
 #ifdef TAVERN_TEST
 	var/debugged = debug_act(action, params, ui.user)

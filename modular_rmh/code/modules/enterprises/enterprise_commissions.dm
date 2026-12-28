@@ -430,7 +430,7 @@
 
 /obj/structure/questboard/tavern/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
+	if(. || enterprise_has_broken_number(params))
 		return
 	var/datum/enterprise/enterprise = get_enterprise()
 	var/mob/living/carbon/human/user = ui.user

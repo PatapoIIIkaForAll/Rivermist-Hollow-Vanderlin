@@ -91,6 +91,9 @@
 	. = target.ui_act(action, params || list(), window, window.state)
 	qdel(window)
 
+/datum/enterprise_check/proc/get_broken_number()
+	return json_decode("\[NaN]")[1]
+
 /datum/enterprise_check/proc/read_window(datum/target, mob/user)
 	var/encoded = json_encode(target.ui_data(user))
 	return json_decode(encoded)
