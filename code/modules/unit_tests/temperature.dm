@@ -178,9 +178,6 @@
 	for(var/i in 1 to 5)
 		arousal.warm_after_climax(human)
 	TEST_ASSERT_EQUAL(human.bodytemperature, COMFORT_WARMTH_CAP, "Repeated climaxes do not warm the body to the cap and stop there")
-	human.recent_exertion = 50
-	human.handle_body_warmth_sources()
-	TEST_ASSERT_EQUAL(human.bodytemperature, COMFORT_WARMTH_CAP, "Hard work warmed the body past the cap")
 
 	var/datum/reagent/consumable/ethanol/drink = allocate(/datum/reagent/consumable/ethanol)
 	drink.boozepwr = 15
@@ -203,35 +200,3 @@
 	TEST_ASSERT_EQUAL(human.get_felt_temperature(-10, spring_turf), -10, "Test setup: the air is not felt as it is")
 	allocate(/obj/structure/hotspring/border/two, spring_turf)
 	TEST_ASSERT(human.get_felt_temperature(-10, spring_turf) > AMBIENT_COMFORT_MAX, "A body soaking in a hot spring feels the winter air")
-
-/// Heat sources warm a cold body in full but stop at the comfort cap, while hot air still overheats.
-/datum/unit_test/heat_sources_stop_at_comfortable
-	var/old_ambient_temperature
-
-/datum/unit_test/heat_sources_stop_at_comfortable/New()
-	. = ..()
-	old_ambient_temperature = SSParticleWeather.selected_forecast.current_ambient_temperature
-
-/datum/unit_test/heat_sources_stop_at_comfortable/Destroy()
-	SSParticleWeather.selected_forecast.current_ambient_temperature = old_ambient_temperature
-	run_loc_floor_bottom_left.remove_turf_temperature("heat_source_test")
-	return ..()
-
-/datum/unit_test/heat_sources_stop_at_comfortable/Run()
-	var/turf/spot = run_loc_floor_bottom_left
-	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human, spot)
-	var/datum/species/species = human.dna.species
-	SSParticleWeather.selected_forecast.current_ambient_temperature = 20
-	human.bodytemperature = COMFORT_WARMTH_CAP
-	TEST_ASSERT_EQUAL(species.limit_heat_source_warmth(human, 1, -0.2, spot), 1, "Warmth was limited with no heat source near")
-
-	spot.add_turf_temperature("heat_source_test", 40, 1)
-	TEST_ASSERT_EQUAL(species.limit_heat_source_warmth(human, 1, -0.2, spot), 0, "A heat source warmed a body past the cap")
-	human.bodytemperature = 20
-	TEST_ASSERT_EQUAL(species.limit_heat_source_warmth(human, 1, 0.8, spot), 1, "A heat source warms a cold body less than it should")
-	human.bodytemperature = COMFORT_WARMTH_CAP + 3
-	TEST_ASSERT(species.limit_heat_source_warmth(human, 1, -0.2, spot) < 0, "A hot body does not cool next to a heat source")
-
-	SSParticleWeather.selected_forecast.current_ambient_temperature = 60
-	human.bodytemperature = COMFORT_WARMTH_CAP
-	TEST_ASSERT(species.limit_heat_source_warmth(human, 1, -0.2, spot) > 0, "A heat source shields the body from hot air")

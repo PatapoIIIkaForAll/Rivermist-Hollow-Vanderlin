@@ -44,6 +44,6 @@
 #define BODYTEMP_NOTICEABLE_TREND 0.1
 /// Least time between two messages about breath turning to vapour.
 #define BREATH_VAPOUR_MESSAGE_COOLDOWN (4 MINUTES)
-/// Highest body temperature that fires, food, drink, rest, company, sex and hard work warm a body to. Only hot weather, fever and burning go past it.
+/// Highest body temperature that sex and comforts such as drink, food, bedding, company or warming hands at a fire bring a body to.
 #define COMFORT_WARMTH_CAP (BODYTEMP_NORMAL + 1)
 //RMH EDITED END

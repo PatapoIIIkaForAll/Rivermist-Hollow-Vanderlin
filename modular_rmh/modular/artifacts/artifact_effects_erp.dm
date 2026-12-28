@@ -106,10 +106,8 @@
 	var/warming = TRUE
 
 /datum/artifact_effect/erp/temperature/on_trigger(event, mob/living/user, mob/living/target)
-	if(warming)
-		user.warm_body(number("temperature"))
-	else
-		user.adjust_bodytemperature(-number("temperature"), BODYTEMP_NORMAL - 5)
+	var/change = warming ? number("temperature") : -number("temperature")
+	user.adjust_bodytemperature(change, BODYTEMP_NORMAL - 5, BODYTEMP_NORMAL + 5)
 	var/mood = warming ? /datum/stress_event/artifact_mood/warmth : /datum/stress_event/artifact_mood/coolness
 	add_condition(user, "mood", 6 SECONDS, mood)
 	add_condition(target, "mood", 6 SECONDS, mood)

@@ -2353,7 +2353,6 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		if(should_affect_body_temp)
 			var/thermal_protection = calculate_thermal_protection(H, loc_temp)
 			var/temp_change = calculate_temperature_change(H, loc_temp, thermal_protection, natural_adjustment)
-			temp_change = limit_heat_source_warmth(H, temp_change, natural_adjustment, T) //RMH EDITED
 			H.adjust_bodytemperature(temp_change)
 			H.bodytemperature_trend = temp_change //RMH EDITED
 		else
