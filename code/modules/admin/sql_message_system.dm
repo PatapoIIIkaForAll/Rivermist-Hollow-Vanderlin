@@ -631,6 +631,8 @@
 	else if(!type && !target_ckey && !index)
 		output += "<center><a href='byond://?_src_=holder;[HrefToken()];addmessageempty=1'>Add message</a><a href='byond://?_src_=holder;[HrefToken()];addwatchempty=1'>Add watchlist entry</a><a href='byond://?_src_=holder;[HrefToken()];addnoteempty=1'>Add note</a></center>"
 		output += ruler
+	var/datum/asset/note_assets = get_asset_datum(/datum/asset/simple/notes)
+	note_assets.send(usr)
 	var/datum/browser/browser = new(usr, "Note panel", "Player notes", 1000, 500)
 	browser.set_content(jointext(output, ""))
 	browser.open()

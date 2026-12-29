@@ -241,6 +241,10 @@ GUEST_BAN
 ## Domain name to query (leave commented out for the default, only needed if you pay getipintel.net for more querys)
 #IPINTEL_DOMAIN check.getipintel.net
 
+## Uncomment to let Overwatch look people up on the web. It sends the IP address of each person who joins to ip-api.com, unencrypted, and gets back their provider and whether the address is a proxy, a hosting service or a mobile network.
+## Needs SQL_ENABLED. Without it the proxy check and the bans by provider do nothing; the Overwatch whitelist still works.
+#OVERWATCH_WEB_LOOKUP
+
 ## Uncomment to allow web client connections
 #ALLOW_WEBCLIENT
 

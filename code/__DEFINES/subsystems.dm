@@ -20,7 +20,7 @@
  *
  * make sure you add an update to the schema_version stable in the db changelog
  */
-#define DB_MINOR_VERSION 1 //RMH EDITED - gwynt card tables
+#define DB_MINOR_VERSION 2 //RMH EDITED - gwynt card tables, utf8mb4 text
 
 
 //! ## Timing subsystem

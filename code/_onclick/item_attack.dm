@@ -141,12 +141,14 @@
  * See: [/obj/item/proc/melee_attack_chain]
  */
 /atom/proc/attackby(obj/item/attacking_item, mob/user, list/modifiers)
-	if(user.used_intent.tranged)
+	var/aiming = user.used_intent.tranged
+	// Storage still takes what is held while aiming; a creature with storage is a target.
+	if(aiming && (ismob(src) || !SEND_SIGNAL(src, COMSIG_CONTAINS_STORAGE)))
 		return FALSE
 
 	if(SEND_SIGNAL(src, COMSIG_ATOM_ATTACKBY, attacking_item, user, modifiers) & COMPONENT_NO_AFTERATTACK)
 		return TRUE
-	return FALSE
+	return aiming && isitem(src) // A bag that refuses the weapon is not shot at
 
 /**
  * Called on an object being right-clicked on by an item

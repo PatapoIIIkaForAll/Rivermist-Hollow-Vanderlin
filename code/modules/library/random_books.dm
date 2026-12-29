@@ -160,46 +160,56 @@ GLOBAL_LIST_INIT(random_bookcase_lore_books, list(
 	random_cover = TRUE
 
 /obj/item/book/random_book/Initialize()
-	if(!..())
-		return FALSE
+	. = ..()
 	return INITIALIZE_HINT_LATELOAD // Indicate that LateInitialize() should be called
 
 /obj/item/book/random_book/LateInitialize()
-	src.get_random_book_from_database(book_category)
+	if(!get_random_book_from_database(book_category) && !QDELETED(src)) // The query sleeps
+		replace_with_shelf_book()
 	return ..()
 
+/// Takes on an approved book of the category from the database. Returns FALSE if there is none.
 /obj/item/book/random_book/proc/get_random_book_from_database(book_category)
+	if(!SSdbcore.Connect())
+		return FALSE
 	var/datum/DBQuery/query_get_random_book = SSdbcore.NewQuery({"
 		SELECT author, title, content, category, select_icon
-		FROM library
-		WHERE deleted <> 1 AND approved = 1 AND category = :category
+		FROM [format_table_name("library")]
+		WHERE (deleted IS NULL OR deleted = 0) AND approved = 1 AND category = :category
 		ORDER BY RAND() LIMIT 1
 	"}, list("category" = book_category))
 
-	if (query_get_random_book && query_get_random_book.Execute())
-		if (query_get_random_book.NextRow())
-			src.author = query_get_random_book.item[1]
-			src.title = query_get_random_book.item[2]
-			var/content = query_get_random_book.item[3]
-			src.category = query_get_random_book.item[4]
-			var/select_icon = query_get_random_book.item[5]
+	. = FALSE
+	if(query_get_random_book.Execute() && query_get_random_book.NextRow())
+		. = TRUE
+		src.author = query_get_random_book.item[1]
+		src.title = query_get_random_book.item[2]
+		var/content = query_get_random_book.item[3]
+		src.category = query_get_random_book.item[4]
+		var/select_icon = query_get_random_book.item[5]
 
-			src.pages = list("<b3><h3>Title: [src.title]<br>Author: [src.author]</b><h3>[content]")
-			src.name = src.title
-			if (select_icon)
-				src.icon_state = "[select_icon]_0"
-				src.base_icon_state = select_icon
-			else
-				src.icon_state = "book[rand(1,8)]"
+		src.pages = list("<b3><h3>Title: [src.title]<br>Author: [src.author]</b><h3>[content]")
+		src.name = src.title
+		if (select_icon)
+			src.icon_state = "[select_icon]_0"
+			src.base_icon_state = select_icon
 		else
-			// No books found; delete the book object
-			qdel(src)
-	else
-		// Query failed; delete the book object
-		qdel(src)
+			src.icon_state = "book[rand(1,8)]"
+	qdel(query_get_random_book)
 
-	if(query_get_random_book)
-		qdel(query_get_random_book)
+/// Leaves a book in our place that a random bookcase of the category could hold.
+/obj/item/book/random_book/proc/replace_with_shelf_book()
+	var/list/categories = list(book_category)
+	if(book_category == "Erotica")
+		categories += list("Romance & Scandal", "Eoratica")
+	var/list/player_books = SSlibrarian.get_player_book_titles(categories)
+	var/list/lore_books = GLOB.random_bookcase_lore_books[book_category]
+	if(length(player_books))
+		new /obj/item/book/playerbook(loc, null, null, null, pick(player_books))
+	else if(length(lore_books))
+		var/book_type = pick(lore_books)
+		new book_type(loc)
+	qdel(src)
 
 /obj/item/book/random_book/apocrypha
 	book_category = "Apocrypha & Grimoires"
