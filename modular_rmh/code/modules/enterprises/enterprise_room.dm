@@ -85,7 +85,6 @@
 	var/tenant_name
 	var/tenant_since = 0
 	var/tenant_seen = 0
-	var/rent_called = FALSE
 	var/datum/weakref/patron
 	var/patron_until = 0
 	var/datum/enterprise_stock/stock
@@ -210,7 +209,6 @@
 		tenant_name = former.tenant_name
 		tenant_since = former.tenant_since
 		tenant_seen = former.tenant_seen
-		rent_called = former.rent_called
 		settled_day = former.settled_day
 		nights_missed = former.nights_missed
 		free_until = former.free_until

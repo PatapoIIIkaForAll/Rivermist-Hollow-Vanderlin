@@ -346,7 +346,6 @@
 
 /datum/enterprise_check/chaos/proc/night()
 	enterprise.pay_day()
-	enterprise.clear_unpaid()
 
 /datum/enterprise_check/chaos/proc/morning_orders()
 	enterprise.call_lodgers_to_order(100)

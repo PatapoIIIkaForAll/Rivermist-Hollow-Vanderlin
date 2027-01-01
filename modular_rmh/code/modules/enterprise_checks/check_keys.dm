@@ -70,7 +70,7 @@
 	CHECK_SAME(vendor.budget, price * 3, "The coins of a guest who changed their mind")
 	CHECK_THAT(isnull(room.tenant_name), "The room is let to a guest who changed their mind")
 	var/rules = jointext(audience.told, " ")
-	for(var/wanted in list("take [enterprise.get_rest_price(room)] a night", "holds 321", "nightfall", "[ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights", "adds [enterprise.get_empty_night_fee(room)] to your debt", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
+	for(var/wanted in list("take [enterprise.get_rest_price(room)] a night", "holds 321", "while you are in the game", "add [enterprise.get_empty_night_fee(room)] to your debt", "[ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights", "AFK", "[enterprise.get_eviction_time() / (1 HOURS)] hours", "crumble"))
 		CHECK_THAT(findtext(rules, wanted), "The rules do not mention [wanted]: [rules]")
 	for(var/line in enterprise.get_room_rules(room, guest, TRUE))
 		CHECK_THAT(is_russian(line), "A rule is not in Russian: [line]")
@@ -272,7 +272,10 @@
 	CHECK_NEEDED(slot, "The dress does not fit the mannequin")
 	stand.MannequinEquip(dress, slot)
 	room.let_to(guest, enterprise.make_room_key(room, get_turf(guest)))
+	stage.audience.present -= guest
 	enterprise.evict(room)
+	stage.audience.present += guest
+	SEND_SIGNAL(guest, COMSIG_MOB_LOGIN)
 	CHECK_THAT(enterprise.get_room(stand) == room, "The eviction carried the mannequin out")
 	CHECK_THAT(dress.loc == guest || isnull(dress.loc), "The dress of the tenant is neither on them nor at the bank")
 	CHECK_THAT(enterprise.get_room(guest) != room, "The tenant was not put out of the room")

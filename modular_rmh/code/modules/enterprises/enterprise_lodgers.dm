@@ -67,9 +67,11 @@
 /datum/enterprise/proc/get_time_away(mob/living/who)
 	if(!who)
 		return INFINITY
-	if(audience.is_here(who))
-		return 0
-	return world.time - who.last_client_interact
+	var/mob/living/body = audience.is_here(who) ? who : get_outer_body(who)
+	if(!audience.is_here(body))
+		return world.time - max(who.last_client_interact, body.last_client_interact)
+	var/idle = audience.get_idle_time(body)
+	return idle >= ENTERPRISE_TENANT_AWAY_TIME ? idle : 0
 
 /datum/enterprise/proc/get_eviction_time(level = owner_level)
 	return eviction_times[clamp(level + 1, 1, length(eviction_times))]
@@ -132,29 +134,18 @@
 		return 0
 	return max(get_rest_price(room) - (night_fees[WEAKREF(sleeper)] || 0), 0)
 
-/datum/enterprise/proc/can_pay_night(datum/enterprise_room/room)
-	var/mob/living/lodger = room.get_tenant()
-	return lodger && enterprise_bank_balance(lodger) >= get_night_due(room, lodger)
-
 /datum/enterprise/proc/call_for_rent(datum/enterprise_room/room)
-	room.rent_called = !can_pay_night(room)
 	var/mob/living/lodger = room.get_tenant()
-	if(!room.rent_called || !lodger)
+	if(!lodger)
 		return
 	var/due = get_night_due(room, lodger)
 	var/balance = enterprise_bank_balance(lodger)
-	to_chat(lodger, span_boldwarning(get_preferred_ui_language(lodger) == "ru" \
-		? "Ночь в комнате «[room.name]» стоит [due], а у меня на счету [balance]. Не хватит к наступлению ночи — меня выселят." \
-		: "The night in [room.name] costs [due], and my account holds [balance]. If it is not enough by nightfall, I will be put out."))
-
-/datum/enterprise/proc/clear_unpaid()
-	for(var/lock_id in guest_rooms)
-		var/datum/enterprise_room/room = guest_rooms[lock_id]
-		if(!room.rent_called)
-			continue
-		room.rent_called = FALSE
-		if(room.tenant_name && !can_pay_night(room))
-			evict(room, TRUE)
+	if(balance >= due)
+		return
+	var/fee = get_empty_night_fee(room)
+	to_chat(lodger, span_warning(get_preferred_ui_language(lodger) == "ru" \
+		? "Ночь в комнате «[room.name]» стоит [due], а у меня на счету [balance]. Без денег сон не прибавит сил, а [fee] запишут в долг." \
+		: "The night in [room.name] costs [due], and my account holds [balance]. Without the money the sleep will give me no strength, and [fee] will be added to my debt."))
 
 /datum/enterprise_room/proc/get_tenant()
 	var/mob/living/found = tenant?.resolve()
@@ -252,7 +243,6 @@
 	tenant_name = null
 	keys = list()
 	keys_made = 0
-	rent_called = FALSE
 	tenant_since = 0
 	tenant_seen = 0
 	settled_day = -1

@@ -1,11 +1,15 @@
 /datum/enterprise_audience/bots
 	var/list/mob/present = list()
+	var/list/mob/idle = list()
 	var/answer = TRUE
 	var/asked = 0
 	var/list/told
 
 /datum/enterprise_audience/bots/is_here(mob/who)
 	return (who in present) || ..()
+
+/datum/enterprise_audience/bots/get_idle_time(mob/who)
+	return idle[who] || ..()
 
 /datum/enterprise_audience/bots/agrees(mob/user, question, title, yes, no)
 	if(!(user in present))
@@ -74,6 +78,7 @@
 /datum/enterprise_stage/proc/dismiss(mob/living/carbon/human/bot)
 	bots -= bot
 	audience?.present -= bot
+	audience?.idle -= bot
 	SStreasury.bank_accounts -= bot
 	SStreasury.untaxed_deposits -= bot
 	GLOB.player_list -= bot

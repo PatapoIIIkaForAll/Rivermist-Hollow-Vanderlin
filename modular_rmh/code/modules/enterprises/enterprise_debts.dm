@@ -26,6 +26,16 @@
 /datum/enterprise/proc/get_empty_night_fee(datum/enterprise_room/room)
 	return CEILING(get_rest_price(room) * ENTERPRISE_TENANT_SKIP_SHARE / 100, 1)
 
+/datum/enterprise/proc/owe_night(datum/enterprise_room/room, mob/living/lodger)
+	var/datum/weakref/who = WEAKREF(lodger)
+	if(night_fees[who] || !room.is_tenant(lodger))
+		return 0
+	var/fee = get_empty_night_fee(room)
+	night_fees[who] = fee
+	debts[who] += fee
+	SStgui.update_uis(room)
+	return fee
+
 /datum/enterprise/proc/count_nights()
 	for(var/lock_id in guest_rooms)
 		var/datum/enterprise_room/room = guest_rooms[lock_id]

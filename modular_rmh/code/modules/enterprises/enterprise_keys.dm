@@ -92,19 +92,19 @@
 	var/list/rules = list()
 	if(russian)
 		rules += "Первая ночь за мой счёт, отсыпайтесь с дороги. Дальше беру [night] за ночь прямо с вашего счёта, когда ложитесь спать. Сейчас у вас там [balance]."
-		rules += "Если на ночь не хватит денег, выселю, даже когда вы в игре. Вечером напомню, с наступлением ночи попрощаемся. Ляжете спать без денег — разбужу и выселю сразу."
+		rules += "Не хватит денег на ночь — пока вы в игре, гнать не стану: запишу в долг [empty_fee]. Но сил такой сон не прибавит. Вечером напомню."
+		rules += "За каждую пустую ночь пишу столько же. Долг списываю со счёта, когда вы переночуете здесь или съедете."
 		if(limit)
-			rules += "Купили ключ, так ночуйте. После [ENTERPRISE_TENANT_SKIP_NIGHTS] пустых ночей подряд решу, что вы пропали, и выселю."
-		rules += "За каждую пустую ночь пишу вам в долг [empty_fee], а списываю его со счёта, когда вы переночуете здесь или съедете."
-		rules += "Если вы вышли из игры больше чем на [away_time], долг не пишу, зато каждый вечер беру со счёта [away_fee]. [limit ? "Нечем платить или вас нет уже [describe_hours(limit, TRUE)] — выселю." : "Нечем платить — выселю в тот же вечер."]"
+			rules += "Купили ключ, так ночуйте. После [ENTERPRISE_TENANT_SKIP_NIGHTS] пустых ночей подряд решу, что вы пропали: комнату сдам другому, вещи — в банк."
+		rules += "Вышли из игры или стоите афк уже [away_time] — долг не пишу, зато каждый вечер беру со счёта [away_fee]. [limit ? "Нечем платить или вас нет уже [describe_hours(limit, TRUE)] — выселю." : "Нечем платить — выселю в тот же вечер."]"
 		rules += "[carted ? "Выселенных отвожу к повозке на дороге." : "Выселенных выставляю за дверь."] Что из вещей налезет, надену на вас, остальное сдам в банк. Ключи рассыплются."
 	else
 		rules += "The first night is on me, so sleep off the road. After that I take [night] a night, straight from your account, when you go to bed. It holds [balance] now."
-		rules += "If you cannot pay for a night, I put you out, even when you are in the game. I remind you in the evening, and at nightfall we say goodbye. Go to bed without the money, and I wake you and put you out at once."
+		rules += "If you cannot pay for a night, I do not put you out while you are in the game: I add [empty_fee] to your debt. But such sleep gives you no strength. I remind you in the evening."
+		rules += "Every empty night adds as much. I take the debt from your account when you sleep here or move out."
 		if(limit)
-			rules += "You bought the key, so sleep here. After [ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights in a row I decide that you have gone missing and put you out."
-		rules += "Every empty night adds [empty_fee] to your debt. I take it from your account when you sleep here or move out."
-		rules += "If you leave the game for more than [away_time], I write no debt, but I take [away_fee] from your account every evening. [limit ? "If there is nothing to take, or you have been away for [describe_hours(limit, FALSE)], I put you out." : "If there is nothing to take, I put you out the same evening."]"
+			rules += "You bought the key, so sleep here. After [ENTERPRISE_TENANT_SKIP_NIGHTS] empty nights in a row I decide that you have gone missing: the room goes to someone else, your things to the bank."
+		rules += "If you have been out of the game or AFK for [away_time], I write no debt, but I take [away_fee] from your account every evening. [limit ? "If there is nothing to take, or you have been away for [describe_hours(limit, FALSE)], I put you out." : "If there is nothing to take, I put you out the same evening."]"
 		rules += "[carted ? "If I put you out, I take you to the carriage on the road." : "If I put you out, you end up outside the door."] What fits goes on you, the rest goes to the bank. The keys crumble."
 	return rules
 

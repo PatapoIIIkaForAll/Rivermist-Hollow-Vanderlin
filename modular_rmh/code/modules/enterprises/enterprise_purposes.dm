@@ -89,10 +89,10 @@
 	if(room.is_free_night() && room.is_tenant(sleeper))
 		enterprise.spend_free_night(room, sleeper)
 	if(!enterprise.take_from_account(sleeper, due))
-		if(room.is_tenant(sleeper))
-			enterprise.evict(room, TRUE)
-			return FALSE
-		to_chat(sleeper, span_warning(russian ? "На счёте нет [due] за ночлег: сон не прибавил сил." : "My account cannot cover the [due] for the night: the sleep gave me no strength."))
+		var/owed = enterprise.owe_night(room, sleeper)
+		to_chat(sleeper, span_warning(russian \
+			? "На счёте нет [due] за ночлег: сон не прибавил сил[owed ? ", а в долг записали [owed]" : ""]." \
+			: "My account cannot cover the [due] for the night: the sleep gave me no strength[owed ? ", and [owed] has been added to my debt" : ""]."))
 		return FALSE
 	if(due)
 		enterprise.take_payment(sleeper, due)

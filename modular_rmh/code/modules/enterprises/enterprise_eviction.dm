@@ -35,7 +35,7 @@ GLOBAL_LIST_EMPTY(enterprise_carriages)
 		for(var/obj/item/left_behind as anything in things)
 			room.carry_out(left_behind, hallway)
 		note["left"] = length(things)
-	empty_room(room, hallway, TRUE)
+	empty_room(room, hallway)
 	if(guest)
 		tell_evicted(guest, note)
 	log_game("[name]: [guest ? key_name(guest) : room.tenant_name] was put out of [room.name] for [unpaid ? "not paying" : "being away too long"]")
@@ -51,22 +51,28 @@ GLOBAL_LIST_EMPTY(enterprise_carriages)
 	things -= banked
 	return length(banked)
 
-/datum/enterprise/proc/empty_room(datum/enterprise_room/room, turf/hallway, evicted = FALSE)
+/datum/enterprise/proc/empty_room(datum/enterprise_room/room, turf/hallway)
 	var/mob/living/lodger = room.get_tenant()
 	var/mob/living/lodger_body = lodger && get_outer_body(lodger)
+	var/occupied = FALSE
 	for(var/mob/living/person as anything in room.get_people())
 		var/lives_here = person == lodger_body || room.is_tenant(person)
 		if(person.stat == DEAD)
 			if(lives_here)
 				set_down(person, hallway)
 			continue
-		var/carted = FALSE
-		if(lives_here ? evicted : (person.mind && audience.is_idle(person)))
-			carted = drive_off(person, hallway)
+		var/list/note = list("room" = room.name, "visitor" = TRUE)
+		if(!audience.is_idle(person))
+			occupied = TRUE
+			note["stays"] = TRUE
+		else if(lives_here || person.mind)
+			note["carted"] = drive_off(person, hallway)
 		else
 			set_down(person, hallway)
 		if(!lives_here && person.mind)
-			tell_evicted(person, list("room" = room.name, "visitor" = TRUE, "carted" = carted))
+			tell_evicted(person, note)
+	if(occupied)
+		room.set_doors_locked(FALSE)
 
 /datum/enterprise/proc/get_outer_body(mob/living/person)
 	RETURN_TYPE(/mob/living)
@@ -105,10 +111,7 @@ GLOBAL_LIST_EMPTY(enterprise_carriages)
 /datum/enterprise/proc/drive_off(mob/living/person, turf/fallback)
 	var/turf/spot = get_enterprise_carriage_spot()
 	set_down(person, spot || fallback)
-	if(audience.is_idle(person))
-		person.apply_status_effect(/datum/status_effect/enterprise_absent)
-	else
-		person.SetSleeping(0)
+	person.apply_status_effect(/datum/status_effect/enterprise_absent, null, audience)
 	return !!spot
 
 /datum/enterprise/proc/dress(datum/enterprise_room/room, mob/living/carbon/human/guest, list/obj/item/things)
@@ -222,6 +225,10 @@ GLOBAL_LIST_EMPTY(enterprise_carriages)
 /datum/enterprise/proc/describe_eviction(list/note, russian)
 	var/room_name = note["room"]
 	if(note["visitor"])
+		if(note["stays"])
+			return russian \
+				? "Комнату «[room_name]» освободили, дверь не заперта." \
+				: "[room_name] has been cleared, and the door is not locked."
 		if(note["carted"])
 			return russian \
 				? "Комнату «[room_name]» освободили, и меня отвезли к повозке на дороге." \

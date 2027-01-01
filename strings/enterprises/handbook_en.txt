@@ -90,8 +90,8 @@ The ledger has a plan of the tavern. Click a room on it to see what is inside an
 
 ## Tenants
 
-[0-3] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed adds to their debt. Out of money or gone for too long, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
-[4+] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed adds to their debt. Out of money, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
+[0-3] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed or a night without money adds to their debt. Gone for too long, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
+[4+] A townsperson who takes the key to a guest room becomes its tenant. The first night is free. After that they pay for the nights, and an empty bed or a night without money adds to their debt. Gone with nothing on their account, they are moved out: they are taken to the carriage on the road, and their things go to the bank.
 
 The machine sells the keys: the better the room, the more they cost. It also gives the tenant keys for friends, replaces a lost one and lets them move out. A key can be handed to you too.
 
