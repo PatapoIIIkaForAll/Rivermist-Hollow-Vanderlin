@@ -45,7 +45,7 @@
 	var/obj/item/their_weapon = user.get_active_held_item()
 	var/att_intdam = their_weapon.max_blade_int ? INTEG_PARRY_DECAY : INTEG_PARRY_DECAY_NOSHARP
 	their_weapon.take_damage(att_intdam, BRUTE, their_weapon.damage_type)
-	their_weapon.remove_bintegrity(SHARPNESS_ONHIT_DECAY, src)
+	their_weapon.remove_bintegrity(SHARPNESS_ONHIT_DECAY, user)
 
 	// Vulnerable exception: defender's weapon also suffers from the strain.
 	if(vuln_exception)

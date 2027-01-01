@@ -43,6 +43,7 @@
 	attack_sound = list('sound/combat/wooshes/blunt/wooshhuge (1).ogg','sound/combat/wooshes/blunt/wooshhuge (2).ogg','sound/combat/wooshes/blunt/wooshhuge (3).ogg')
 	melee_damage_lower = 40
 	melee_damage_upper = 60
+	attack_windup = BEAST_HEAVY_WINDUP
 	environment_smash = ENVIRONMENT_SMASH_STRUCTURES
 
 	base_constitution = 16

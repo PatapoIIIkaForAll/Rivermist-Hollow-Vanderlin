@@ -171,6 +171,7 @@
 	maxHealth = 200
 	melee_damage_lower = 35
 	melee_damage_upper = 70
+	attack_windup = BEAST_HEAVY_WINDUP
 
 	base_constitution = 9
 	base_strength = 9
@@ -295,6 +296,7 @@
 	maxHealth = 140
 	melee_damage_lower = 21
 	melee_damage_upper = 42
+	attack_windup = BEAST_HEAVY_WINDUP
 
 	base_constitution = 9
 	base_strength = 9

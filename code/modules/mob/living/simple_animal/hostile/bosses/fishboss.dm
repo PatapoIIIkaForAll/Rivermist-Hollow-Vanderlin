@@ -22,6 +22,7 @@
 	base_intents = list(/datum/intent/simple/claw/deepone_boss)
 	melee_damage_lower = 65
 	melee_damage_upper = 90
+	attack_windup = BEAST_HEAVY_WINDUP
 	health = 4500
 	maxHealth = 4500
 	base_strength = 18

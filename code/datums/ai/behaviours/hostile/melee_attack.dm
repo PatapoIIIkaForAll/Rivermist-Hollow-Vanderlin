@@ -69,7 +69,8 @@
 			continue
 		possible_intents |= intent
 
-	if(length(possible_intents))
+	// This runs again while a blow is still being wound up, and changing the intent then calls the blow off.
+	if(length(possible_intents) && !(istype(basic_mob) && basic_mob.swinging))
 		basic_mob.a_intent = pick(possible_intents)
 		basic_mob.used_intent = basic_mob.a_intent
 

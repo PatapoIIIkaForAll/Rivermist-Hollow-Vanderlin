@@ -202,6 +202,8 @@
 /datum/outfit/job/skeleton/npc/hard/pre_equip(mob/living/carbon/human/H)
 	..()
 	name = "Skeleton Dreadnought"
+	// Set here because the mixed skeleton spawns wear this outfit too.
+	H.npc_armor_condition = 1
 	var/skeletonclass = rand(1, 2)
 	if(skeletonclass == 1)
 		cloak = /obj/item/clothing/cloak/heartfelt

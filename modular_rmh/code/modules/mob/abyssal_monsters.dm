@@ -22,6 +22,7 @@
 	maxHealth = MINOR_DREAMFIEND_HEALTH
 	melee_damage_lower = 25
 	melee_damage_upper = 40
+	attack_windup = BEAST_HEAVY_WINDUP
 
 
 	ai_controller = /datum/ai_controller/deepone/dreamfiend

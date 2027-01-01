@@ -15,19 +15,40 @@
 	parrying_penalty_timer = null
 	to_chat(src, span_info("My hands have rested, so I can parry with full might again."))
 
+/**
+ * Chance to parry in percent, within the limits for our kind of mob
+ * @param skill_used The skill we parry with
+ * @param modifier Percentage points from the weapons, the attacker and the situation
+ */
 /mob/living/proc/get_parrying_score(skill_used = /datum/attribute/skill/combat/unarmed, modifier = 0)
-	var/stun_penalty = 0
-	if(incapacitated())
-		stun_penalty = 4
+	var/chance = PARRY_CHANCE_PER_SKILL * GET_MOB_SKILL_VALUE(src, skill_used) + modifier - parrying_penalty
 	if(cmode && (d_intent == INTENT_PARRY))
-		modifier += 2
-	return floor(max(0, 3 + GET_MOB_SKILL_VALUE(src, skill_used)/2 + modifier - stun_penalty - parrying_penalty))
+		chance += PARRY_STANCE_BONUS
+	if(body_position == LYING_DOWN)
+		chance -= PARRY_LYING_PENALTY
+	if(incapacitated())
+		chance -= PARRY_INCAPACITATED_PENALTY
+	chance = floor(chance)
+	if(mind)
+		return clamp(chance, PARRY_CHANCE_MIN, PARRY_CHANCE_MAX)
+	return clamp(chance, PARRY_CHANCE_MIN_MINDLESS, PARRY_CHANCE_MAX_MINDLESS)
 
-/// Rolls a parry or dodge on [score]. Against a dual-wielder it rolls twice and keeps the worse, unless the defender dual-wields too.
-/mob/living/proc/defense_diceroll(score, mob/living/attacker)
-	. = diceroll(score, context = DICE_CONTEXT_PHYSICAL)
+/**
+ * Rolls a parry or a dodge. Against a dual-wielder it rolls twice and keeps the worse, unless the defender dual-wields too.
+ * @param chance Chance in percent, before our diceroll modifiers. 100 or more with them always succeeds, 0 or less always fails
+ * @param mob/living/attacker The attacker, or null to roll once
+ * @return A DICE_* result
+ */
+/mob/living/proc/defense_diceroll(chance, mob/living/attacker)
+	// Only modifiers that apply to every roll count here, as they did for the dice this replaced.
+	chance += attributes?.get_diceroll_modifier() * DEFENSE_DICE_MODIFIER_STEP
+	var/roll = rand(1, 100)
+	// The higher roll is the worse one.
 	if(attacker?.dual_wielding_check() && !dual_wielding_check())
-		. = min(., diceroll(score, context = DICE_CONTEXT_PHYSICAL))
+		roll = max(roll, rand(1, 100))
+	if(roll <= chance)
+		return roll <= DEFENSE_PERFECT_ROLL ? DICE_CRIT_SUCCESS : DICE_SUCCESS
+	return roll >= DEFENSE_FUMBLE_ROLL ? DICE_CRIT_FAILURE : DICE_FAILURE
 
 /**
  * Attempt to parry an attack
@@ -60,39 +81,41 @@
 	var/parry_data = calculate_parry_values(mainhand, offhand)
 	used_weapon = parry_data["used_weapon"]
 	weapon_parry = parry_data["weapon_parry"]
-	var/weapon_modifier = parry_data["defense_bonus"] // already on skill scale, no division needed
 
 	var/skill_data = calculate_parry_skills(user, intenty, used_weapon, weapon_parry)
 	var/defender_skill = skill_data["defender_skill"]
 	var/attacker_skill = skill_data["attacker_skill"]
 
 	var/skill_type = weapon_parry ? used_weapon.associated_skill : /datum/attribute/skill/combat/unarmed
-	var/parry_modifier = weapon_modifier
+	var/parry_modifier = parry_data["weapon_defense_flat"] * PARRY_CHANCE_PER_WDEFENSE
+	parry_modifier += rmb_intent?.def_bonus * PARRY_RMB_BONUS_MULTIPLIER
+	if(is_short_guard_skill(skill_type) && !is_short_guard_skill(skill_data["attacker_skill_type"]))
+		parry_modifier -= PARRY_SHORT_GUARD_PENALTY
+
+	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/guidance))
+		parry_modifier -= PARRY_GUIDANCE_PENALTY
+	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/fervor))
+		parry_modifier -= PARRY_FERVOR_PENALTY
 
 	// Protection from Evil and Good: a failed parry against matching creature types and vampires is rolled again.
 	var/datum/status_effect/buff/protection_evil_good/ward = has_status_effect(/datum/status_effect/buff/protection_evil_good)
 	var/protection_disadvantage = ward?.is_warded_against(user)
 
-	if(body_position == LYING_DOWN)
-		parry_modifier -= 2
-
-	var/attacker_opposition = floor(attacker_skill / 4)
-
-	// Speed penalty for fast weapons still applies
+	// Fast weapons are harder to parry in faster hands
 	if(user.mind)
 		var/obj/item/master = intenty.get_master_item()
 		if(master?.wbalance > 0 && GET_MOB_ATTRIBUTE_VALUE(user, STAT_SPEED) > GET_MOB_ATTRIBUTE_VALUE(src, STAT_SPEED))
 			var/speed_delta = GET_MOB_ATTRIBUTE_VALUE(user, STAT_SPEED) - GET_MOB_ATTRIBUTE_VALUE(src, STAT_SPEED)
-			parry_modifier -= floor(speed_delta / 2)
+			parry_modifier -= speed_delta * PARRY_FAST_WEAPON_PENALTY
 
-	var/parry_score = get_parrying_score(skill_type, parry_modifier - attacker_opposition)
+	var/parry_chance = get_parrying_score(skill_type, parry_modifier - attacker_skill)
 
 	var/attacker_dualwielding = user.dual_wielding_check()
 	var/defender_dualwielding = dual_wielding_check()
 
 	// Show roll info to defender
 	if(client?.prefs.read_preference(/datum/preference/toggle/showrolls))
-		var/text = "Roll to parry... (score: [parry_score])"
+		var/text = "Roll to parry... ([parry_chance]%)"
 		if(attacker_dualwielding)
 			if(defender_dualwielding)
 				text += " Our dual wielding cancels out!"
@@ -102,9 +125,9 @@
 			text += " Divine protection! Attacker has disadvantage!"
 		to_chat(src, span_info("[text]"))
 
-	var/roll_result = defense_diceroll(parry_score, user)
+	var/roll_result = defense_diceroll(parry_chance, user)
 	if(roll_result <= DICE_FAILURE && protection_disadvantage)
-		roll_result = diceroll(parry_score, context = DICE_CONTEXT_PHYSICAL)
+		roll_result = defense_diceroll(parry_chance)
 		if(roll_result >= DICE_SUCCESS)
 			to_chat(src, ward.get_ward_message(user))
 			src.visible_message(ward.get_ward_message_visible(user), ignored_mobs = list(src))
@@ -190,9 +213,12 @@
 		else
 			used_weapon = offhand
 			highest_defense += offhand_defense
-	else
+	else if(istype(offhand, /obj/item/weapon/shield) && offhand.can_parry)
 		used_weapon = offhand
 		highest_defense += offhand_defense
+	else
+		// The shield is in the main hand
+		highest_defense += mainhand_defense
 
 	if(!used_weapon)
 		weapon_parry = FALSE
@@ -212,7 +238,7 @@
  * @param datum/intent/intenty The intent used for the attack
  * @param obj/item/used_weapon The weapon used for parrying
  * @param weapon_parry Whether using a weapon to parry
- * @return List with defender_skill, attacker_skill, and skill_modifier
+ * @return List with defender_skill, attacker_skill (0 for a mindless attacker) and attacker_skill_type
  */
 /mob/living/proc/calculate_parry_skills(mob/living/user, datum/intent/intenty, obj/item/used_weapon, weapon_parry)
 	var/defender_skill = 0
@@ -223,17 +249,20 @@
 	else
 		defender_skill = GET_MOB_SKILL_VALUE(src, /datum/attribute/skill/combat/unarmed)
 
+	var/obj/item/master = intenty?.get_master_item()
+	var/attacker_skill_type = master ? master.associated_skill : /datum/attribute/skill/combat/unarmed
 	if(user.mind)
-		var/obj/item/master = intenty.get_master_item()
-		if(master)
-			attacker_skill = GET_MOB_SKILL_VALUE(user, master.associated_skill)
-		else
-			attacker_skill = GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/combat/unarmed)
+		attacker_skill = GET_MOB_SKILL_VALUE(user, attacker_skill_type)
 
 	return list(
 		"defender_skill" = defender_skill,
-		"attacker_skill" = attacker_skill
+		"attacker_skill" = attacker_skill,
+		"attacker_skill_type" = attacker_skill_type
 	)
+
+/// Whether a skill is for knives or bare hands, which are poor guards against longer weapons.
+/mob/living/proc/is_short_guard_skill(skill_type)
+	return skill_type == /datum/attribute/skill/combat/knives || skill_type == /datum/attribute/skill/combat/unarmed
 
 /**
  * Process aftermath of a successful parry
@@ -287,7 +316,7 @@
 	if(dam2take)
 		var/intdam = used_weapon.max_blade_int ? INTEG_PARRY_DECAY : INTEG_PARRY_DECAY_NOSHARP
 		used_weapon.take_damage(intdam, BRUTE, used_weapon.damage_type)
-		used_weapon.remove_bintegrity(SHARPNESS_ONHIT_DECAY, user)
+		used_weapon.remove_bintegrity(SHARPNESS_ONHIT_DECAY, src)
 
 	// Reading the attacker's exact aim while parrying earns a weapon bind.
 	if(U && used_weapon)
@@ -322,12 +351,11 @@
 			src.visible_message("<span class='boldwarning'><b>[src]</b> blocks [user] with [W]!</span>")
 		else
 			src.visible_message("<span class='boldwarning'><b>[src]</b> parries [user] with [W]!</span>")
-		if(W.max_blade_int)
-			W.remove_bintegrity(SHARPNESS_ONHIT_DECAY, user)
 
-			// Check shield integrity
-			var/shieldur = round(((W.get_integrity() / W.max_integrity) * 100), 1)
-			if(shieldur <= 30)
+		// Warn when the parrying item is nearly broken
+		if(W?.max_integrity)
+			var/integrity_percent = round(((W.get_integrity() / W.max_integrity) * 100), 1)
+			if(integrity_percent <= 30)
 				src.visible_message("<span class='boldwarning'><b>\The [W] is about to break!</b></span>")
 
 	else

@@ -642,9 +642,9 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/e
 		max_blade_int = 0
 		blade_int = 0
 
-	//Randomizes blade sharpness on initialize to between 60-100%
+	//Blades start fully sharp unless the type sets its own blade_int
 	if(max_blade_int && !blade_int)
-		blade_int = max_blade_int + rand(-(max_blade_int * 0.4), 0)
+		blade_int = max_blade_int
 
 
 	if(!pixel_x && !pixel_y && !bigboy)
@@ -829,8 +829,14 @@ GLOBAL_DATUM_INIT(fire_overlay, /mutable_appearance, mutable_appearance('icons/e
 
 	if(max_blade_int)
 		inspect_list += "\n<b>SHARPNESS:</b> "
-		var/meme = round(((blade_int / max_blade_int) * 100), 1)
-		inspect_list += "[meme]%"
+		var/sharpness_ratio = blade_int / max_blade_int
+		inspect_list += "[round(sharpness_ratio * 100, 1)]%"
+		if(sharpness_ratio < SHARPNESS_TIER2_THRESHOLD)
+			inspect_list += " - the edge is ruined. It barely cuts and will not get through armor."
+		else if(sharpness_ratio <= SHARPNESS_TIER1_FLOOR)
+			inspect_list += " - the edge is blunted. It still cuts, but strength and technique add nothing to the blow."
+		else if(sharpness_ratio < SHARPNESS_TIER1_THRESHOLD)
+			inspect_list += " - the edge is losing its bite. Strength and technique add less to the blow."
 
 //**** General durability
 	if(uses_integrity)

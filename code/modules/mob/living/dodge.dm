@@ -2,8 +2,25 @@
 #define DODGE_THROW_SPEED 2
 /// How long after the last dodge its cooldown buildup is forgotten.
 #define DODGE_BUILDUP_RECOVERY (5 SECONDS)
-/// Dodge score a player's Fast Reflexes add while nothing gets in their way.
-#define DODGE_FAST_REFLEXES_BONUS 2
+/// Percent chance to dodge someone as fast as we are, before any modifier.
+#define DODGE_CHANCE_BASE 50
+/// Percentage points one step of a dodge modifier is worth: a point of Speed, a level of encumbrance and so on.
+#define DODGE_CHANCE_STEP 5
+/// Points of weapon skill that make one step.
+#define DODGE_SKILL_PER_STEP 7
+/// Limits of the chance, whatever the modifiers. A mob without a mind has a lower ceiling.
+#define DODGE_CHANCE_MIN 5
+#define DODGE_CHANCE_MAX 90
+#define DODGE_CHANCE_MAX_MINDLESS 80
+/// Chance of a dodge that cannot fail, negative for one that cannot work. Far past 100, so no dice modifier brings it back into doubt.
+#define DODGE_CHANCE_CERTAIN 1000
+/// Percentage points a player's Fast Reflexes add while nothing gets in their way.
+#define DODGE_FAST_REFLEXES_BONUS 10
+/// Percentage points a dodge expert has in light armor at most.
+#define DODGE_EXPERT_BONUS 15
+/// Percentage points lost per dodge already made in a row, and the most that can be lost.
+#define DODGE_FATIGUE_STEP 3
+#define DODGE_FATIGUE_MAX 15
 /// Buildup at which a beast is winded: four dodges in a row.
 #define DODGE_BEAST_WINDED_BUILDUP (DEFENSE_CD_BUILDUP * 4)
 
@@ -59,28 +76,38 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 	/obj/structure/vine,
 	)))
 
+/// Percent chance to dodge: our own condition plus modifier, the percentage points that depend on the attack.
 /mob/living/proc/get_dodging_score(modifier = 0)
-	var/basic_speed = GET_MOB_ATTRIBUTE_VALUE(src, STAT_SPEED)
+	if(HAS_TRAIT(src, TRAIT_EVASIVE))
+		return DODGE_CHANCE_CERTAIN
+	if(HAS_TRAIT(src, TRAIT_UNDODGING))
+		return -DODGE_CHANCE_CERTAIN
+
 	var/current_encumbrance = encumbrance
 	if(!HAS_TRAIT(src, TRAIT_DODGEEXPERT) && current_encumbrance > ENCUMBRANCE_NONE)
 		current_encumbrance = min(ENCUMBRANCE_EXTREME, CEILING(current_encumbrance * 1.5, 1))
-	var/encumbrance_penalty = 0
+	var/steps = 0
 	switch(current_encumbrance)
 		if(ENCUMBRANCE_LIGHT)
-			encumbrance_penalty = 1
+			steps -= 1
 		if(ENCUMBRANCE_MEDIUM)
-			encumbrance_penalty = 2
+			steps -= 2
 		if(ENCUMBRANCE_HEAVY)
-			encumbrance_penalty = 3
+			steps -= 3
 		if(ENCUMBRANCE_EXTREME)
-			encumbrance_penalty = 4
+			steps -= 4
 
-	var/stun_penalty = 0
 	if(incapacitated())
-		stun_penalty = 4
+		steps -= 4
 	if(cmode && (d_intent == INTENT_DODGE))
-		modifier += 2
-	return floor(max(0, 3 + basic_speed + modifier - encumbrance_penalty - stun_penalty - dodging_penalty))
+		steps += 2
+	steps -= dodging_penalty
+
+	var/chance = DODGE_CHANCE_BASE + modifier + steps * DODGE_CHANCE_STEP
+	if(is_unburdened_dodge_expert())
+		chance += DODGE_EXPERT_BONUS
+	chance -= min(get_dodge_buildup() / DEFENSE_CD_BUILDUP * DODGE_FATIGUE_STEP, DODGE_FATIGUE_MAX)
+	return clamp(floor(chance), DODGE_CHANCE_MIN, mind ? DODGE_CHANCE_MAX : DODGE_CHANCE_MAX_MINDLESS)
 
 /mob/living/proc/update_dodging_penalty(incoming = 0, duration = DODGING_PENALTY_COOLDOWN_DURATION)
 	//use remove_dodging_penalty() you idiot
@@ -157,10 +184,7 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 		return FALSE
 
 	var/drained = 7
-
-	// fast attackers raise the threshold (mirror of parry system)
-	// STAT_SPEED on 0-~30 range; divide by 5 for ~0-6 opposition impact
-	var/attacker_opposition = floor(GET_MOB_ATTRIBUTE_VALUE(user, STAT_SPEED) / 5)
+	var/dodge_modifier = calculate_dodge_score(user)
 
 	if(istype(src, /mob/living/carbon/human))
 		var/mob/living/carbon/human/H = src
@@ -169,10 +193,10 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 				drained += 3
 			if(AC_MEDIUM)
 				drained += 7
-				attacker_opposition += 2  // armor makes you easier to hit
+				dodge_modifier -= 2 * DODGE_CHANCE_STEP  // armor makes you easier to hit
 			if(AC_HEAVY)
 				drained += 12
-				attacker_opposition += 4  // heavy armor tanks dodge chance
+				dodge_modifier -= 4 * DODGE_CHANCE_STEP  // heavy armor tanks dodge chance
 
 		var/time_since_last = world.time - last_dodge
 		if(time_since_last < 2 SECONDS)
@@ -188,20 +212,18 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 			to_chat(src, span_warning("I'm too tired to dodge!"))
 			return FALSE
 
-	var/dodge_modifier = calculate_dodge_score(user)
-
 	if(!can_dodge_see)
-		dodge_modifier -= 3
+		dodge_modifier -= 3 * DODGE_CHANCE_STEP
 	else if(has_sharp_reflexes())
 		dodge_modifier += DODGE_FAST_REFLEXES_BONUS
 
-	var/dodge_score = get_dodging_score(dodge_modifier - attacker_opposition)
+	var/dodge_chance = get_dodging_score(dodge_modifier)
 
 	var/attacker_dualwielding = user.dual_wielding_check()
 	var/defender_dualwielding = dual_wielding_check()
 
 	if(client?.prefs.read_preference(/datum/preference/toggle/showrolls))
-		var/text = "Roll to dodge... (score: [dodge_score])"
+		var/text = "Roll to dodge... ([clamp(dodge_chance, 0, 100)]%)"
 		if(attacker_dualwielding)
 			if(defender_dualwielding)
 				text += " Dual wield cancels out."
@@ -215,7 +237,7 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 			attacker_feedback += " Cancelled out!"
 		to_chat(user, span_info("[attacker_feedback]"))
 
-	var/roll_result = defense_diceroll(dodge_score, user)
+	var/roll_result = defense_diceroll(dodge_chance, user)
 
 	if(roll_result == DICE_FAILURE || roll_result == DICE_CRIT_FAILURE)
 		if(roll_result == DICE_CRIT_FAILURE)
@@ -263,12 +285,16 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 	visible_message(span_warning("<b>[src]</b> falters, worn out by [p_their()] dodging!"))
 	balloon_alert_to_viewers("<font color='#d07171'>winded</font>", balloon_flag = DISABLE_BALLOON_COMBAT)
 
+/// TRUE for a dodge expert in light armor at most.
+/mob/living/proc/is_unburdened_dodge_expert()
+	return HAS_TRAIT(src, TRAIT_DODGEEXPERT)
+
+/mob/living/carbon/human/is_unburdened_dodge_expert()
+	return ..() && worn_armor_class <= AC_LIGHT
+
 /// TRUE for a player with Fast Reflexes in light armor at most.
 /mob/living/proc/has_sharp_reflexes()
-	return mind && HAS_TRAIT(src, TRAIT_DODGEEXPERT)
-
-/mob/living/carbon/human/has_sharp_reflexes()
-	return ..() && worn_armor_class <= AC_LIGHT
+	return mind && is_unburdened_dodge_expert()
 
 /// TRUE if we can step from our tile onto target_turf and nothing there is deadly. It may still be harmful, see get_dodge_harm().
 /mob/living/proc/is_valid_dodge_turf(turf/target_turf)
@@ -343,17 +369,14 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 	return enemy.cmode && !faction_check_atom(enemy)
 
 /**
- * Calculate the dodge score based on attacker and defender stats
+ * How the attacker, their weapon and what we hold change our chance to dodge.
  * @param mob/living/user The attacker
- * @return The calculated dodge score
+ * @return Percentage points for get_dodging_score()
  */
 /mob/living/proc/calculate_dodge_score(mob/living/user)
-	if(HAS_TRAIT(src, TRAIT_EVASIVE))
-		return 99  // Effectively uncappable score, handled as special case
-	if(HAS_TRAIT(src, TRAIT_UNDODGING))
-		return -99 // Effectively impossible score
-
-	var/dodge_modifier = 0
+	// Counted in steps of DODGE_CHANCE_STEP; flat_bonus is in percentage points already.
+	var/steps = GET_MOB_ATTRIBUTE_VALUE(src, STAT_SPEED) - GET_MOB_ATTRIBUTE_VALUE(user, STAT_SPEED)
+	var/flat_bonus = 0
 
 	var/mob/living/defending_mob = src
 	var/mob/living/carbon/human/attacking_human
@@ -368,48 +391,49 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 	if(istype(defending_item, /obj/item/weapon))
 		switch(defending_item.wlength)
 			if(WLENGTH_NORMAL)
-				dodge_modifier -= 1
+				steps -= 1
 			if(WLENGTH_LONG)
-				dodge_modifier -= 2
+				steps -= 2
 			if(WLENGTH_GREAT)
-				dodge_modifier -= 3
-		dodge_modifier += floor(defending_item.wdodgebonus / 10)
+				steps -= 3
+		flat_bonus += defending_item.wdodgebonus
 
 	// Intent bonuses
-	dodge_modifier += floor(used_intent?.idodgebonus / 10)
-	dodge_modifier += floor(rmb_intent?.def_bonus / 10)
+	flat_bonus += used_intent?.idodgebonus
+	flat_bonus += rmb_intent?.def_bonus
 
 	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/guidance))
-		dodge_modifier -= 2
+		steps -= 2
 	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/fervor))
-		dodge_modifier -= 1
+		steps -= 1
 
-	//knowing how an attack works helps dodge it
+	//knowing how an attack works helps dodge it, an attacker who knows it better makes it harder
 	if(attacking_item)
 		if(!attacking_item.associated_skill)
-			dodge_modifier += 1  //slightly easier to read
+			steps += 1  //slightly easier to read
 		else
-			// 0-60 skill / 10 = 0-6 modifier range
-			dodge_modifier += floor(GET_MOB_SKILL_VALUE_RAW(defending_mob, attacking_item.associated_skill) / 7)
-		dodge_modifier += get_weapon_balance_dodge_modifier(user, attacking_item)
+			steps += floor(GET_MOB_SKILL_VALUE_RAW(defending_mob, attacking_item.associated_skill) / DODGE_SKILL_PER_STEP)
+			steps -= floor(GET_MOB_SKILL_VALUE_RAW(user, attacking_item.associated_skill) / DODGE_SKILL_PER_STEP)
+		flat_bonus += get_weapon_balance_dodge_modifier(user, attacking_item)
 
 	// Unarmed vs unarmed, skill matchup
 	if(user.used_intent.unarmed)
-		dodge_modifier += floor(GET_MOB_SKILL_VALUE_RAW(defending_mob, /datum/attribute/skill/combat/unarmed) / 7)
-		dodge_modifier -= floor(GET_MOB_SKILL_VALUE_RAW(user, /datum/attribute/skill/combat/unarmed) / 7)
+		steps += floor(GET_MOB_SKILL_VALUE_RAW(defending_mob, /datum/attribute/skill/combat/unarmed) / DODGE_SKILL_PER_STEP)
+		steps -= floor(GET_MOB_SKILL_VALUE_RAW(user, /datum/attribute/skill/combat/unarmed) / DODGE_SKILL_PER_STEP)
 
-	return dodge_modifier
+	return steps * DODGE_CHANCE_STEP + flat_bonus
 
 /**
  * A swift weapon is harder to dodge in hands faster than ours, a heavy one easier in hands slower than ours.
- * Half a point per point of Speed between us, a whole one for the swiftest and heaviest weapons.
+ * Half a step per point of Speed between us, a whole one for the swiftest and heaviest weapons.
+ * @return Percentage points for our chance to dodge
  */
 /mob/living/proc/get_weapon_balance_dodge_modifier(mob/living/user, obj/item/attacking_item)
 	var/balance = clamp(attacking_item.wbalance, VERY_EASY_TO_DODGE, VERY_HARD_TO_DODGE)
 	var/speed_lead = GET_MOB_ATTRIBUTE_VALUE(user, STAT_SPEED) - GET_MOB_ATTRIBUTE_VALUE(src, STAT_SPEED)
 	if(balance * speed_lead <= 0)
 		return 0
-	var/shift = floor(balance * speed_lead / 2)
+	var/shift = floor(balance * speed_lead / 2) * DODGE_CHANCE_STEP
 	return balance > 0 ? -shift : shift
 
 /// Moves us to target_turf, away from user's attack.
@@ -475,5 +499,15 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 #undef DODGE_HARM_HOLD
 #undef DODGE_HARM_RISK
 #undef DODGE_BUILDUP_RECOVERY
+#undef DODGE_CHANCE_BASE
+#undef DODGE_CHANCE_STEP
+#undef DODGE_SKILL_PER_STEP
+#undef DODGE_CHANCE_MIN
+#undef DODGE_CHANCE_MAX
+#undef DODGE_CHANCE_MAX_MINDLESS
+#undef DODGE_CHANCE_CERTAIN
 #undef DODGE_FAST_REFLEXES_BONUS
+#undef DODGE_EXPERT_BONUS
+#undef DODGE_FATIGUE_STEP
+#undef DODGE_FATIGUE_MAX
 #undef DODGE_BEAST_WINDED_BUILDUP

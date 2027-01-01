@@ -77,6 +77,7 @@
 
 /mob/living/carbon/human/species/orc/npc/warlord
 	orc_outfit = /datum/outfit/job/orc/npc/warlord
+	npc_armor_condition = 1
 
 /mob/living/carbon/human/species/orc/npc/archer_test
 	orc_outfit = /datum/outfit/job/orc/npc/archer_test

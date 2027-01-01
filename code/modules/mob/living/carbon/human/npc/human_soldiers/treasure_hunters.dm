@@ -5,6 +5,7 @@
 
 /mob/living/carbon/human/species/human/northern/mad_touched_treasure_hunter
 	ai_controller = /datum/ai_controller/human_npc
+	npc_armor_condition = 1
 	faction = list("viking", "station")
 	ambushable = FALSE
 	dodgetime = 15

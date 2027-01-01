@@ -237,6 +237,8 @@
 
 /datum/outfit/npc/heavy_gear/pre_equip(mob/living/carbon/human/H)
 	..()
+	// Every wearer of this set starts with whole armor.
+	H.npc_armor_condition = 1
 	// Head
 	var/helmet_rng = rand(1, 5)
 	switch(helmet_rng)

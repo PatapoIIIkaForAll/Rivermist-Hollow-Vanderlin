@@ -1,9 +1,9 @@
-/// Loses every dodge roll and remembers the score it was rolled on.
+/// Loses every dodge roll and remembers the percent chance it was rolled on.
 /mob/living/carbon/human/unit_test_dodge_score
 	var/last_score
 
-/mob/living/carbon/human/unit_test_dodge_score/defense_diceroll(score, mob/living/attacker)
-	last_score = score
+/mob/living/carbon/human/unit_test_dodge_score/defense_diceroll(chance, mob/living/attacker)
+	last_score = chance
 	return DICE_FAILURE
 
 /// Automatic dodging: which tile is picked, when it is refused, what it costs.
@@ -52,7 +52,7 @@
 	target.attributes.raw_attribute_list[STAT_SPEED] = speed
 	target.attributes.attribute_list[STAT_SPEED] = speed
 
-/// The score defender's next dodge against attacker is rolled on.
+/// The percent chance of a rested defender's next dodge against attacker.
 /datum/unit_test/auto_dodge/proc/get_score(mob/living/carbon/human/unit_test_dodge_score/defender, mob/living/attacker, seen = TRUE)
 	defender.last_score = null
 	defender.last_dodge = -INFINITY
@@ -373,15 +373,16 @@
 /datum/unit_test/auto_dodge/weapon_balance/Run()
 	var/mob/living/carbon/human/unit_test_dodge_score/defender = allocate(/mob/living/carbon/human/unit_test_dodge_score, centre)
 	defender.d_intent = INTENT_DODGE
+	defender.cmode = TRUE
 	var/mob/living/carbon/human/attacker = make_attacker(EAST)
 	var/obj/item/weapon/knife/dagger/blade = allocate(/obj/item/weapon/knife/dagger, attacker.loc)
 	set_speed(defender, 10)
 	set_speed(attacker, 16)
 	var/list/expected = list(
 		"[DODGE_CHANCE_NORMAL]" = 0,
-		"[HARD_TO_DODGE]" = -3,
-		"[VERY_HARD_TO_DODGE]" = -6,
-		"[GREAT_PARRY]" = -6,
+		"[HARD_TO_DODGE]" = -15,
+		"[VERY_HARD_TO_DODGE]" = -30,
+		"[GREAT_PARRY]" = -30,
 		"[EASY_TO_DODGE]" = 0,
 	)
 	for(var/balance in expected)
@@ -391,8 +392,8 @@
 	expected = list(
 		"[DODGE_CHANCE_NORMAL]" = 0,
 		"[HARD_TO_DODGE]" = 0,
-		"[EASY_TO_DODGE]" = 2,
-		"[VERY_EASY_TO_DODGE]" = 5,
+		"[EASY_TO_DODGE]" = 10,
+		"[VERY_EASY_TO_DODGE]" = 25,
 	)
 	for(var/balance in expected)
 		blade.wbalance = text2num(balance)
@@ -407,20 +408,23 @@
 	var/plain_score = get_score(defender, attacker)
 	TEST_ASSERT_NOTNULL(plain_score, "Test setup: no dodge was rolled.")
 	blade.wbalance = HARD_TO_DODGE
-	TEST_ASSERT_EQUAL(get_score(defender, attacker), plain_score - 3, "The shift should reach the dodge roll.")
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), plain_score - 15, "The shift should reach the dodge roll.")
 
-/// Fast Reflexes raise a player's dodge score, unless the blow is unseen or the armor too heavy.
+/// A dodge expert dodges better, and a player's Fast Reflexes add to that unless the blow is unseen or the armor too heavy.
 /datum/unit_test/auto_dodge/fast_reflexes_bonus
 
 /datum/unit_test/auto_dodge/fast_reflexes_bonus/Run()
 	var/mob/living/carbon/human/unit_test_dodge_score/defender = allocate(/mob/living/carbon/human/unit_test_dodge_score, centre)
 	defender.d_intent = INTENT_DODGE
 	var/mob/living/carbon/human/attacker = make_attacker(EAST)
+	set_speed(defender, 10)
+	set_speed(attacker, 10)
 	var/plain_score = get_score(defender, attacker)
 	var/plain_unseen_score = get_score(defender, attacker, FALSE)
 	TEST_ASSERT_NOTNULL(plain_score, "Test setup: no dodge was rolled.")
+	TEST_ASSERT_EQUAL(plain_unseen_score, plain_score - 15, "An unseen blow should be harder to dodge.")
 	ADD_TRAIT(defender, TRAIT_DODGEEXPERT, TRAIT_SOURCE_UNIT_TESTS)
-	TEST_ASSERT_EQUAL(get_score(defender, attacker), plain_score, "A mindless mob should gain no bonus.")
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), plain_score + 15, "A mindless dodge expert should gain the expert's bonus and no more.")
 
 	defender.mind = allocate(/datum/mind, "auto-dodge-test")
 	var/sharp_score = get_score(defender, attacker)
@@ -430,10 +434,169 @@
 	defender.worn_armor_class = AC_MEDIUM
 	var/medium_ok = defender.has_sharp_reflexes()
 	defender.mind = null
-	TEST_ASSERT_EQUAL(sharp_score, plain_score + 2, "Fast Reflexes should raise a player's dodge score.")
-	TEST_ASSERT_EQUAL(unseen_score, plain_unseen_score, "Fast Reflexes should not help against an unseen blow.")
+	TEST_ASSERT_EQUAL(sharp_score, plain_score + 25, "Fast Reflexes should raise a player's chance to dodge on top of the expert's bonus.")
+	TEST_ASSERT_EQUAL(unseen_score, plain_unseen_score + 15, "Fast Reflexes should not help against an unseen blow.")
 	TEST_ASSERT(light_ok, "Light armor should not dull Fast Reflexes.")
 	TEST_ASSERT(!medium_ok, "Medium armor should dull Fast Reflexes.")
+
+/// The percent chance a dodge is rolled on. The attacker swings a sword; both know swords equally well and are equally fast.
+/datum/unit_test/auto_dodge/chance
+	abstract_type = /datum/unit_test/auto_dodge/chance
+
+/// A dodging journeyman of swords with empty hands, wearing armor_type if given.
+/datum/unit_test/auto_dodge/chance/proc/make_recorder(armor_type)
+	var/mob/living/carbon/human/unit_test_dodge_score/defender = allocate(/mob/living/carbon/human/unit_test_dodge_score, centre)
+	defender.cmode = TRUE
+	defender.d_intent = INTENT_DODGE
+	// A new human stands in the feint stance, which adds to the dodge; these tests count from none.
+	defender.rmb_intent = null
+	set_evenly_matched(defender)
+	if(armor_type)
+		defender.equip_to_slot_or_del(allocate(armor_type, centre), ITEM_SLOT_ARMOR)
+	return defender
+
+/datum/unit_test/auto_dodge/chance/proc/make_swordsman()
+	var/mob/living/carbon/human/attacker = make_attacker(EAST)
+	set_evenly_matched(attacker)
+	attacker.put_in_active_hand(allocate(/obj/item/weapon/sword, attacker.loc))
+	attacker.update_a_intents()
+	attacker.used_intent = attacker.possible_a_intents[1]
+	return attacker
+
+/datum/unit_test/auto_dodge/chance/proc/set_evenly_matched(mob/living/fighter)
+	set_speed(fighter, 10)
+	fighter.attributes.raw_attribute_list[STAT_STRENGTH] = 10
+	fighter.attributes.attribute_list[STAT_STRENGTH] = 10
+	fighter.set_skillrank(/datum/attribute/skill/combat/swords, 3)
+
+/// Armor lowers the chance: medium and heavy by their class, any by its weight.
+/datum/unit_test/auto_dodge/chance/armor
+
+/datum/unit_test/auto_dodge/chance/armor/Run()
+	var/mob/living/carbon/human/attacker = make_swordsman()
+	TEST_ASSERT(istype(attacker.used_intent.get_master_item(), /obj/item/weapon/sword), "Test setup: the attack does not use the sword.")
+	TEST_ASSERT_EQUAL(get_score(make_recorder(), attacker), 60, "Wrong chance to dodge without armor.")
+	var/list/expected = list(
+		/obj/item/clothing/armor/leather = 60,
+		/obj/item/clothing/armor/chainmail = 40,
+		/obj/item/clothing/armor/plate = 40,
+	)
+	for(var/armor_type in expected)
+		var/mob/living/carbon/human/unit_test_dodge_score/defender = make_recorder(armor_type)
+		TEST_ASSERT(istype(defender.wear_armor, armor_type), "Test setup: [armor_type] is not worn.")
+		TEST_ASSERT_EQUAL(get_score(defender, attacker), expected[armor_type], "Wrong chance to dodge in [armor_type].")
+
+/// An expert dodges better in light armor at most, and a player's Fast Reflexes come on top.
+/datum/unit_test/auto_dodge/chance/expert
+
+/datum/unit_test/auto_dodge/chance/expert/Run()
+	var/mob/living/carbon/human/attacker = make_swordsman()
+	var/mob/living/carbon/human/unit_test_dodge_score/defender = make_recorder()
+	ADD_TRAIT(defender, TRAIT_DODGEEXPERT, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 75, "Wrong chance for a mindless dodge expert.")
+	defender.mind = allocate(/datum/mind, "auto-dodge-test")
+	var/minded_chance = get_score(defender, attacker)
+	defender.mind = null
+	TEST_ASSERT_EQUAL(minded_chance, 85, "Wrong chance for a dodge expert with Fast Reflexes.")
+
+	var/mob/living/carbon/human/unit_test_dodge_score/armored = make_recorder(/obj/item/clothing/armor/chainmail)
+	ADD_TRAIT(armored, TRAIT_DODGEEXPERT, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT_EQUAL(get_score(armored, attacker), 45, "Mail should cost a dodge expert the bonus and its own penalty, but weigh one step less.")
+
+/// Every dodge in a row makes the next one less likely, up to a limit, and a lull clears that.
+/datum/unit_test/auto_dodge/chance/fatigue
+
+/datum/unit_test/auto_dodge/chance/fatigue/Run()
+	var/mob/living/carbon/human/attacker = make_swordsman()
+	var/mob/living/carbon/human/unit_test_dodge_score/defender = make_recorder()
+	var/list/dodges = list(0, 1, 3, 5, 9)
+	var/list/expected = list(60, 57, 51, 45, 45)
+	for(var/i in 1 to length(dodges))
+		defender.dodge_buildup = DEFENSE_CD_BUILDUP * dodges[i]
+		defender.last_dodge = world.time - DEFENSE_CD_MAX
+		defender.last_score = null
+		defender.attempt_dodge(attack, attacker)
+		TEST_ASSERT_EQUAL(defender.last_score, expected[i], "Wrong chance after [dodges[i]] dodges in a row.")
+	defender.last_dodge = world.time - 6 SECONDS
+	defender.attempt_dodge(attack, attacker)
+	TEST_ASSERT_EQUAL(defender.last_score, 60, "A lull should clear the fatigue.")
+
+/// Skill with the attacking weapon, the stance, the attacker's blessings and what the defender holds all move the chance.
+/datum/unit_test/auto_dodge/chance/modifiers
+
+/datum/unit_test/auto_dodge/chance/modifiers/Run()
+	var/mob/living/carbon/human/attacker = make_swordsman()
+	var/mob/living/carbon/human/unit_test_dodge_score/defender = make_recorder()
+	attacker.set_skillrank(/datum/attribute/skill/combat/swords, 1)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 75, "A worse swordsman should be easier to dodge.")
+	attacker.set_skillrank(/datum/attribute/skill/combat/swords, 3)
+	defender.set_skillrank(/datum/attribute/skill/combat/swords, 1)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 45, "Someone who knows swords less should dodge them worse.")
+	defender.set_skillrank(/datum/attribute/skill/combat/swords, 3)
+
+	set_speed(defender, 12)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 70, "Each point of Speed over the attacker should add 5.")
+	set_speed(defender, 10)
+
+	defender.d_intent = INTENT_PARRY
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 50, "The dodging stance should be worth 10.")
+	defender.d_intent = INTENT_DODGE
+
+	attacker.attributes.add_diceroll_modifier(/datum/diceroll_modifier/guidance)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 50, "Guidance on the attacker should take 10.")
+	attacker.attributes.remove_diceroll_modifier(/datum/diceroll_modifier/guidance)
+
+	var/obj/item/weapon/knife/dagger/held = allocate(/obj/item/weapon/knife/dagger, centre)
+	TEST_ASSERT(defender.put_in_active_hand(held), "Test setup: the defender could not hold the dagger.")
+	var/list/lengths = list(WLENGTH_SHORT, WLENGTH_NORMAL, WLENGTH_LONG, WLENGTH_GREAT)
+	var/list/expected = list(60, 55, 50, 45)
+	for(var/i in 1 to length(lengths))
+		held.wlength = lengths[i]
+		TEST_ASSERT_EQUAL(get_score(defender, attacker), expected[i], "Wrong chance with a held weapon of length [lengths[i]].")
+	held.wlength = WLENGTH_SHORT
+	held.wdodgebonus = 7
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 67, "A held weapon's dodge bonus should count at face value.")
+
+/// The chance stays between its limits, and only the two traits go past them.
+/datum/unit_test/auto_dodge/chance/limits
+
+/datum/unit_test/auto_dodge/chance/limits/Run()
+	var/mob/living/carbon/human/attacker = make_swordsman()
+	var/mob/living/carbon/human/unit_test_dodge_score/defender = make_recorder()
+	set_speed(defender, 20)
+	set_speed(attacker, 1)
+	var/mindless_best = get_score(defender, attacker)
+	defender.mind = allocate(/datum/mind, "auto-dodge-test")
+	var/minded_best = get_score(defender, attacker)
+	set_speed(defender, 1)
+	set_speed(attacker, 20)
+	var/minded_worst = get_score(defender, attacker)
+	defender.mind = null
+	TEST_ASSERT_EQUAL(mindless_best, 80, "Wrong upper limit without a mind.")
+	TEST_ASSERT_EQUAL(minded_best, 90, "Wrong upper limit with a mind.")
+	TEST_ASSERT_EQUAL(minded_worst, 5, "Wrong lower limit with a mind.")
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 5, "Wrong lower limit without a mind.")
+
+	ADD_TRAIT(defender, TRAIT_EVASIVE, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT(get_score(defender, attacker, FALSE) >= 100, "An evasive mob should be certain to dodge, however slow and surprised.")
+	REMOVE_TRAIT(defender, TRAIT_EVASIVE, TRAIT_SOURCE_UNIT_TESTS)
+	ADD_TRAIT(defender, TRAIT_UNDODGING, TRAIT_SOURCE_UNIT_TESTS)
+	set_speed(defender, 20)
+	set_speed(attacker, 1)
+	TEST_ASSERT(get_score(defender, attacker) <= 0, "An undodging mob should never dodge, however fast.")
+
+/// The two traits decide the roll itself, whatever the dice say.
+/datum/unit_test/auto_dodge/traits_decide_rolls
+
+/datum/unit_test/auto_dodge/traits_decide_rolls/Run()
+	var/mob/living/carbon/human/defender = make_defender()
+	var/mob/living/carbon/human/attacker = make_attacker(EAST)
+	for(var/attempt in 1 to 200)
+		TEST_ASSERT(defender.defense_diceroll(defender.get_dodging_score(), attacker) >= DICE_SUCCESS, "An evasive mob lost a dodge roll (attempt [attempt]).")
+	REMOVE_TRAIT(defender, TRAIT_EVASIVE, TRAIT_SOURCE_UNIT_TESTS)
+	ADD_TRAIT(defender, TRAIT_UNDODGING, TRAIT_SOURCE_UNIT_TESTS)
+	for(var/attempt in 1 to 200)
+		TEST_ASSERT(defender.defense_diceroll(defender.get_dodging_score(), attacker) <= DICE_FAILURE, "An undodging mob won a dodge roll (attempt [attempt]).")
 
 /// Four dodges in a row wind a beast; it dodges again after a rest. People tire through stamina instead.
 /datum/unit_test/auto_dodge/beasts_get_winded

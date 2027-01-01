@@ -14,7 +14,7 @@
 	return attack_flag
 
 /proc/legacy_armor_rating_to_tier(rating, max_tier = ARMOR_TIER_BSTEEL)
-	if(!isnum(rating) || rating <= 0)
+	if(!isnum(rating) || rating < ARMOR_RATING_MINIMUM)
 		return ARMOR_TIER_NONE
 	if(rating < 25)
 		return min(ARMOR_TIER_LIGHT, max_tier)
@@ -26,7 +26,7 @@
 
 /proc/normalize_armor_rating(attack_flag, rating)
 	attack_flag = normalize_armor_attack_flag(attack_flag)
-	if(!isnum(rating) || rating <= 0)
+	if(!isnum(rating) || rating < ARMOR_RATING_MINIMUM)
 		return ARMOR_TIER_NONE
 	if(attack_flag in ARMOR_DBLOCK_TYPES)
 		return legacy_armor_rating_to_tier(rating, ARMOR_TIER_BSTEEL)
@@ -47,36 +47,51 @@
 		return ARMOR_TIER_HEAVY
 	return ARMOR_TIER_BSTEEL
 
+/// Returns the penetration left when a long weapon strikes someone standing closer than its reach.
+/proc/get_reach_adjusted_penetration(armor_penetration, mob/living/attacker, mob/living/target, datum/intent/used_intent)
+	if(!attacker || !target || !used_intent || used_intent.reach < PEN_REACH_MINIMUM)
+		return armor_penetration
+	if(target.body_position == LYING_DOWN || get_dist(attacker, target) >= used_intent.reach)
+		return armor_penetration
+	return armor_penetration * PEN_REACH_TOO_CLOSE_MULT
+
+/**
+ * Counts the passthrough points of a slash or stab, from 1 to PEN_PASSTHROUGH_CAP.
+ *
+ * Only meaningful when the penetration tier reaches the armor tier.
+ * Returns 0 when the edge is too dull to penetrate armor at all.
+ */
 /proc/get_pen_info(mob/living/attacker, obj/item/used_weapon, datum/intent/used_intent, armor_penetration = PEN_NONE, armor_rating = 0)
-	// TA-style: passthrough dots = legacy-scale (pen - protection) + stat bonus,
-	// adjusted by sharpness, clamped 1..PEN_PASSTHROUGH_CAP. The result is only
-	// consumed on the penetrating DBLOCK path, hence the clamp floor of 1.
-	var/pen_total = 1
-	if(isnum(armor_penetration) && isnum(armor_rating))
-		// 10 legacy armor points per extra passthrough dot; +1 = baseline dot for penetrating at all
-		pen_total = round((armor_penetration - armor_rating) / 10) + 1
-	var/balance_bonus = 0
-	var/sharpness_bonus = 0
-	if(attacker && used_weapon)
+	var/penetration_tier = normalize_penetration(armor_penetration)
+	var/armor_tier = legacy_armor_rating_to_tier(armor_rating)
+	var/pen_total = (penetration_tier == armor_tier) ? 1 : (2 * (penetration_tier - armor_tier))
+
+	var/use_stats = TRUE
+	if(used_weapon?.max_blade_int && used_weapon.sharpness != IS_BLUNT)
+		var/dullness_ratio = used_weapon.blade_int / used_weapon.max_blade_int
+		if(dullness_ratio < SHARPNESS_TIER2_THRESHOLD)
+			return 0
+		if(dullness_ratio > SHARPNESS_TIER1_THRESHOLD)
+			pen_total += 1
+		else if(dullness_ratio <= SHARPNESS_TIER1_FLOOR)
+			use_stats = FALSE
+
+	if(attacker && used_weapon && use_stats)
+		var/used_stat = GET_MOB_ATTRIBUTE_VALUE(attacker, STAT_STRENGTH)
 		if(used_weapon.wbalance >= HARD_TO_DODGE)
-			balance_bonus = max(GET_MOB_ATTRIBUTE_VALUE(attacker, STAT_SPEED) - 10, 0)
+			used_stat = max(used_stat, GET_MOB_ATTRIBUTE_VALUE(attacker, STAT_SPEED))
+		var/stat_bonus = max(used_stat - 10, 0)
+		if(used_weapon.wbalance < DODGE_CHANCE_NORMAL)
+			stat_bonus += PEN_HEAVY_WEAPON_BONUS
 		else
-			balance_bonus = max(GET_MOB_ATTRIBUTE_VALUE(attacker, STAT_STRENGTH) - 10, 0)
-		if(used_weapon.max_blade_int && used_weapon.sharpness != IS_BLUNT)
-			var/dullness_ratio = used_weapon.blade_int / used_weapon.max_blade_int
-			if(dullness_ratio <= SHARPNESS_TIER2_THRESHOLD)
-				sharpness_bonus = -2
-			else if(dullness_ratio < SHARPNESS_TIER1_THRESHOLD)
-				sharpness_bonus = -1
+			stat_bonus = min(stat_bonus, PEN_STAT_BONUS_CAP)
+		pen_total += stat_bonus
+
 	if(used_intent?.damfactor > 1)
 		pen_total += round((used_intent.damfactor - 1) * 2)
-	// Don't let a dull blade penalize us below what raw stats would give (TA edge-case rule)
-	if(sharpness_bonus < 0 && balance_bonus >= 0 && abs(balance_bonus) <= abs(sharpness_bonus))
-		balance_bonus = 0
-		sharpness_bonus = 0
-	pen_total += balance_bonus + sharpness_bonus
 	return CLAMP(pen_total, 1, PEN_PASSTHROUGH_CAP)
 
+/// Returns how much of [damage] the armor keeps off the body. [pen_info] comes from get_pen_info().
 /proc/get_armor_blocked_damage(attack_flag, armor_rating, armor_penetration = PEN_NONE, damage, pen_info)
 	attack_flag = normalize_armor_attack_flag(attack_flag)
 	var/block_damage = damage || 999
@@ -96,15 +111,18 @@
 			if(penetration_tier == armor_tier)
 				return block_damage * PEN_PROJECTILE_EQUAL_BLOCK_RATIO
 			return block_damage * PEN_PROJECTILE_OVERMATCH_BLOCK_RATIO
-		pen_info = isnull(pen_info) ? 1 : CLAMP(pen_info, 1, PEN_PASSTHROUGH_CAP)
-		return block_damage * max(0, 1 - (pen_info * PEN_PASSTHROUGH_RATIO))
+		if(isnull(pen_info))
+			pen_info = 1
+		if(pen_info <= 0)
+			return block_damage * 10
+		return block_damage * (1 - (PEN_PASSTHROUGH_MINIMUM + min(pen_info, PEN_PASSTHROUGH_CAP) * PEN_PASSTHROUGH_RATIO))
 
 	var/legacy_penetration = isnum(armor_penetration) ? armor_penetration : 0
 	return max(0, armor_rating - legacy_penetration)
 
 /mob/living/proc/run_armor_check(def_zone = null, attack_flag = "blunt", absorb_text = null, soften_text = null, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor = 1, used_weapon, pen_info, mob/living/attacker, datum/intent/used_intent)
 	attack_flag = normalize_armor_attack_flag(attack_flag)
-	var/armor = getarmor(def_zone, attack_flag, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker)
+	var/armor = getarmor(def_zone, attack_flag, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker, used_intent, pen_info)
 	var/blocked = get_armor_blocked_damage(attack_flag, armor, armor_penetration, damage, isnull(pen_info) ? get_pen_info(attacker, used_weapon, used_intent, armor_penetration, armor) : pen_info)
 	var/block_damage = damage || 999
 
@@ -112,7 +130,7 @@
 		apply_status_effect(/datum/status_effect/debuff/stealthcd)
 		mob_timers[MT_SNEAKATTACK] = world.time //Stops you from sneaking after being hit. (Should work!)
 
-	if(armor > 0)
+	if(normalize_armor_rating(attack_flag, armor) > ARMOR_TIER_NONE)
 		if(blocked < block_damage && armor_penetration)
 			to_chat(src, "<span class='danger'>[penetrated_text || "My armor was penetrated!"]</span>")
 			balloon_alert_to_viewers("<font color='#d07171'>armor pierced</font>", balloon_flag = DISABLE_BALLOON_COMBAT, y_offset = -8)
@@ -127,7 +145,7 @@
 	return blocked
 
 
-/mob/living/proc/getarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker)
+/mob/living/proc/getarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker, datum/intent/used_intent, pen_info)
 	return 0
 
 //this returns the mob's protection against eye damage (number between -1 and 2) from bright lights
@@ -451,7 +469,6 @@
 /mob/living/attack_animal(mob/living/simple_animal/M)
 	if(M.swinging)
 		return
-	M.swinging = TRUE
 	M.face_atom(src)
 	if(M.melee_damage_upper == 0)
 		visible_message("<span class='notice'>\The [M] [pick(M.a_intent.attack_verb)] [src].</span>", \
@@ -461,6 +478,7 @@
 		to_chat(M, "<span class='warning'>I don't want to hurt anyone!</span>")
 		return FALSE
 
+	M.swinging = TRUE
 	M.do_attack_animation(src, visual_effect_icon = M.a_intent.animname)
 	if(M.attack_sound)
 		playsound(M, pick(M.attack_sound), 100, FALSE)

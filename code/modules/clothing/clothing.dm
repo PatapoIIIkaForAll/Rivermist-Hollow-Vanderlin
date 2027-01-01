@@ -395,19 +395,39 @@
 		for(var/new_trait in trait_or_traits)
 			REMOVE_CLOTHING_TRAIT(wearer, new_trait)
 
-/obj/item/clothing/atom_break(damage_flag)
-	. = ..()
+/obj/item/clothing/atom_break(damage_flag, silent)
+	// Every further hit on a broken piece comes through here again.
+	if(obj_broken)
+		silent = TRUE
+	var/mob/living/wearer = silent ? null : get_mob_wearing_this()
+	// A worn piece gives its own cue instead of the plain one.
+	. = ..(damage_flag, silent || wearer)
 	if(!damaged_clothes)
 		update_clothes_damaged_state(TRUE)
-	var/brokemessage = FALSE
-	var/list/armorlist = get_armor().get_rating_list()
-	for(var/x in armorlist)
-		if(armorlist[x] > 0)
-			brokemessage = TRUE
-			armorlist[x] = 0
-	if(ismob(loc) && brokemessage)
-		var/mob/M = loc
-		to_chat(M, "ARMOR BROKEN...!")
+	if(wearer)
+		show_worn_break(wearer)
+
+/// Returns whoever has this on, or null if it is only held or not on anyone.
+/obj/item/clothing/proc/get_mob_wearing_this()
+	if(!isliving(loc))
+		return null
+	var/mob/living/holder = loc
+	var/slot = holder.get_slot_by_item(src)
+	if(slot && slot != ITEM_SLOT_HANDS)
+		return holder
+	if(ishuman(holder))
+		var/mob/living/carbon/human/human_holder = holder
+		if(human_holder.skin_armor == src)
+			return holder
+	return null
+
+/// Tells the wearer and everyone around that this piece has just broken.
+/obj/item/clothing/proc/show_worn_break(mob/living/wearer)
+	if(break_sound)
+		playsound(wearer, break_sound, 100, TRUE)
+	var/breaks = gender == PLURAL ? "break" : "breaks"
+	wearer.balloon_alert_to_viewers("<font color='#e03c3c'>[name]<br>[breaks]!</font>", balloon_flag = DISABLE_BALLOON_COMBAT)
+	to_chat(wearer, span_userdanger("My [name] [breaks]!"))
 
 /obj/item/clothing/atom_fix()
 	. = ..()

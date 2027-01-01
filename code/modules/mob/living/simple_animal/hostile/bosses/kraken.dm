@@ -16,6 +16,7 @@
 	maxHealth = 1500
 	melee_damage_lower = 30
 	melee_damage_upper = 45
+	attack_windup = BEAST_HEAVY_WINDUP
 	base_intents = list(/datum/intent/simple/bite/kraken)
 
 	base_constitution = 18

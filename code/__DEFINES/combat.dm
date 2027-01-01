@@ -338,8 +338,9 @@
 #define INTEG_PARRY_DECAY				1 //Integrity loss on parry
 #define INTEG_PARRY_DECAY_NOSHARP		5 //Integrity decay on parry for weapons with no sharpness OR for off-hand parries
 #define SHARPNESS_ONHIT_DECAY			3 //Sharpness loss on parry
-#define SHARPNESS_TIER1_THRESHOLD		0.8 // %-age threshold when damage starts to fall off, your damfactor and STR factor
-#define SHARPNESS_TIER2_THRESHOLD		0.25 // %-age threshold when damage really falls off, base damage of the weapon included.
+#define SHARPNESS_TIER1_THRESHOLD		0.8 // Below this ratio the strength bonus and the intent's damfactor bonus start to fade. Base damage is untouched.
+#define SHARPNESS_TIER1_FLOOR			0.45 // At or below this ratio those bonuses are gone.
+#define SHARPNESS_TIER2_THRESHOLD		0.2 // Below this ratio the base damage of the weapon falls off too.
 
 //attacktype
 #define DULLING_CUT 1
@@ -481,8 +482,40 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 /// If a carbon is thrown at a speed faster than normal and impacts something solid, they take extra damage for every extra speed up to this number (see [/mob/living/carbon/proc/throw_impact])
 #define CARBON_MAX_IMPACT_SPEED_BONUS 5
 
-/// Default penalty for parrying dicerolls, normally lasts PARRYING_PENALTY_COOLDOWN_DURATION
-#define PARRYING_PENALTY 2
+/// A parry or dodge that rolls this or less on 1-100 is a perfect one.
+#define DEFENSE_PERFECT_ROLL 5
+/// A failed parry or dodge that rolls this or more on 1-100 is a fumble.
+#define DEFENSE_FUMBLE_ROLL 96
+/// Percentage points one point of the defender's diceroll modifiers is worth.
+#define DEFENSE_DICE_MODIFIER_STEP 5
+
+// Parry chance, in percentage points. See get_parrying_score() and attempt_parry().
+/// Per point of the defender's skill. A point of the attacker's skill takes 1 off.
+#define PARRY_CHANCE_PER_SKILL 2
+/// Per point of the parrying item's wdefense.
+#define PARRY_CHANCE_PER_WDEFENSE 4
+/// In combat mode with the parry stance.
+#define PARRY_STANCE_BONUS 10
+/// Share of the right-click stance's def_bonus that counts.
+#define PARRY_RMB_BONUS_MULTIPLIER 0.5
+/// Knife or bare hands against anything else.
+#define PARRY_SHORT_GUARD_PENALTY 25
+/// Attacker under Guidance.
+#define PARRY_GUIDANCE_PENALTY 10
+/// Attacker under Fervor.
+#define PARRY_FERVOR_PENALTY 5
+#define PARRY_LYING_PENALTY 20
+#define PARRY_INCAPACITATED_PENALTY 20
+/// Per point of Speed a faster attacker has over the defender, with a fast weapon.
+#define PARRY_FAST_WEAPON_PENALTY 5
+/// Limits of the chance for a defender with a mind.
+#define PARRY_CHANCE_MIN 10
+#define PARRY_CHANCE_MAX 95
+/// Limits of the chance for a defender without a mind.
+#define PARRY_CHANCE_MIN_MINDLESS 0
+#define PARRY_CHANCE_MAX_MINDLESS 80
+/// Taken off the parry chance by every successful parry, until PARRYING_PENALTY_COOLDOWN_DURATION passes without one.
+#define PARRYING_PENALTY 5
 /// Minimum stamina spent on a successful parry after tempo modifiers.
 #define PARRY_STAMINA_MIN 3
 /// Default penalty for dodging dicerolls, normally lasts DODGING_PENALTY_COOLDOWN_DURATION

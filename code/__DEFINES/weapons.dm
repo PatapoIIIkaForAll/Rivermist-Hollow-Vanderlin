@@ -44,7 +44,7 @@
 // ===== AP DEFINES =======
 // Pen values are legacy-scale but tier-aligned: always equal to a PEN_* constant
 // from armor_defines.dm so normalize_penetration() yields the designed tier.
-// Tier design (from Twilight Axis): NONE=training/base cuts, LIGHT=axe chop,
+// Tier design (from Twilight Axis): NONE=training/base cuts, LIGHT=axe/sword chop,
 // MEDIUM=sword thrust/longsword chop, HEAVY=spear/estoc, BSTEEL=halfsword/dagger pick.
 #define AP_AXE_CUT PEN_NONE
 #define AP_AXE_CHOP PEN_LIGHT
@@ -62,7 +62,7 @@
 #define AP_POLEARM_CHOP PEN_LIGHT
 #define AP_GREATAXE_CHOP PEN_MEDIUM
 #define AP_SWORD_THRUST PEN_MEDIUM
-#define AP_SWORD_CHOP PEN_NONE
+#define AP_SWORD_CHOP PEN_LIGHT
 
 //wdefense defines
 #define TERRIBLE_PARRY -1
