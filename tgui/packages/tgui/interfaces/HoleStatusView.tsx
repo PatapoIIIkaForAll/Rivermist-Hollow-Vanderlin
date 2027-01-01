@@ -104,6 +104,7 @@ type OrganData = {
   resource_dependent?: boolean;
   egg_stage?: number;
   is_egg_layer?: boolean;
+  nest_stilled?: boolean;
   /** Most eggs are plain shells: the womb picture uses the clean shell set. */
   shell_eggs?: boolean;
   hatchling_count?: number;
@@ -335,6 +336,7 @@ export type HoleStatusLocale = {
     off: string;
     active: string;
     inactive: string;
+    stilled: string;
     yes: string;
     no: string;
     unknownStage: string;
@@ -1255,6 +1257,16 @@ const OrganSummary = (props: {
           <Box inline bold>
             {organ.clutch_size || 1}
           </Box>
+          {!!organ.nest_stilled && (
+            <>
+              {' | '}
+              {locale.labels.production}
+              {': '}
+              <Box inline bold color="label">
+                {locale.labels.stilled}
+              </Box>
+            </>
+          )}
         </Box>
       )}
       {isWomb && (
@@ -1271,8 +1283,16 @@ const OrganSummary = (props: {
           )}
           {locale.labels.production}
           {': '}
-          <Box inline bold color={organ.is_egg_layer ? 'good' : 'label'}>
-            {organ.is_egg_layer ? locale.labels.active : locale.labels.inactive}
+          <Box
+            inline
+            bold
+            color={organ.is_egg_layer && !organ.nest_stilled ? 'good' : 'label'}
+          >
+            {!organ.is_egg_layer
+              ? locale.labels.inactive
+              : organ.nest_stilled
+                ? locale.labels.stilled
+                : locale.labels.active}
           </Box>
         </Box>
       )}

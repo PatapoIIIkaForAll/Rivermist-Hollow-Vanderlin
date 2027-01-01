@@ -115,12 +115,13 @@ GLOBAL_VAR_INIT(food_recipe_indexes_built, FALSE)
 /obj/item/proc/get_preparation_lines()
 	. = list()
 	ensure_food_recipe_indexes()
+	var/recipe_type = get_recipe_type()
 	var/list/by_verb = list()
 
-	for(var/datum/container_craft/recipe as anything in GLOB.craft_recipes_by_ingredient[type])
+	for(var/datum/container_craft/recipe as anything in GLOB.craft_recipes_by_ingredient[recipe_type])
 		LAZYADDASSOCLIST(by_verb, recipe.get_craft_verb(), recipe.get_result_name())
 	for(var/wildcard in GLOB.craft_recipes_by_wildcard)
-		if(!ispath(type, wildcard))
+		if(!ispath(recipe_type, wildcard))
 			continue
 		for(var/datum/container_craft/recipe as anything in GLOB.craft_recipes_by_wildcard[wildcard])
 			LAZYADDASSOCLIST(by_verb, recipe.get_craft_verb(), recipe.get_result_name())
@@ -131,7 +132,7 @@ GLOBAL_VAR_INIT(food_recipe_indexes_built, FALSE)
 			continue
 		. += "[capitalize(craft_verb)] into: [english_list(unique_list(results))]."
 
-	var/list/worked = GLOB.handcraft_results_by_ingredient[type]
+	var/list/worked = GLOB.handcraft_results_by_ingredient[recipe_type]
 	if(length(worked))
 		. += "Work by hand into: [english_list(unique_list(worked))]."
 

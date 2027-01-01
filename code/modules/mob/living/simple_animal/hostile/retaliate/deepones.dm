@@ -119,6 +119,7 @@
 	desc = "A more powerful servant of the deep, glowing with eldritch energy."
 	melee_damage_lower = 30
 	melee_damage_upper = 40
+	attack_windup = BEAST_HEAVY_WINDUP
 	maxHealth = 200
 	health = 200
 	SET_BASE_PIXEL(-16, 0)

@@ -235,6 +235,9 @@
 	// Remove the cache, since it's invalid if we get to this point.
 	fdel("[ASSET_CROSS_ROUND_SMART_CACHE_DIRECTORY]/spritesheet_cache.[name].json")
 
+	// rust-g does not create the output folder and reports no error when it is missing. The real css is written below.
+	rustg_file_write("", "data/spritesheets/spritesheet_[name].css")
+
 	var/do_cache = CONFIG_GET(flag/smart_cache_assets) || force_cache
 	var/data_out
 	if(yield || !isnull(job_id))

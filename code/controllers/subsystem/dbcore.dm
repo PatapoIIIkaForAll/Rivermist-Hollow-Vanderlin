@@ -295,6 +295,8 @@ Delayed insert mode was removed in mysql 7 and only works with MyISAM type table
 /datum/controller/subsystem/dbcore/proc/MassInsert(table, list/rows, duplicate_key = FALSE, ignore_errors = FALSE, delayed = FALSE, warn = FALSE, async = TRUE, special_columns = null)
 	if (!table || !rows || !istype(rows))
 		return
+	if (!length(rows)) // Nothing to insert; a query without values is a syntax error
+		return TRUE
 
 	// Prepare column list
 	var/list/columns = list()

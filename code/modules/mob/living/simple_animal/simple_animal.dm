@@ -159,6 +159,8 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	var/drops_without_meals = FALSE //RMH EDITED
 
 	var/swinging = FALSE
+	/// Deciseconds this animal winds up before a blow lands, when that is longer than its intent's own swingdelay.
+	var/attack_windup = 0
 
 	buckle_lying = FALSE
 	cmode = 1

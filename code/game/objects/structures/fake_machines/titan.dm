@@ -294,6 +294,7 @@ GLOBAL_LIST_EMPTY(roundstart_court_agents)
 				obj.completed = TRUE
 			if(!SSmapping.retainer.head_rebel_decree)
 				user.mind.adjust_triumphs(1)
+				SSround_control.end_from_play("The peasant rebels took control of the throne, hail the new community!")
 			SSmapping.retainer.head_rebel_decree = TRUE
 	GLOB.lord_decrees += message
 	rmh_get_law_documents().has_publication = TRUE

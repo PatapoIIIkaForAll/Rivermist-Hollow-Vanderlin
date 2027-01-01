@@ -51,6 +51,73 @@
 	TEST_ASSERT(victim.buckled != captor, "Awake prey should slip off after enough struggling.")
 	TEST_ASSERT_NULL(captor.kidnap_carry, "Slipping off should end the carry.")
 
+/// A wounding weapon blow, past the dodge and parry rolls.
+/proc/defeat_captor_unit_strike(mob/living/carbon/human/captor, mob/living/carbon/human/rescuer, obj/item/blade)
+	rescuer.forceMove(get_turf(captor))
+	rescuer.put_in_active_hand(blade)
+	rescuer.update_a_intents()
+	captor.set_damage_attack_context(rescuer)
+	captor.attacked_by(blade, rescuer)
+	captor.clear_damage_attack_context()
+
+/datum/unit_test/defeat_captor_blow_breaks_carry
+
+/datum/unit_test/defeat_captor_blow_breaks_carry/Run()
+	var/mob/living/carbon/human/captor = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/rescuer = allocate(/mob/living/carbon/human, run_loc_floor_top_right)
+	var/obj/item/weapon/knife/dagger/blade = allocate(/obj/item/weapon/knife/dagger, run_loc_floor_top_right)
+	defeat_unit_place_adjacent(victim, captor, run_loc_floor_bottom_left)
+	captor.kidnap_lair_tag = "unit_test_shared"
+	captor.kidnap_captivity_profile = /datum/defeat_captivity_profile/shared/unit_test
+	defeat_captor_unit_prey(victim, captor)
+
+	TEST_ASSERT(captor.try_lift_kidnap_prey(victim, null), "Setup: the captor should lift its prey.")
+	var/datum/kidnap_carry/carry = captor.kidnap_carry
+	TEST_ASSERT(captor.can_continue_kidnap_carry(carry), "An unhurt captor should carry on.")
+	captor.apply_damage(10, BRUTE, BODY_ZONE_CHEST, 10)
+	TEST_ASSERT(captor.can_continue_kidnap_carry(carry), "A blow the armor stops should not break the carry.")
+	defeat_captor_unit_strike(captor, rescuer, blade)
+	TEST_ASSERT(!captor.can_continue_kidnap_carry(carry), "A wounding blow to a humanoid captor should break the carry.")
+	carry.drop_victim()
+	carry = null
+
+	captor.kidnap_lift_after = 0
+	rescuer.forceMove(run_loc_floor_top_right)
+	sleep(1)
+	TEST_ASSERT(captor.recent_damage_source_time < world.time, "Setup: the earlier blow should be over.")
+	INVOKE_ASYNC(captor, TYPE_PROC_REF(/mob/living, try_lift_kidnap_prey), victim, null)
+	TEST_ASSERT_NULL(captor.kidnap_carry, "Setup: lifting should take time.")
+	sleep(0.5 SECONDS)
+	captor.apply_damage(10, BRUTE, BODY_ZONE_CHEST)
+	for(var/i in 1 to 80)
+		if(captor.kidnap_carry)
+			break
+		sleep(1)
+	TEST_ASSERT_NOTNULL(captor.kidnap_carry, "Setup: the lift should finish.")
+	TEST_ASSERT(!captor.can_continue_kidnap_carry(captor.kidnap_carry), "A blow landed during the lift should break the carry.")
+
+/datum/unit_test/defeat_captor_blow_breaks_haul
+	needs_pocket_space = TRUE
+
+/datum/unit_test/defeat_captor_blow_breaks_haul/Run()
+	allocate(/obj/effect/landmark/kidnap/entrance/unit_test, get_step(run_loc_floor_bottom_left, EAST))
+	var/mob/living/carbon/human/captor = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/rescuer = allocate(/mob/living/carbon/human, run_loc_floor_top_right)
+	var/obj/item/weapon/knife/dagger/blade = allocate(/obj/item/weapon/knife/dagger, run_loc_floor_top_right)
+	defeat_unit_place_adjacent(victim, captor, run_loc_floor_bottom_left)
+	captor.kidnap_lair_tag = "unit_test_kidnap_lair"
+	defeat_captor_unit_prey(victim, captor)
+
+	INVOKE_ASYNC(captor, TYPE_PROC_REF(/mob/living, try_kidnap_defeated_prey), victim)
+	sleep(0.5 SECONDS)
+	TEST_ASSERT_EQUAL(victim.get_kidnap_reserver(), captor, "Setup: the haul should be running.")
+	defeat_captor_unit_strike(captor, rescuer, blade)
+	sleep(KIDNAP_HAUL_TIME)
+	TEST_ASSERT_NULL(victim.GetComponent(/datum/component/kidnap_captivity), "A wounding blow to a humanoid captor should stop the haul.")
+	TEST_ASSERT_NULL(victim.get_kidnap_reserver(), "A stopped haul should free the reservation.")
+
 /datum/unit_test/defeat_captor_roadside_frame
 
 /datum/unit_test/defeat_captor_roadside_frame/Run()

@@ -90,3 +90,39 @@
 	var/obj/effect/abstract/holiday_decor/fir/fir_marker = allocate(/obj/effect/abstract/holiday_decor/fir, run_loc_floor_bottom_left)
 	TEST_ASSERT(istype(fir_marker.decoration, /obj/structure/flora/tree/fir), "A fir marker put up [fir_marker.decoration ? fir_marker.decoration.type : "nothing"] during its holiday")
 	TEST_ASSERT_EQUAL(fir_marker.decoration.pixel_x, initial(fir_marker.decoration.pixel_x), "A fir marker that was not moved shifted its fir")
+
+/// Structures and holiday spawners take the look of the holiday that runs, and stay plain without a runtime when none does.
+/datum/unit_test/holiday_decor/looks_at_creation
+
+/datum/unit_test/holiday_decor/looks_at_creation/Run()
+	var/list/dressed_types = list(/obj/structure/fake_machine/heraldboard, /obj/structure/fluff/littlebanners, /obj/structure/fluff/littlebanners/greenblue)
+	var/list/plain_types = list(/obj/structure/chair, /obj/structure/fake_machine/heraldboard/wall)
+	var/list/spawner_types = typesof(/obj/effect/landmark/holiday_spawner)
+
+	GLOB.holiday_decor_override = HOLIDAY_DECOR_OFF
+	TEST_ASSERT_NULL(SSseason.get_active_holiday(), "A holiday runs with holiday decorations turned off")
+	for(var/obj/structure/structure_type as anything in dressed_types + plain_types)
+		var/obj/structure/structure = allocate(structure_type)
+		TEST_ASSERT(structure.icon_state != "new-year", "[structure_type] has a holiday sprite with no holiday running")
+	for(var/spawner_type in spawner_types)
+		TEST_ASSERT_EQUAL(spawn_from(spawner_type), 0, "[spawner_type] made something with no holiday running")
+
+	GLOB.holiday_decor_override = DECOR_HOLIDAY_WINTER
+	for(var/obj/structure/structure_type as anything in dressed_types)
+		var/obj/structure/structure = allocate(structure_type)
+		TEST_ASSERT_EQUAL(structure.icon_state, "new-year", "[structure_type] did not take the sprite of the winter holidays")
+	for(var/obj/structure/structure_type as anything in plain_types)
+		var/obj/structure/structure = allocate(structure_type)
+		TEST_ASSERT(structure.icon_state != "new-year", "[structure_type] took a holiday sprite it does not have")
+	for(var/spawner_type in spawner_types)
+		// The bare parent has nothing to make.
+		var/expected = spawner_type == /obj/effect/landmark/holiday_spawner ? 0 : 1
+		TEST_ASSERT_EQUAL(spawn_from(spawner_type), expected, "[spawner_type] made the wrong number of things during the winter holidays")
+
+/// Creates a spawner on an empty turf and returns how many items it made there.
+/datum/unit_test/holiday_decor/looks_at_creation/proc/spawn_from(spawner_type)
+	. = 0
+	allocate(spawner_type, run_loc_floor_top_right)
+	for(var/obj/item/made in run_loc_floor_top_right)
+		.++
+		qdel(made)

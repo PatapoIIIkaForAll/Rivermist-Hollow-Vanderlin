@@ -74,7 +74,8 @@
 	recent_attacker_damage_mob_type = attacker.type
 	recent_attacker_damage_name = attacker.name
 	recent_attacker_damage_is_player_controlled = !!attacker.ckey
-	recent_attacker_damage_is_human = ishumannorthern(attacker)
+	// Every player's body has this plain type, so fearing one risen as a zombie would mean fearing everyone.
+	recent_attacker_damage_is_human = ishumannorthern(attacker) || attacker.type == /mob/living/carbon/human
 
 /mob/living/proc/record_recent_damage_source(damagetype, amount)
 	if(amount <= 0)

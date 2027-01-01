@@ -27,8 +27,9 @@
 	var/bloodcolor = COLOR_BLOOD
 	if(owner)
 		bloodcolor = owner.get_blood_type()?.color || COLOR_BLOOD
-	else if(original_owner)
-		bloodcolor = original_owner.get_blood_type()?.color || COLOR_BLOOD
+	else
+		var/mob/living/carbon/former_owner = original_owner?.resolve()
+		bloodcolor = former_owner?.get_blood_type()?.color || COLOR_BLOOD
 	var/obj/item/held_item = user.get_active_held_item()
 	if(isanimal(user))
 		visible_message("[user] begins to eat \the [src].")

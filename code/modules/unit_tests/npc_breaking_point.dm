@@ -19,6 +19,35 @@
 	TEST_ASSERT(!goblin.surrendering, "An untied captive must stop surrendering.")
 	TEST_ASSERT(!HAS_TRAIT(goblin, TRAIT_PACIFISM), "An untied captive must fight again.")
 
+/datum/unit_test/npc_yield_can_be_finished_off
+
+/datum/unit_test/npc_yield_can_be_finished_off/Run()
+	for(var/npc_type in list(/mob/living/carbon/human/species/goblin/npc, /mob/living/carbon/human/species/orc/npc, /mob/living/carbon/human/species/rousman/npc))
+		var/mob/living/carbon/human/npc = allocate(npc_type)
+		npc.apply_status_effect(/datum/status_effect/npc_yield)
+		TEST_ASSERT(!HAS_TRAIT(npc, TRAIT_NODEATH), "[npc_type]: a yield must not protect from death.")
+		TEST_ASSERT_NULL(npc.has_status_effect(/datum/status_effect/defeat_knockout), "[npc_type]: a yield is not a defeat.")
+		var/blood_before = npc.blood_volume
+		npc.bleed(20)
+		TEST_ASSERT_EQUAL(npc.blood_volume, blood_before, "[npc_type]: a yielding mob nobody hurts must not bleed out.")
+
+		npc.apply_damage(5, BRUTE, BODY_ZONE_CHEST)
+		npc.bleed(20)
+		TEST_ASSERT(npc.blood_volume < blood_before, "[npc_type]: a mob hurt after it yielded must bleed.")
+
+		npc.setToxLoss(npc.npc_death_damage)
+		TEST_ASSERT_EQUAL(npc.stat, DEAD, "[npc_type]: a yielding mob past its death damage must die.")
+
+/datum/unit_test/player_yield_stops_bleeding
+
+/datum/unit_test/player_yield_stops_bleeding/Run()
+	var/mob/living/carbon/human/yielder = allocate(/mob/living/carbon/human)
+	yielder.surrender()
+	yielder.apply_damage(5, BRUTE, BODY_ZONE_CHEST)
+	var/blood_before = yielder.blood_volume
+	yielder.bleed(20)
+	TEST_ASSERT_EQUAL(yielder.blood_volume, blood_before, "The yield a character chooses must keep stopping its bleeding.")
+
 /datum/unit_test/npc_breaking_point_roll
 
 /datum/unit_test/npc_breaking_point_roll/Run()

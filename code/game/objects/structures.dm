@@ -261,7 +261,10 @@
 /// Returns the value corresponding to the key from `holiday_icon_states` or nothing.
 /obj/structure/proc/get_holiday_sprite()
 	PROTECTED_PROC(TRUE)
-	return src.holiday_icon_states[SSseason.get_active_holiday().id]
+	if(!length(src.holiday_icon_states)) // Most structures; spares every one of them a look at the date
+		return
+	var/datum/decor_holiday/holiday = SSseason.get_active_holiday()
+	return holiday && src.holiday_icon_states[holiday.id]
 
 /// Proceed to apply the holiday sprite to the structure.
 /// If there is no sprite, the standard one remains, or the one overridden in the descendants.

@@ -37,6 +37,7 @@ GLOBAL_LIST_INIT(valid_honse_colors, list("White" = COLOR_WHITE, "Gray" = COLOR_
 	attack_verb_simple = "kicks"
 	melee_damage_lower = 50
 	melee_damage_upper = 70
+	attack_windup = BEAST_HEAVY_WINDUP
 	retreat_distance = 0
 	minimum_distance = 10
 	base_speed = 15
@@ -236,6 +237,7 @@ GLOBAL_LIST_INIT(valid_honse_colors, list("White" = COLOR_WHITE, "Gray" = COLOR_
 	mob_size = MOB_SIZE_SMALL
 	melee_damage_lower = 1
 	melee_damage_upper = 6
+	attack_windup = 0
 	base_constitution = 5
 	base_strength = 5
 	base_speed = 5

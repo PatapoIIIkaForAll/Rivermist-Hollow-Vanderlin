@@ -31,6 +31,7 @@
 	maxHealth = BOAR_HEALTH
 	melee_damage_lower = 30
 	melee_damage_upper = 40
+	attack_windup = BEAST_HEAVY_WINDUP
 	vision_range = 7
 	aggro_vision_range = 9
 	environment_smash = ENVIRONMENT_SMASH_STRUCTURES

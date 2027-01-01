@@ -40,13 +40,13 @@
 	ADD_TRAIT(attacker, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 	TEST_ASSERT(attacker.dual_wielding_check(), "Test setup: the attacker is not dual wielding.")
 
-	// A score of 10 passes about half the time; twice in a row about a quarter.
+	// A chance of 50 passes half the time; twice in a row about a quarter.
 	var/plain = 0
 	var/against_dual = 0
 	for(var/roll in 1 to 600)
-		if(defender.defense_diceroll(10, null) >= DICE_SUCCESS)
+		if(defender.defense_diceroll(50, null) >= DICE_SUCCESS)
 			plain++
-		if(defender.defense_diceroll(10, attacker) >= DICE_SUCCESS)
+		if(defender.defense_diceroll(50, attacker) >= DICE_SUCCESS)
 			against_dual++
 	TEST_ASSERT(against_dual < plain * 0.75, "Defending against a dual-wielder passed [against_dual] of 600 rolls, against [plain] without; it should be about half.")
 

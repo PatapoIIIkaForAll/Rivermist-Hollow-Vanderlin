@@ -1,6 +1,9 @@
 /// Seconds an ip-api lookup may take before it counts as a connection error.
 #define OVERWATCH_API_TIMEOUT 10
 
+/// Whether Overwatch may send the address of each person who joins to ip-api.com.
+/datum/config_entry/flag/overwatch_web_lookup
+
 SUBSYSTEM_DEF(overwatch)
 	name = "Overwatch"
 	init_order = INIT_ORDER_OW
@@ -19,6 +22,7 @@ SUBSYSTEM_DEF(overwatch)
 	var/list/tgui_panel_asn_data = list()
 	var/list/tgui_panel_wl_data = list()
 
+	/// People who came in while Overwatch was off, to be checked once it is turned on
 	var/list/client/postponed_client_queue = list()
 
 /datum/controller/subsystem/overwatch/Initialize(timeofday)
@@ -48,6 +52,9 @@ SUBSYSTEM_DEF(overwatch)
 	if(!.)
 		return
 
+	if(!CONFIG_GET(flag/overwatch_web_lookup))
+		log_world("Overwatch: OVERWATCH_WEB_LOOKUP is off, so no address is sent to ip-api.com. The proxy check and the bans by provider do nothing.")
+
 	tgui_panel_asn_data = GetAsnBanlistDatabase()
 	tgui_panel_wl_data = GetWhitelistDatabase()
 
@@ -58,6 +65,14 @@ SUBSYSTEM_DEF(overwatch)
 		HandleClientAccessCheck(C, postponed = TRUE)
 		HandleASNbanCheck(C, postponed = TRUE)
 		CHECK_TICK
+
+/// Remembers someone for when Overwatch is turned on, and forgets those who have left.
+/datum/controller/subsystem/overwatch/proc/postpone_check(client/C)
+	if(!CONFIG_GET(flag/sql_enabled)) // It never will be
+		postponed_client_queue.Cut()
+		return
+	list_clear_nulls(postponed_client_queue)
+	postponed_client_queue |= C
 
 /datum/controller/subsystem/overwatch/proc/CheckDBCon()
 	if(is_active)
@@ -78,20 +93,23 @@ SUBSYSTEM_DEF(overwatch)
 	var/_ip_addr = C.address
 
 	if(!is_active)
-		postponed_client_queue.Add(C)
+		postpone_check(C)
 		return
 
 	if(!CheckDBCon())
 		return
 
-	C.ip_info.is_whitelisted = CheckWhitelist(C.ckey)
+	var/is_whitelisted = CheckWhitelist(C.ckey)
+	if(QDELETED(C)) // Left while the query ran
+		return
+	C.ip_info.is_whitelisted = is_whitelisted
 
 	if(!_ip_addr || _ip_addr == "127.0.0.1")
 		return
 
 	var/list/response = GetAPIresponse(_ip_addr, C)
 
-	if(!response || !C)
+	if(!response || QDELETED(C))
 		return
 
 	C.ip_info.ip = _ip_addr
@@ -104,6 +122,9 @@ SUBSYSTEM_DEF(overwatch)
 	return
 
 /datum/controller/subsystem/overwatch/proc/GetAPIresponse(ip, client/C = null)
+	if(!CONFIG_GET(flag/overwatch_web_lookup))
+		return
+
 	var/list/response = LoadCachedData(ip)
 
 	if(response && C)
@@ -163,16 +184,26 @@ SUBSYSTEM_DEF(overwatch)
 	if(C.ip_info.is_whitelisted)
 		return TRUE
 
+	// The checks below stand in for a lookup that failed, and ask other sites.
+	if(!CONFIG_GET(flag/overwatch_web_lookup))
+		return TRUE
+
 	if(C.ip_info.is_loaded)
 		if(!C.ip_info.ip_proxy && !C.ip_info.ip_hosting)
 			return TRUE
 		return FALSE
 
-	if(FetchPlayerAge(C) <= minimum_player_age)
+	var/player_age = FetchPlayerAge(C)
+	if(QDELETED(C))
+		return TRUE
+	if(player_age <= minimum_player_age)
 		log_access("[C.ckey]'s account is under the minimum player age, adding into the interview queue")
 		return FALSE
 
-	if(CheckActiveBans(C))
+	var/has_active_bans = CheckActiveBans(C)
+	if(QDELETED(C))
+		return TRUE
+	if(has_active_bans)
 		log_access("[C.ckey] has 2 or more active perma bans and has been added to the interview queue.")
 		return FALSE
 
@@ -186,7 +217,7 @@ SUBSYSTEM_DEF(overwatch)
 		return
 
 	var/datum/DBQuery/query = SSdbcore.NewQuery(
-		"SELECT ckey FROM overwatch_whitelist WHERE ckey = :ckey",
+		"SELECT ckey FROM [format_table_name("overwatch_whitelist")] WHERE ckey = :ckey",
 		list("ckey" = ckey)
 	)
 	query.Execute()
@@ -209,10 +240,10 @@ SUBSYSTEM_DEF(overwatch)
 	if(!CheckDBCon())
 		return
 
-	if(C.ip_info.is_whitelisted)
+	if(C.ip_info.is_whitelisted || !CONFIG_GET(flag/overwatch_web_lookup))
 		return
 
-	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT `asn` FROM overwatch_asn_ban WHERE asn = :asn", list("asn" = C.ip_info.ip_as))
+	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT `asn` FROM [format_table_name("overwatch_asn_ban")] WHERE asn = :asn", list("asn" = C.ip_info.ip_as))
 	query.Execute()
 
 	if(query.NextRow())
@@ -228,7 +259,7 @@ SUBSYSTEM_DEF(overwatch)
 	if(!CheckDBCon())
 		return FALSE
 
-	var/datum/DBQuery/_Cache_select_query = SSdbcore.NewQuery("SELECT response FROM overwatch_ip_cache WHERE ip = :ip", list("ip" = ip))
+	var/datum/DBQuery/_Cache_select_query = SSdbcore.NewQuery("SELECT response FROM [format_table_name("overwatch_ip_cache")] WHERE ip = :ip", list("ip" = ip))
 	_Cache_select_query.Execute()
 
 	if(!_Cache_select_query.NextRow())
@@ -247,7 +278,7 @@ SUBSYSTEM_DEF(overwatch)
 		return FALSE
 
 	var/datum/DBQuery/_Cache_insert_query = SSdbcore.NewQuery({"
-		INSERT INTO overwatch_ip_cache (ip, response)
+		INSERT INTO [format_table_name("overwatch_ip_cache")] (ip, response)
 		VALUES (:ip, :raw_response)
 		ON DUPLICATE KEY UPDATE
 		response = :raw_response"},
@@ -267,7 +298,7 @@ SUBSYSTEM_DEF(overwatch)
 	if(!ckey)
 		return
 
-	var/datum/DBQuery/_Whitelist_Query = SSdbcore.NewQuery("INSERT INTO overwatch_whitelist (`ckey`, `a_ckey`, `timestamp`) VALUES (:ckey, :admin_ckey, Now())", list("ckey" = ckey, "admin_ckey" = Admin.ckey))
+	var/datum/DBQuery/_Whitelist_Query = SSdbcore.NewQuery("INSERT INTO [format_table_name("overwatch_whitelist")] (`ckey`, `a_ckey`, `timestamp`) VALUES (:ckey, :admin_ckey, Now())", list("ckey" = ckey, "admin_ckey" = Admin.ckey))
 	_Whitelist_Query.Execute()
 	qdel(_Whitelist_Query)
 
@@ -283,7 +314,7 @@ SUBSYSTEM_DEF(overwatch)
 	if(!CheckWhitelist(ckey))
 		return
 
-	var/datum/DBQuery/_Whitelist_Query = SSdbcore.NewQuery("DELETE FROM overwatch_whitelist WHERE `ckey` = :ckey", list("ckey" = ckey))
+	var/datum/DBQuery/_Whitelist_Query = SSdbcore.NewQuery("DELETE FROM [format_table_name("overwatch_whitelist")] WHERE `ckey` = :ckey", list("ckey" = ckey))
 	_Whitelist_Query.Execute()
 	qdel(_Whitelist_Query)
 
@@ -293,7 +324,7 @@ SUBSYSTEM_DEF(overwatch)
 	return TRUE
 
 /datum/controller/subsystem/overwatch/proc/GetWhitelistDatabase()
-	var/datum/DBQuery/_Whitelist_DB_Select_Query = SSdbcore.NewQuery("SELECT `ckey`, `a_ckey`, `timestamp` from overwatch_whitelist")
+	var/datum/DBQuery/_Whitelist_DB_Select_Query = SSdbcore.NewQuery("SELECT `ckey`, `a_ckey`, `timestamp` from [format_table_name("overwatch_whitelist")]")
 	_Whitelist_DB_Select_Query.Execute()
 
 	var/list/result = list()
@@ -323,11 +354,13 @@ SUBSYSTEM_DEF(overwatch)
 		return
 
 	var/list/response = GetAPIresponse(ip)
+	if(!response)
+		return
 
 	var/ip_as = response["as"]
 
 	var/datum/DBQuery/_ASban_Insert_Query = SSdbcore.NewQuery(
-		"INSERT INTO overwatch_asn_ban (`ip`, `asn`, `a_ckey`, `timestamp`) VALUES (:ip, :ip_as, :admin_ckey, Now())",
+		"INSERT INTO [format_table_name("overwatch_asn_ban")] (`ip`, `asn`, `a_ckey`, `timestamp`) VALUES (:ip, :ip_as, :admin_ckey, Now())",
 		list(
 			"ip" = ip,
 			"ip_as" = ip_as,
@@ -349,7 +382,7 @@ SUBSYSTEM_DEF(overwatch)
 	if(!check_rights(R_SERVER, TRUE))
 		return
 
-	var/datum/DBQuery/_ASban_Delete_Query = SSdbcore.NewQuery("DELETE FROM overwatch_asn_ban WHERE `asn` = :asn", list("asn" = ip_as))
+	var/datum/DBQuery/_ASban_Delete_Query = SSdbcore.NewQuery("DELETE FROM [format_table_name("overwatch_asn_ban")] WHERE `asn` = :asn", list("asn" = ip_as))
 	_ASban_Delete_Query.Execute()
 	qdel(_ASban_Delete_Query)
 
@@ -360,7 +393,7 @@ SUBSYSTEM_DEF(overwatch)
 
 
 /datum/controller/subsystem/overwatch/proc/GetAsnBanlistDatabase()
-	var/datum/DBQuery/_ASN_Banlist_Select_Query = SSdbcore.NewQuery("SELECT `asn`, `timestamp`, `a_ckey` from overwatch_asn_ban")
+	var/datum/DBQuery/_ASN_Banlist_Select_Query = SSdbcore.NewQuery("SELECT `asn`, `timestamp`, `a_ckey` from [format_table_name("overwatch_asn_ban")]")
 	_ASN_Banlist_Select_Query.Execute()
 
 	var/list/result = list()
@@ -379,6 +412,8 @@ SUBSYSTEM_DEF(overwatch)
 
 
 /datum/controller/subsystem/overwatch/proc/HandleClientAccessCheck(client/C, postponed = 0)
+	if(QDELETED(C))
+		return FALSE
 	if(!SSoverwatch.CheckForAccess(C) && !(C.ckey in GLOB.admin_datums))
 		if(!postponed)
 			C.log_client_to_db_connection_log()
@@ -389,7 +424,9 @@ SUBSYSTEM_DEF(overwatch)
 	return FALSE
 
 /datum/controller/subsystem/overwatch/proc/HandleASNbanCheck(client/C, postponed = 0)
-	if(!SSoverwatch.CheckASNban(C) && !(C.ckey in GLOB.admin_datums))
+	if(QDELETED(C))
+		return FALSE
+	if(!SSoverwatch.CheckASNban(C) && !QDELETED(C) && !(C.ckey in GLOB.admin_datums))
 		if(!postponed)
 			C.log_client_to_db_connection_log()
 		log_access(span_notice("Overwatch: Failed Login: [C.key]/[C.ckey]([C.address])([C.computer_id]) failed to pass ASN ban check."))
@@ -398,6 +435,8 @@ SUBSYSTEM_DEF(overwatch)
 
 /datum/controller/subsystem/overwatch/proc/FetchPlayerAge(client/C, connection_data)
 	var/cached_player_age = C.set_client_age_from_db(connection_data) //we have to cache this because other shit may change it and we need it's current value now down below.
+	if(QDELETED(C))
+		return
 	if (isnum(cached_player_age) && cached_player_age == -1)
 		C.account_join_date = C.findJoinDate()
 		if(C.account_join_date)

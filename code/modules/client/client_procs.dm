@@ -1144,6 +1144,8 @@ GLOBAL_LIST_EMPTY(respawncounts)
 	failed = SSoverwatch.HandleClientAccessCheck(src)
 	if(!failed)
 		SSoverwatch.HandleASNbanCheck(src)
+	if(QDELETED(src)) // The checks sleep
+		return
 
 	var/string
 	if(ip_info)

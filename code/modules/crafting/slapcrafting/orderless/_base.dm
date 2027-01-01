@@ -39,12 +39,13 @@
 /datum/orderless_slapcraft/proc/check_start(obj/item/attacking_item, obj/item/attacked_item, mob/user)
 	if(!istype(attacked_item, starting_item))
 		return FALSE
+	var/attacking_type = attacking_item.get_recipe_type()
 	for(var/obj/item/item as anything in requirements)
 		if(islist(item))
 			for(var/listed_item in item)
-				if(istype(attacking_item, listed_item))
+				if(ispath(attacking_type, listed_item))
 					return TRUE
-		if(istype(attacking_item, item))
+		else if(ispath(attacking_type, item))
 			return TRUE
 	return FALSE
 
@@ -65,10 +66,11 @@
 	if(HAS_TRAIT(user, TRAIT_QUICK_HANDS))
 		modified_action_time *= 0.9
 
+	var/attacking_type = attacking_item.get_recipe_type()
 	for(var/requirement in requirements)
 		if(islist(requirement))
 			for(var/listed_item in requirement)
-				if(!istype(attacking_item, listed_item))
+				if(!ispath(attacking_type, listed_item))
 					continue
 				if(!do_after(user, modified_action_time, hosted_source))
 					return
@@ -85,7 +87,7 @@
 					qdel(attacking_item)
 				break
 
-		if(istype(attacking_item, requirement))
+		else if(ispath(attacking_type, requirement))
 			if(!do_after(user, modified_action_time, hosted_source))
 				return
 			playsound(user, process_sound, 30, TRUE, -1)

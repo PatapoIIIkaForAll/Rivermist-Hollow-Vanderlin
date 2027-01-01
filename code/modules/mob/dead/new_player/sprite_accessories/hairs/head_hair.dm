@@ -27,21 +27,21 @@
 
 	var/mob/living/carbon/H = bodypart.owner
 	if(!H)
-		H = bodypart.original_owner
+		H = bodypart.original_owner?.resolve()
 
-	if(H.head)
+	if(H?.head)
 		var/obj/item/I = H.head
 		if(isclothing(I))
 			var/obj/item/clothing/C = I
 			dynamic_hair_suffix = C.dynamic_hair_suffix
 
-	if(H.wear_mask)
+	if(H?.wear_mask)
 		var/obj/item/I = H.wear_mask
 		if(!dynamic_hair_suffix && isclothing(I)) //head > mask in terms of head hair
 			var/obj/item/clothing/C = I
 			dynamic_hair_suffix = C.dynamic_hair_suffix
 
-	if(H.wear_neck)
+	if(H?.wear_neck)
 		var/obj/item/I = H.wear_neck
 		if(!dynamic_hair_suffix && isclothing(I)) //head > mask in terms of head hair
 			var/obj/item/clothing/C = I
@@ -65,21 +65,21 @@
 
 	var/mob/living/carbon/H = bodypart.owner
 	if(!H)
-		H = bodypart.original_owner
+		H = bodypart.original_owner?.resolve()
 
-	if(H.head)
+	if(H?.head)
 		var/obj/item/I = H.head
 		if(isclothing(I))
 			var/obj/item/clothing/C = I
 			dynamic_hair_suffix = C.dynamic_hair_suffix
 
-	if(H.wear_mask)
+	if(H?.wear_mask)
 		var/obj/item/I = H.wear_mask
 		if(!dynamic_hair_suffix && isclothing(I)) //head > mask in terms of head hair
 			var/obj/item/clothing/C = I
 			dynamic_hair_suffix = C.dynamic_hair_suffix
 
-	if(H.wear_neck)
+	if(H?.wear_neck)
 		var/obj/item/I = H.wear_neck
 		if(!dynamic_hair_suffix && isclothing(I)) //head > mask in terms of head hair
 			var/obj/item/clothing/C = I

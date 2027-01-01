@@ -154,7 +154,7 @@
 	TEST_ASSERT(human.equip_to_slot_or_del(scarf, ITEM_SLOT_NECK), "Could not put on the scarf")
 	TEST_ASSERT(human.get_cold_protection(-12) > hat_only, "A scarf adds no warmth to a hat")
 
-/// Comforts warm a cold body only up to their cap, strong drink warms more than weak, the thermometer follows the self-check bands, and a hot spring replaces the air around a soaking body.
+/// Comforts and climaxes warm a body only up to the cap, strong drink warms more than weak, the thermometer follows the self-check bands, and a hot spring replaces the air around a soaking body.
 /datum/unit_test/body_warmth_sources
 
 /datum/unit_test/body_warmth_sources/Run()
@@ -172,6 +172,12 @@
 	human.bodytemperature = COMFORT_WARMTH_CAP + 2
 	human.warm_body(5)
 	TEST_ASSERT_EQUAL(human.bodytemperature, COMFORT_WARMTH_CAP + 2, "warm_body changed a body already past its cap")
+	var/datum/component/arousal/arousal = human.GetComponent(/datum/component/arousal)
+	TEST_ASSERT_NOTNULL(arousal, "Test setup: the human cannot be aroused")
+	human.bodytemperature = BODYTEMP_NORMAL
+	for(var/i in 1 to 5)
+		arousal.warm_after_climax(human)
+	TEST_ASSERT_EQUAL(human.bodytemperature, COMFORT_WARMTH_CAP, "Repeated climaxes do not warm the body to the cap and stop there")
 
 	var/datum/reagent/consumable/ethanol/drink = allocate(/datum/reagent/consumable/ethanol)
 	drink.boozepwr = 15

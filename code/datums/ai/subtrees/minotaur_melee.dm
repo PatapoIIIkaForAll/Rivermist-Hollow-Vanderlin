@@ -78,7 +78,8 @@
 		controller.ai_interact(target, TRUE, TRUE)
 
 	// Extra effects based on phase
-	if(current_phase >= 2 && prob(30))
+	// Not during a windup: it would throw the victim out of reach of the blow being wound up.
+	if(current_phase >= 2 && !boss.swinging && prob(30))
 		// Phase 2+ chance for a knockback effect
 		if(ismob(target) && isturf(target.loc))
 			var/mob/living/L = target

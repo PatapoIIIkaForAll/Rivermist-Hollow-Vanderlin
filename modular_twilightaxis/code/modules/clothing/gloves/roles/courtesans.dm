@@ -3,7 +3,7 @@
 	desc = "Leather gloves shaped into hooves, awkward for work and perfect for play."
 	icon = 'modular_twilightaxis/icons/clothing/erp_cloth.dmi'
 	mob_overlay_icon = 'modular_twilightaxis/icons/clothing/onmob/erp_cloth.dmi'
-	sleeved = 'modular_twilightaxis/icons/clothing/onmob/gloves.dmi'
+	sleeved = 'modular_twilightaxis/icons/clothing/onmob/erp_cloth.dmi'
 	icon_state = "harms"
 	item_state = "harms"
 	armor_type = /datum/armor/none

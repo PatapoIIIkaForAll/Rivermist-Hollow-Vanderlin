@@ -22,6 +22,7 @@
 	base_intents = list(/datum/intent/simple/claw/deepone_boss)
 	melee_damage_lower = 65
 	melee_damage_upper = 90
+	attack_windup = BEAST_HEAVY_WINDUP
 	health = 2500
 	maxHealth = 2500
 	base_strength = 18
@@ -33,7 +34,7 @@
 	base_fortune = 14
 	projectiletype = /obj/projectile/bullet/reusable/deepone
 	projectilesound = 'sound/combat/wooshes/punch/punchwoosh (1).ogg'
-	patron = /datum/patron/divine/abyssor
+	patron = /datum/patron/faerun/evil_gods/Umberlee
 
 	animal_type = /datum/blood_type/human/triton
 	stat_attack = SOFT_CRIT

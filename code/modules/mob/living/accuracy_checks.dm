@@ -1,3 +1,14 @@
+/// Chance to hit the aimed zone gained per skill rank (0 to 6), in percent.
+#define ACCURACY_PER_SKILL_RANK 8
+/// Chance gained or lost per point of Perception away from average.
+#define ACCURACY_PER_PERCEPTION 8
+/// The most that high Perception can add.
+#define ACCURACY_PERCEPTION_BONUS_MAX 40
+/// Lost by attacking in the swift stance.
+#define ACCURACY_SWIFT_PENALTY 20
+#define ACCURACY_MIN 5
+#define ACCURACY_MAX 95
+
 /mob/living/proc/checkmiss(mob/living/user)
 	if(user == src)
 		return FALSE
@@ -65,7 +76,7 @@
 		chance2hit += 10
 
 	if(user.mind)
-		chance2hit += (GET_MOB_SKILL_VALUE_OLD(user, associated_skill) * 5)
+		chance2hit += (GET_MOB_SKILL_VALUE_OLD(user, associated_skill) * ACCURACY_PER_SKILL_RANK)
 
 	if(used_intent)
 		chance2hit += used_intent?.acc_bonus || 0
@@ -73,14 +84,18 @@
 	if(I && I.wlength == WLENGTH_SHORT)
 		chance2hit += 10
 
-	if(GET_MOB_ATTRIBUTE_VALUE(user, STAT_PERCEPTION) > 10)
-		chance2hit += ((GET_MOB_ATTRIBUTE_VALUE(user, STAT_PERCEPTION) - 10) * 3)
-	else if(GET_MOB_ATTRIBUTE_VALUE(user, STAT_PERCEPTION) < 10)
-		chance2hit -= ((10 - GET_MOB_ATTRIBUTE_VALUE(user, STAT_PERCEPTION)) * 3)
+	chance2hit += min((GET_MOB_ATTRIBUTE_VALUE(user, STAT_PERCEPTION) - 10) * ACCURACY_PER_PERCEPTION, ACCURACY_PERCEPTION_BONUS_MAX)
 
 	if(istype(user.rmb_intent, /datum/rmb_intent/aimed))
 		chance2hit += 20
 	else if(istype(user.rmb_intent, /datum/rmb_intent/swift))
-		chance2hit -= 40
+		chance2hit -= ACCURACY_SWIFT_PENALTY
 
-	return CLAMP(chance2hit, 5, 99)
+	return CLAMP(chance2hit, ACCURACY_MIN, ACCURACY_MAX)
+
+#undef ACCURACY_PER_SKILL_RANK
+#undef ACCURACY_PER_PERCEPTION
+#undef ACCURACY_PERCEPTION_BONUS_MAX
+#undef ACCURACY_SWIFT_PENALTY
+#undef ACCURACY_MIN
+#undef ACCURACY_MAX

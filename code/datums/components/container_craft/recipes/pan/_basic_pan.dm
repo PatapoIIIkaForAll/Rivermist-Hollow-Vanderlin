@@ -136,10 +136,15 @@
 	playsound(crafter, 'sound/foley/eggbreak.ogg', 100, TRUE, -1)
 	crafter.visible_message("The [LOWER_TEXT(name)] starts to cook.")
 	var/count = 0
-	for(var/obj/item/reagent_containers/food/snacks/egg/egg in stored_items)
+	for(var/obj/item/egg in stored_items)
+		if(!ispath(egg.get_recipe_type(), /obj/item/reagent_containers/food/snacks/egg))
+			continue
 		if(count >= highest_multiplier)
 			break
+		egg.cut_overlays()
+		egg.icon = /obj/item/reagent_containers/food/snacks/egg::icon
 		egg.icon_state = "rawegg"
+		egg.color = null
 	crafter.update_appearance(UPDATE_OVERLAYS)
 
 /datum/container_craft/pan/fried_potato

@@ -70,6 +70,12 @@
 		COOLDOWN_START(src, egg_timer, get_egg_stage_time())
 		return
 
+	// A stilled nest keeps the eggs it has and grows no more.
+	if(carrier && HAS_TRAIT(carrier, TRAIT_STILLED_NEST))
+		egg_stage = 0
+		COOLDOWN_START(src, egg_timer, get_egg_stage_time())
+		return
+
 	// A full store grows nothing, so the egg after a lay starts from scratch.
 	if(eggs_stored >= get_max_stored_eggs())
 		if(egg_stage || COOLDOWN_FINISHED(src, egg_timer))
@@ -85,7 +91,7 @@
 	if(egg_stage == 2)
 		var/obj/item/organ/genitals/penis/ovipositor/ovipositor = parent
 		if(ovipositor?.resource_dependent_yield)
-			var/cost = get_oviposition_nutrient_cost(ovipositor.ovi_egg_type, ovipositor.egg_scale, ovipositor.egg_traits, get_clutch_size())
+			var/cost = get_oviposition_nutrient_cost(ovipositor.ovi_egg_type, ovipositor.egg_scale, ovipositor.egg_traits)
 			if(!consume_oviposition_nutrients(carrier, cost))
 				if(prob(5))
 					to_chat(carrier, span_warning("My ovipositor aches faintly - I need to eat for my body to form eggs."))

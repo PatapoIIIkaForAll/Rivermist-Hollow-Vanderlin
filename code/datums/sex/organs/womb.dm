@@ -56,6 +56,10 @@
 /obj/item/organ/genitals/filling_organ/womb/get_availability(datum/species/owner_species, mob/living/C, datum/preferences/pref_load)
 	return should_have_vagina_organ(C, pref_load)
 
+/// Eggs and young crowd the womb, but one full dose of seed always fits around them, so they can be fertilized.
+/obj/item/organ/genitals/filling_organ/womb/get_reagent_capacity()
+	return max(..(), CONCEPTION_FULL_SEED * get_capacity_multiplier())
+
 /// Excess goes back into the vagina, never onto the floor; a womb that shrinks with pregnancy empties this way.
 /obj/item/organ/genitals/filling_organ/womb/spill_reagents(amount)
 	var/obj/item/organ/genitals/filling_organ/vagina/vagina = get_real_organ(owner, ORGAN_SLOT_VAGINA)
@@ -142,6 +146,10 @@
 		return FALSE
 	if(oviposition_egg_production_limit <= 0 || oviposition_egg_production_interval <= 0)
 		return FALSE
+	// Once woken, a stilled nest starts its next egg from scratch.
+	if(HAS_TRAIT(owner, TRAIT_STILLED_NEST))
+		next_oviposition_egg_generation = 0
+		return FALSE
 
 	var/egg_type = get_generated_oviposition_egg_type()
 	var/effective_interval = get_oviposition_egg_generation_interval(egg_type)
@@ -158,7 +166,7 @@
 			to_chat(owner, span_love("My [get_oviposition_location_name()] feels full and heavy with eggs."))
 		return FALSE
 
-	var/nutrient_cost = get_oviposition_nutrient_cost(egg_type || OVI_EGG_NORMAL, egg_scale, egg_traits, oviposition_egg_production_limit)
+	var/nutrient_cost = get_oviposition_nutrient_cost(egg_type || OVI_EGG_NORMAL, egg_scale, egg_traits)
 	if(resource_dependent_yield && !can_pay_oviposition_nutrients(owner, nutrient_cost))
 		next_oviposition_egg_generation = world.time + effective_interval
 		to_chat(owner, span_warning("My [get_oviposition_location_name()] aches faintly — I need to eat for my body to form eggs."))

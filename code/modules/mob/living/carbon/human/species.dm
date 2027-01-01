@@ -2084,6 +2084,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	var/pen = I.armor_penetration
 	if(user.used_intent?.penfactor)
 		pen = I.armor_penetration + user.used_intent.penfactor
+	pen = get_reach_adjusted_penetration(pen, user, H, user.used_intent)
 	var/sneak_attacked = FALSE
 
 //	var/armor_block = H.run_armor_check(affecting, "melee", "<span class='notice'>My armor has protected my [hit_area]!</span>", "<span class='warning'>My armor has softened a hit to my [hit_area]!</span>",pen)
@@ -2225,6 +2226,8 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	hit_percent = (hit_percent * (100-H.physiology.damage_resistance))/100
 	if(!damage || (!forced && hit_percent <= 0))
 		return 0
+	// Limb damage skips the base adjust procs that record it, and a knockout reads the record as the blow lands.
+	H.record_recent_damage_source(damagetype, damage)
 
 	var/obj/item/bodypart/BP = null
 	if(!spread_damage)

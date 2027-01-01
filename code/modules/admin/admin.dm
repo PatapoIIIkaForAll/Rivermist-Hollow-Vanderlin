@@ -384,25 +384,6 @@
 	message_admins("<span class='danger'>Admin [key_name_admin(usr)] toggled [key_name_admin(M)]'s sleeping state!</span>")
 	log_admin("[key_name(usr)] toggled [key_name(M)]'s sleeping state.")
 
-/datum/admins/proc/start_vote()
-	set name = "Start Vote"
-	set desc = "Start a vote"
-	set category = "GameMaster.Fun"
-
-	if(!check_rights(R_POLL))
-		to_chat(usr, "<span class='warning'>You do not have the rights to start a vote.</span>")
-		return
-
-	var/type = input("What kind of vote?") as null|anything in list("End Round", "Map", "Custom")
-	switch(type)
-		if("End Round")
-			type = "endround"
-		if("Map")
-			type = "map"
-		if("Custom")
-			type = "custom"
-	SSvote.initiate_vote(type, usr.key)
-
 /datum/admins/proc/adjusttriumphs(mob/living/M in GLOB.mob_list)
 	set name = "Adjust Triumphs"
 	set desc = "Adjust a player's triumphs"
@@ -714,47 +695,6 @@
 			SEND_SOUND(world, sound('sound/blank.ogg'))
 			log_admin("[key_name(usr)] set the pre-game delay to [DisplayTimeText(newtime)].")
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Delay Game Start") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
-
-/datum/admins/proc/accelerate_or_delay_round_end()
-	set category = "Server.Round Control"
-	set desc="Delay / Accelerate the round ending or vote time"
-	set name="Delay / Accelerate the round ending or vote time"
-
-
-	if(SSticker.current_state != GAME_STATE_PLAYING)
-		return alert("This is only available while the game is in progress.")
-	var/list/choices = list("Time before the round end vote.", "Time until the game ends.")
-	var/choice = browser_input_list(src, "Choose what you want to adjust.", "Delay Tools", choices)
-	var/number
-	switch(choice)
-		if("Time before the round end vote.")
-			number = input(usr, "By how many minutes do you want to delay or accelerate it? (positive numbers delay, negative numbers accelerate)", "Time before the first round end vote.") as num
-			if(number)
-				if(number > 0)
-					to_chat(world, "<b>The round end vote will now occur in [(GLOB.round_timer + (number * 1 MINUTES))/600] minutes instead of [GLOB.round_timer/600] minutes.</b>")
-					log_admin("[key_name(usr)] delayed the round end vote by [number] minutes.")
-					message_admins("[key_name(usr)] delayed the round end vote by [number] minutes.")
-				else
-					to_chat(world, "<b>The round end vote will now occur in [(GLOB.round_timer - (-number * 1 MINUTES))/600] minutes instead of [GLOB.round_timer/600] minutes.</b>")
-					log_admin("[key_name(usr)] accelerated the round end vote by [-number] minutes.")
-					message_admins("[key_name(usr)] accelerated the round end vote by [-number] minutes.")
-				number *= 1 MINUTES
-				GLOB.round_timer += number
-				SSblackbox.record_feedback("tally", "admin_verb", 1, "Time before the round end vote triggered.")
-		if("Time until the game ends.")
-			number = input(usr, "By how many minutes do you want to delay or accelerate it? (positive numbers delay, negative numbers accelerate)", "Time until the round ends.") as num
-			if(number)
-				if(number > 0)
-					to_chat(world, "<b>The round ending will now occur after an additional [number] minutes.</b>")
-					log_admin("[key_name(usr)] delayed the round ending by [number] minutes.")
-					message_admins("[key_name(usr)] delayed the round ending by [number] minutes.")
-				else
-					to_chat(world, "<b>The round ending has been accelerated by [-number] minutes.</b>")
-					log_admin("[key_name(usr)] accelerated the round ending by [-number] minutes.")
-					message_admins("[key_name(usr)] accelerated the round ending by [-number] minutes.")
-				number *= 1 MINUTES
-				SSgamemode.round_ends_at += number
-				SSblackbox.record_feedback("tally", "admin_verb", 1, "Time until round ends triggered.")
 
 ////////////////////////////////////////////////////////////////////////////////////////////////ADMIN HELPER PROCS
 

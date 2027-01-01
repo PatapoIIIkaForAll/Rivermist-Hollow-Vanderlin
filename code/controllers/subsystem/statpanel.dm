@@ -43,10 +43,8 @@ SUBSYSTEM_DEF(statpanels)
 			"Time Dilation: [round(SStime_track.time_dilation_current,1)]% AVG:([round(SStime_track.time_dilation_avg_fast,1)]%, [round(SStime_track.time_dilation_avg,1)]%, [round(SStime_track.time_dilation_avg_slow,1)]%)",
 		)
 
-		if(SSgamemode.roundvoteend)
-			var/ticker_time = world.time - SSticker.round_start_time
-			var/time_left = SSgamemode.round_ends_at - ticker_time
-			global_data += "Round End: [DisplayTimeText(time_left, 1)]"
+		if(SSround_control.countdown_running() && SSticker.IsRoundInProgress())
+			global_data += "Round End: [DisplayTimeText(SSround_control.countdown_left(), 1)][isnull(SSround_control.countdown_paused_left) ? "" : " (paused)"]"
 
 		if(SSticker.reboot_timer)
 			var/reboot_time = timeleft(SSticker.reboot_timer)

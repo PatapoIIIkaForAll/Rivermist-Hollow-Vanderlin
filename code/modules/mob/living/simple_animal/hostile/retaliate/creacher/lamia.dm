@@ -22,6 +22,7 @@
 	maxHealth = 200
 	melee_damage_lower = 35
 	melee_damage_upper = 50
+	attack_windup = BEAST_HEAVY_WINDUP
 	vision_range = 9
 	aggro_vision_range = 9
 	environment_smash = ENVIRONMENT_SMASH_NONE

@@ -108,7 +108,29 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 /// Runs a proc for an admin tool (proccall, SDQL, the console) with admin-call protections.
 /// Callbacks are refused: a stored callback runs later, outside these checks.
 /proc/WrapAdminProcCall(datum/target, procname, list/arguments)
-	var/static/list/restricted_global_procs = list("___callbacknew", "___callbackvarset")
+	// Global procs, in lower case, that would run a proc outside these checks or read, list, write or delete a file by the caller's path.
+	var/static/list/restricted_global_procs = list(
+		"___callbacknew",
+		"___callbackvarset",
+		"callasync",
+		"artifact_read_preset_file",
+		"character_creator_delete_export",
+		"check_strings",
+		"file2book",
+		"file2list",
+		"generate_and_hash_rsc_file",
+		"load_map_config",
+		"load_strings_file",
+		"pathwalk",
+		"rmh_private_decode",
+		"rustg_read_toml_file",
+		"send_exported_map",
+		"start_log",
+		"strings",
+		"strings_replacement",
+		"twitterize",
+		"universal_icon_from_list",
+	)
 	var/proc_text = "[procname]"
 	var/proc_name = copytext(proc_text, findlasttext(proc_text, "/") + 1)
 	var/lower_proc_name = LOWER_TEXT(proc_name)

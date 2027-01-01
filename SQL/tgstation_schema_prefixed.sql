@@ -18,8 +18,8 @@ DROP TABLE IF EXISTS `SS13_admin`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_admin` (
   `ckey` varchar(32) NOT NULL,
-  `rank` varchar(32) NOT NULL,
-  `feedback` varchar(255) DEFAULT NULL,
+  `rank` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `feedback` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`ckey`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -38,8 +38,8 @@ CREATE TABLE `SS13_admin_log` (
   `adminckey` varchar(32) NOT NULL,
   `adminip` int(10) unsigned NOT NULL,
   `operation` enum('add admin','remove admin','change admin rank','add rank','remove rank','change rank flags') NOT NULL,
-  `target` varchar(32) NOT NULL,
-  `log` varchar(1000) NOT NULL,
+  `target` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `log` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -52,7 +52,7 @@ DROP TABLE IF EXISTS `SS13_admin_ranks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_admin_ranks` (
-  `rank` varchar(32) NOT NULL,
+  `rank` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `flags` smallint(5) unsigned NOT NULL,
   `exclude_flags` smallint(5) unsigned NOT NULL,
   `can_edit_flags` smallint(5) unsigned NOT NULL,
@@ -76,16 +76,16 @@ CREATE TABLE `SS13_ban` (
   `role` VARCHAR(32) NULL DEFAULT NULL,
   `expiration_time` DATETIME NULL DEFAULT NULL,
   `applies_to_admins` TINYINT(1) UNSIGNED NOT NULL DEFAULT '0',
-  `reason` VARCHAR(2048) NOT NULL,
+  `reason` VARCHAR(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `ckey` VARCHAR(32) NULL DEFAULT NULL,
   `ip` INT(10) UNSIGNED NULL DEFAULT NULL,
   `computerid` VARCHAR(32) NULL DEFAULT NULL,
   `a_ckey` VARCHAR(32) NOT NULL,
   `a_ip` INT(10) UNSIGNED NOT NULL,
   `a_computerid` VARCHAR(32) NOT NULL,
-  `who` VARCHAR(2048) NOT NULL,
-  `adminwho` VARCHAR(2048) NOT NULL,
-  `edits` TEXT NULL DEFAULT NULL,
+  `who` VARCHAR(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `adminwho` VARCHAR(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `edits` MEDIUMTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
   `unbanned_datetime` DATETIME NULL DEFAULT NULL,
   `unbanned_ckey` VARCHAR(32) NULL DEFAULT NULL,
   `unbanned_ip` INT(10) UNSIGNED NULL DEFAULT NULL,
@@ -186,20 +186,20 @@ DROP TABLE IF EXISTS `SS13_death`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_death` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `pod` varchar(50) NOT NULL,
+  `pod` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `x_coord` smallint(5) unsigned NOT NULL,
   `y_coord` smallint(5) unsigned NOT NULL,
   `z_coord` smallint(5) unsigned NOT NULL,
-  `mapname` varchar(32) NOT NULL,
+  `mapname` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) NOT NULL,
   `tod` datetime NOT NULL COMMENT 'Time of death',
-  `job` varchar(32) NOT NULL,
-  `special` varchar(32) DEFAULT NULL,
-  `name` varchar(96) NOT NULL,
+  `job` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `special` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `name` varchar(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `byondkey` varchar(32) NOT NULL,
-  `laname` varchar(96) DEFAULT NULL,
+  `laname` varchar(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `lakey` varchar(32) DEFAULT NULL,
   `bruteloss` smallint(5) unsigned NOT NULL,
   `brainloss` smallint(5) unsigned NOT NULL,
@@ -208,7 +208,7 @@ CREATE TABLE `SS13_death` (
   `toxloss` smallint(5) unsigned NOT NULL,
   `cloneloss` smallint(5) unsigned NOT NULL,
   `staminaloss` smallint(5) unsigned NOT NULL,
-  `last_words` varchar(255) DEFAULT NULL,
+  `last_words` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `suicide` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
@@ -277,14 +277,16 @@ DROP TABLE IF EXISTS `SS13_library`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_library` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `author` varchar(45) NOT NULL,
-  `title` varchar(45) NOT NULL,
-  `content` text NOT NULL,
-  `category` enum('Any','Fiction','Non-Fiction','Adult','Reference','Religion') NOT NULL,
+  `author` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `content` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `category` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `ckey` varchar(32) NOT NULL DEFAULT 'LEGACY',
   `datetime` datetime NOT NULL,
   `deleted` tinyint(1) unsigned DEFAULT NULL,
   `round_id_created` int(11) unsigned NOT NULL,
+  `approved` tinyint(1) unsigned NOT NULL DEFAULT '0',
+  `select_icon` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `deleted_idx` (`deleted`),
   KEY `idx_lib_id_del` (`id`,`deleted`),
@@ -305,9 +307,9 @@ CREATE TABLE `SS13_messages` (
   `type` enum('memo','message','message sent','note','watchlist entry') NOT NULL,
   `targetckey` varchar(32) NOT NULL,
   `adminckey` varchar(32) NOT NULL,
-  `text` varchar(2048) NOT NULL,
+  `text` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `timestamp` datetime NOT NULL,
-  `server` varchar(32) DEFAULT NULL,
+  `server` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) unsigned NOT NULL,
@@ -315,7 +317,7 @@ CREATE TABLE `SS13_messages` (
   `expire_timestamp` datetime DEFAULT NULL,
   `severity` enum('high','medium','minor','none') DEFAULT NULL,
   `lasteditor` varchar(32) DEFAULT NULL,
-  `edits` text,
+  `edits` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `deleted_ckey` VARCHAR(32) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -371,14 +373,14 @@ DROP TABLE IF EXISTS `SS13_player`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_player` (
   `ckey` varchar(32) NOT NULL,
-  `byond_key` varchar(32) DEFAULT NULL,
+  `byond_key` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `firstseen` datetime NOT NULL,
   `firstseen_round_id` int(11) unsigned NOT NULL,
   `lastseen` datetime NOT NULL,
   `lastseen_round_id` int(11) unsigned NOT NULL,
   `ip` int(10) unsigned NOT NULL,
   `computerid` varchar(32) NOT NULL,
-  `lastadminrank` varchar(32) NOT NULL DEFAULT 'Player',
+  `lastadminrank` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Player',
   `accountjoindate` DATE DEFAULT NULL,
   `flags` smallint(5) unsigned DEFAULT '0' NOT NULL,
   `discord_id` BIGINT(20) NULL DEFAULT NULL,
@@ -398,12 +400,12 @@ DROP TABLE IF EXISTS `SS13_poll_option`;
 CREATE TABLE `SS13_poll_option` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `pollid` int(11) NOT NULL,
-  `text` varchar(255) NOT NULL,
+  `text` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `minval` int(3) DEFAULT NULL,
   `maxval` int(3) DEFAULT NULL,
-  `descmin` varchar(32) DEFAULT NULL,
-  `descmid` varchar(32) DEFAULT NULL,
-  `descmax` varchar(32) DEFAULT NULL,
+  `descmin` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `descmid` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `descmax` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `default_percentage_calc` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
@@ -424,8 +426,8 @@ CREATE TABLE `SS13_poll_question` (
   `created_datetime` datetime NOT NULL,
   `starttime` datetime NOT NULL,
   `endtime` datetime NOT NULL,
-  `question` varchar(255) NOT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
+  `question` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `subtitle` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `adminonly` tinyint(1) unsigned NOT NULL,
   `multiplechoiceoptions` int(2) DEFAULT NULL,
   `createdby_ckey` varchar(32) NOT NULL,
@@ -453,8 +455,8 @@ CREATE TABLE `SS13_poll_textreply` (
   `pollid` int(11) NOT NULL,
   `ckey` varchar(32) NOT NULL,
   `ip` int(10) unsigned NOT NULL,
-  `replytext` varchar(2048) NOT NULL,
-  `adminrank` varchar(32) NOT NULL,
+  `replytext` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `adminrank` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_ptext_pollid_ckey` (`pollid`,`ckey`)
@@ -475,7 +477,7 @@ CREATE TABLE `SS13_poll_vote` (
   `optionid` int(11) NOT NULL,
   `ckey` varchar(32) NOT NULL,
   `ip` int(10) unsigned NOT NULL,
-  `adminrank` varchar(32) NOT NULL,
+  `adminrank` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `rating` int(2) DEFAULT NULL,
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
@@ -503,8 +505,8 @@ CREATE TABLE `SS13_round` (
   `game_mode_result` VARCHAR(64) NULL,
   `end_state` VARCHAR(64) NULL,
   `shuttle_name` VARCHAR(64) NULL,
-  `map_name` VARCHAR(32) NULL,
-  `station_name` VARCHAR(80) NULL,
+  `map_name` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
+  `station_name` VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
   `log_directory` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
@@ -588,6 +590,70 @@ CREATE TABLE `SS13_ticket` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+--
+-- Table structure for table `SS13_whitelist`
+--
+
+DROP TABLE IF EXISTS `SS13_whitelist`;
+CREATE TABLE `SS13_whitelist` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `ckey` varchar(32) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_whitelist_ckey` (`ckey`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+--
+-- Table structure for table `SS13_job_whitelist`
+--
+
+DROP TABLE IF EXISTS `SS13_job_whitelist`;
+CREATE TABLE `SS13_job_whitelist` (
+  `ckey` varchar(32) NOT NULL,
+  `whitelist_id` varchar(64) NOT NULL,
+  `granted_by_ckey` varchar(32) NOT NULL,
+  `granted_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ckey`, `whitelist_id`),
+  KEY `idx_job_whitelist_id` (`whitelist_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+--
+-- Table structure for table `SS13_overwatch_whitelist`
+--
+
+DROP TABLE IF EXISTS `SS13_overwatch_whitelist`;
+CREATE TABLE `SS13_overwatch_whitelist` (
+  `ckey` varchar(32) NOT NULL,
+  `a_ckey` varchar(32) NOT NULL,
+  `timestamp` datetime NOT NULL,
+  PRIMARY KEY (`ckey`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+--
+-- Table structure for table `SS13_overwatch_asn_ban`
+--
+
+DROP TABLE IF EXISTS `SS13_overwatch_asn_ban`;
+CREATE TABLE `SS13_overwatch_asn_ban` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `ip` varchar(45) NOT NULL,
+  `asn` varchar(255) NOT NULL,
+  `a_ckey` varchar(32) NOT NULL,
+  `timestamp` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_overwatch_asn` (`asn`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `SS13_overwatch_ip_cache`
+--
+
+DROP TABLE IF EXISTS `SS13_overwatch_ip_cache`;
+CREATE TABLE `SS13_overwatch_ip_cache` (
+  `ip` varchar(45) NOT NULL,
+  `response` text NOT NULL,
+  PRIMARY KEY (`ip`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 DELIMITER $$
 CREATE PROCEDURE `set_poll_deleted`(
 	IN `poll_id` INT
@@ -610,6 +676,12 @@ CREATE TRIGGER `SS13_role_timeTlogdelete` AFTER DELETE ON `SS13_role_time` FOR E
 END
 $$
 DELIMITER ;
+
+--
+-- The version of this schema, which has to match DB_MAJOR_VERSION and DB_MINOR_VERSION in code/__DEFINES/subsystems.dm
+--
+
+INSERT INTO `SS13_schema_revision` (`major`, `minor`) VALUES (6, 2);
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

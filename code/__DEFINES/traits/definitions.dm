@@ -677,6 +677,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_RUNE_SEVERED		"runesevered"
 #define TRAIT_FREEZEHUNGER 		"Freeze Hunger"
 #define TRAIT_EGG_LAYER "vaginal_egg_layer"
+/// Forms no eggs, whether in a womb or an ovipositor.
+#define TRAIT_STILLED_NEST "stilled_nest"
 /// Breasts and balls visibly swell as they fill with fluid.
 #define TRAIT_FLUID_ENGORGEMENT "fluid_engorgement"
 /// Goes into heat or rut now and then; each source is a HEAT_SOURCE_* define.

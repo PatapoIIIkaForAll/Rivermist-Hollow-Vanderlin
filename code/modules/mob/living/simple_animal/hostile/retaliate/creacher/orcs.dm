@@ -81,6 +81,7 @@
 	icon_dead = "orcravager"
 	melee_damage_lower = 40
 	melee_damage_upper = 50
+	attack_windup = BEAST_HEAVY_WINDUP
 	armor_penetration = 40
 	maxHealth = 500
 	health = 500

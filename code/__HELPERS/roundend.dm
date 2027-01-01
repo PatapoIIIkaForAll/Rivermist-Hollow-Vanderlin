@@ -162,7 +162,7 @@
 
 	players_report()
 
-	SSvote.initiate_vote("map", "Psydon")
+	SSround_control.hold_round_end_map_vote()
 
 	CHECK_TICK
 

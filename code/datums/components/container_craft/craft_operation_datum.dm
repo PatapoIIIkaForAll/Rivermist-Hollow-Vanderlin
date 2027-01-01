@@ -97,10 +97,10 @@
 			var/matches = FALSE
 			if(is_wildcard)
 				// Wildcard: accept exact type or subtypes
-				matches = ispath(item.type, requirement_path)
+				matches = ispath(item.get_recipe_type(), requirement_path)
 			else
 				// Exact: only accept exact type match
-				matches = (item.type == requirement_path)
+				matches = (item.get_recipe_type() == requirement_path)
 
 			if(matches)
 				stored_items += item

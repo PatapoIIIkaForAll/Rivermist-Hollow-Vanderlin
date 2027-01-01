@@ -12,6 +12,7 @@
 	maxHealth = 500
 	melee_damage_lower = 50
 	melee_damage_upper = 60
+	attack_windup = BEAST_HEAVY_WINDUP
 	environment_smash = ENVIRONMENT_SMASH_STRUCTURES
 	base_constitution = 12
 	base_strength = 13

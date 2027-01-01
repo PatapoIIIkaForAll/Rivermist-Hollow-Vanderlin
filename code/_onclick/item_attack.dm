@@ -141,12 +141,14 @@
  * See: [/obj/item/proc/melee_attack_chain]
  */
 /atom/proc/attackby(obj/item/attacking_item, mob/user, list/modifiers)
-	if(user.used_intent.tranged)
+	var/aiming = user.used_intent.tranged
+	// Storage still takes what is held while aiming; a creature with storage is a target.
+	if(aiming && (ismob(src) || !SEND_SIGNAL(src, COMSIG_CONTAINS_STORAGE)))
 		return FALSE
 
 	if(SEND_SIGNAL(src, COMSIG_ATOM_ATTACKBY, attacking_item, user, modifiers) & COMPONENT_NO_AFTERATTACK)
 		return TRUE
-	return FALSE
+	return aiming && isitem(src) // A bag that refuses the weapon is not shot at
 
 /**
  * Called on an object being right-clicked on by an item
@@ -447,9 +449,13 @@
 	if(!istype(user))
 		return newforce
 
+	// Stays null when the edge plays no part in the hit: a blunt intent, or an item without an edge.
 	var/dullness_ratio
-	if(I.max_blade_int && I.sharpness != IS_BLUNT)
+	// How much of the strength and damfactor bonuses the edge still carries, 0 to 1.
+	var/edge_bonus_mult = 1
+	if(I.max_blade_int && I.sharpness != IS_BLUNT && (user.used_intent.blade_class in list(BCLASS_CHOP, BCLASS_CUT, BCLASS_STAB)))
 		dullness_ratio = I.blade_int / I.max_blade_int
+		edge_bonus_mult = CLAMP((dullness_ratio - SHARPNESS_TIER1_FLOOR) / (SHARPNESS_TIER1_THRESHOLD - SHARPNESS_TIER1_FLOOR), 0, 1)
 	var/cont = FALSE
 	var/used_str = GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH)
 	if(iscarbon(user))
@@ -478,13 +484,7 @@
 			used_str += floor(0.5 * user_human.potence_weapon_buff)
 			// For each level of potence user gains 0.5 STR, at 5 Potence their STR buff is 2.5
 	if(used_str >= 11)
-		newforce = newforce + (newforce * ((used_str - 10) * 0.1))
-		if(dullness_ratio && (user.used_intent.blade_class in list(BCLASS_CHOP, BCLASS_CUT, BCLASS_STAB)))
-			if(dullness_ratio <= SHARPNESS_TIER2_THRESHOLD)
-				used_str = 0
-			else if(dullness_ratio < SHARPNESS_TIER1_THRESHOLD)
-				var/strlerp = (dullness_ratio - SHARPNESS_TIER2_THRESHOLD) / (SHARPNESS_TIER1_THRESHOLD - SHARPNESS_TIER2_THRESHOLD)
-				used_str *= strlerp
+		newforce = newforce + (newforce * ((used_str - 10) * 0.1) * edge_bonus_mult)
 	else if(used_str <= 9)
 		newforce = newforce - (newforce * ((10 - used_str) * 0.1))
 
@@ -586,20 +586,17 @@
 	* Newforce after being altered by strength stat is then
 	* multiplied by the damage factor of used_intent datum
 	* for exsample /datum/intent/mace/smash has a damfactor
-	* of 1.1. This value is then multiplied again by the
+	* of 1.1. A dull edge fades only the part of the damfactor
+	* above 1. This value is then multiplied again by the
 	* dullfactor which ranges from 0.2 to 1.6 and is 1 by
 	* default. Picks are not effected by dullfactor if hitting
 	* a rock wall or anything with DULLING_PICK blade_dulling
 	* flag. This is alot.
 	*/
-	newforce = (newforce * user.used_intent.damfactor) * dullfactor
-	if(user.used_intent.damfactor && (user.used_intent.blade_class in list(BCLASS_CHOP, BCLASS_CUT, BCLASS_STAB)))
-		if(dullness_ratio <= SHARPNESS_TIER2_THRESHOLD)
-			newforce = 0
-		else if(dullness_ratio <= SHARPNESS_TIER1_THRESHOLD)
-			var/damflerp = (dullness_ratio - SHARPNESS_TIER2_THRESHOLD) / (SHARPNESS_TIER1_THRESHOLD - SHARPNESS_TIER2_THRESHOLD)
-			newforce *= damflerp
-			newforce = round(newforce)
+	var/used_damfactor = user.used_intent.damfactor
+	if(used_damfactor > 1 && edge_bonus_mult < 1)
+		used_damfactor = 1 + (used_damfactor - 1) * edge_bonus_mult
+	newforce = (newforce * used_damfactor) * dullfactor
 	if(user.used_intent.get_chargetime() && user.client?.chargedprog < 100)
 		newforce = newforce * round(user.client?.chargedprog / 100, 0.1)
 	// newforce = round(newforce, 1)
@@ -607,16 +604,15 @@
 		newforce *= 0.5
 	if(user.has_status_effect(/datum/status_effect/divine_strike))
 		newforce += 5
+	// Damage drops to 40% at the threshold on purpose, then falls to nothing with the edge.
+	if(!isnull(dullness_ratio) && dullness_ratio < SHARPNESS_TIER2_THRESHOLD)
+		if(prob(33))
+			to_chat(user, span_info("The blade is dull..."))
+		newforce *= dullness_ratio * 2
 	// newforce is rounded upto the nearest intiger.
 	newforce = round(newforce,1)
 	//This is returning the maximum of the arguments meaning this is to prevent negative values.
 	newforce = max(newforce, 1)
-	if(dullness_ratio)
-		if(dullness_ratio < SHARPNESS_TIER2_THRESHOLD && (user.used_intent.blade_class in list(BCLASS_CHOP, BCLASS_CUT, BCLASS_STAB)))
-			var/lerpratio = LERP(0, SHARPNESS_TIER2_THRESHOLD, (dullness_ratio / SHARPNESS_TIER2_THRESHOLD))
-			if(prob(33))
-				to_chat(user, span_info("The blade is dull..."))
-			newforce *= (lerpratio * 2)
 	return newforce
 
 /mob/living/proc/simple_limb_hit(zone)
@@ -696,10 +692,13 @@
 	var/hitlim = simple_limb_hit(user.zone_selected)
 	I.funny_attack_effects(src, user)
 	var/newforce = get_complex_damage(I, user)
+	if(newforce > 0)
+		newforce = round(newforce * spend_combat_opening(), 1)
 	var/haha = user.used_intent?.item_damage_type || user.used_intent?.blade_class || BLUNT
 	var/armor_penetration = I.armor_penetration
 	if(user.used_intent?.penfactor)
 		armor_penetration += user.used_intent.penfactor
+	armor_penetration = get_reach_adjusted_penetration(armor_penetration, user, src, user.used_intent)
 	var/armor = run_armor_check(null, haha, armor_penetration = armor_penetration, damage = newforce, used_weapon = I, attacker = user, used_intent = user.used_intent)
 	var/nodmg = FALSE
 	next_attack_msg.Cut()

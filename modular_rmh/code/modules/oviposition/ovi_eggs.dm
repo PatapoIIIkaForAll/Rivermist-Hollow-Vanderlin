@@ -16,7 +16,7 @@
 	/// What a birth leaves in the canal, reagent type to units; traits add theirs on top.
 	var/list/residue_reagents
 	/// What the egg holds when eaten, reagent type to units at scale one.
-	var/list/egg_reagents = list(/datum/reagent/consumable/nutriment = 3)
+	var/list/egg_reagents = list(/datum/reagent/consumable/nutriment = 3, /datum/reagent/consumable/eggyolk = 5)
 	/// Chance in percent that an egg of this kind forms laced with aphrodisiac.
 	var/aphrodisiac_chance = 15
 	/// A ripe egg starts labour this long after ripening; zero keeps the per-minute roll.
@@ -61,6 +61,15 @@
 		return list()
 	return default_traits.Copy()
 
+/// Plain hard shells cook like a hen's egg; soft, slimy and creature eggs do not.
+/datum/oviposition_egg_profile/proc/cooks_as_hen_egg()
+	var/static/list/plain_shells = list(
+		/datum/oviposition_egg_profile,
+		/datum/oviposition_egg_profile/harpy,
+		/datum/oviposition_egg_profile/avian,
+	)
+	return (type in plain_shells)
+
 /datum/oviposition_egg_profile/proc/apply_to_egg(obj/item/oviposition_egg/egg)
 	if(!egg)
 		return
@@ -85,6 +94,7 @@
 		egg.laced = prob(aphrodisiac_chance)
 	egg.laced_for_type = egg_type
 	egg.fill_egg_reagents(src)
+	egg.cooks_as_hen_egg = cooks_as_hen_egg()
 	egg.update_appearance(UPDATE_OVERLAYS)
 	egg.auto_hatch_when_laid = auto_hatch_when_laid
 	egg.hatch_inside_host = (hatch_mode == OVI_HATCH_INSIDE)
@@ -200,7 +210,7 @@
 	production_interval_multiplier = 1.15
 	birth_girth = 13
 	ready_message = "The harpy egg in my %CONTAINER% feels full and heavy, like a ripe nesting egg ready to be laid."
-	egg_reagents = list(/datum/reagent/consumable/nutriment = 4, /datum/reagent/consumable/nutriment/vitamin = 1)
+	egg_reagents = list(/datum/reagent/consumable/nutriment = 4, /datum/reagent/consumable/nutriment/vitamin = 1, /datum/reagent/consumable/eggyolk = 5)
 	aphrodisiac_chance = 10
 
 /datum/oviposition_egg_profile/avian
@@ -214,7 +224,7 @@
 	production_interval_multiplier = 1.1
 	birth_girth = 13
 	ready_message = "The avian egg in my %CONTAINER% feels heavy, warm, and ready to be laid."
-	egg_reagents = list(/datum/reagent/consumable/nutriment = 4, /datum/reagent/consumable/nutriment/vitamin = 1)
+	egg_reagents = list(/datum/reagent/consumable/nutriment = 4, /datum/reagent/consumable/nutriment/vitamin = 1, /datum/reagent/consumable/eggyolk = 5)
 	aphrodisiac_chance = 10
 
 /datum/oviposition_egg_profile/softshell
@@ -413,15 +423,14 @@
 	return multiplier
 
 /// Nutrition one egg takes from its carrier: the food value of its nutriment-unit price.
-/proc/get_oviposition_nutrient_cost(egg_type, scale = OVI_EGG_DEFAULT_SCALE, list/trait_flags = null, clutch_size = 1)
-	var/cost = 0.35 * sanitize_oviposition_scale(scale)
+/proc/get_oviposition_nutrient_cost(egg_type, scale = OVI_EGG_DEFAULT_SCALE, list/trait_flags = null)
+	var/cost = OVI_EGG_COST * sanitize_oviposition_scale(scale)
 	cost *= get_oviposition_egg_type_resource_cost_multiplier(egg_type)
-	cost += max(0, clutch_size - 1) * 0.05
 	if(islist(trait_flags))
 		if(OVI_EGG_TRAIT_POISON in trait_flags)
-			cost += 0.25
+			cost += OVI_EGG_COST_POISON
 		if(OVI_EGG_TRAIT_PARASITE in trait_flags)
-			cost += 0.35
+			cost += OVI_EGG_COST_PARASITE
 	return round(max(0.1, cost) * /datum/reagent/consumable/nutriment::nutriment_factor)
 
 /// 0 when hungry, 1 when well fed; resource-dependent eggs follow it. A body that never hungers counts as fed.
@@ -531,7 +540,11 @@
 	desc = "A soft, warm egg that feels alive even before it starts to twitch."
 	w_class = WEIGHT_CLASS_SMALL
 	body_storage_bulk = 2
+	// These never spoil, so a dish counts them as fresh.
+	warming = 5 MINUTES
 	var/egg_type = OVI_EGG_NORMAL
+	/// Recipes take this egg as a hen's egg, unless something grows inside.
+	var/cooks_as_hen_egg = FALSE
 	var/mob/living/oviposition_mother
 	var/oviposition_mother_name
 	var/list/oviposition_mother_features
@@ -631,6 +644,17 @@
 	. = ..()
 	if(laced && !istype(loc, /obj/item/organ))
 		. += span_ovi("A heady, sweet scent clings to it.")
+	if(cooks_as_hen_egg && holds_young() && !istype(loc, /obj/item/organ))
+		. += span_notice("Something grows inside. It is no good for cooking.")
+
+/// TRUE when the egg was fertilized: growing, or dormant until its carrier has room for it.
+/obj/item/oviposition_egg/proc/holds_young()
+	return gestation_held_since || has_pregnancy()
+
+/obj/item/oviposition_egg/get_recipe_type()
+	if(cooks_as_hen_egg && !holds_young())
+		return /obj/item/reagent_containers/food/snacks/egg
+	return ..()
 
 /obj/item/oviposition_egg/proc/requires_fertilization()
 	var/datum/oviposition_egg_profile/profile = get_egg_profile()

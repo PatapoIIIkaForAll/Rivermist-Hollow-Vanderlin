@@ -593,7 +593,7 @@ GLOBAL_LIST(teleport_runes)
 	associated_ritual = /datum/runerituals/wall/t3
 
 
-/obj/effect/decal/cleanable/roguerune/arcyne/wallgreater/proc/get_template(/datum/map_template/arcyne_fortress/fortress)
+/obj/effect/decal/cleanable/roguerune/arcyne/wallgreater/proc/get_template()
 
 	to_chat(usr, span_hierophant_warning("template retrieving"))
 	var/datum/map_template/temporary = new fortress
@@ -610,7 +610,7 @@ GLOBAL_LIST(teleport_runes)
 	if(QDELETED(src))
 		return
 	var/turf/deploy_location = get_turf(src)
-	get_template(template)
+	get_template()
 
 	template.load(deploy_location, centered = TRUE)
 	to_chat(usr, span_hierophant_warning("template.load complete"))

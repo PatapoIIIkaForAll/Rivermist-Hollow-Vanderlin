@@ -3,7 +3,7 @@
 	desc = "Heavy leather boots built for a clipped, controlled gait."
 	icon = 'modular_twilightaxis/icons/clothing/erp_cloth.dmi'
 	mob_overlay_icon = 'modular_twilightaxis/icons/clothing/onmob/erp_cloth.dmi'
-	sleeved = null
+	sleeved = 'modular_twilightaxis/icons/clothing/onmob/erp_cloth.dmi'
 	icon_state = "hlegs"
 	item_state = "hlegs"
 	color = "#3f2f22"

@@ -1,20 +1,20 @@
-/mob/living/carbon/human/getarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker)
+/mob/living/carbon/human/getarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker, datum/intent/used_intent, pen_info)
 	var/armorval = 0
 	var/organnum = 0
 
 	type = normalize_armor_attack_flag(type)
 	if(def_zone)
-		return checkarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker)
+		return checkarmor(def_zone, type, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker, used_intent, pen_info)
 		//If a specific bodypart is targetted, check how that bodypart is protected and return the value.
 
 	//If you don't specify a bodypart, it checks ALL my bodyparts for protection, and averages out the values
 	for(var/obj/item/bodypart/BP as anything in bodyparts)
-		armorval += checkarmor(BP, type, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker)
+		armorval += checkarmor(BP, type, damage, armor_penetration, blade_dulling, intdamfactor, used_weapon, attacker, used_intent, pen_info)
 		organnum++
 	return (armorval/max(organnum, 1))
 
 
-/mob/living/carbon/human/proc/checkarmor(def_zone, d_type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker)
+/mob/living/carbon/human/proc/checkarmor(def_zone, d_type, damage, armor_penetration, blade_dulling, intdamfactor = 1, used_weapon, mob/living/attacker, datum/intent/used_intent, pen_info)
 	if(!d_type)
 		return 0
 	d_type = normalize_armor_attack_flag(d_type)
@@ -68,17 +68,30 @@
 
 	var/boiler_damage = damage / 5
 
+	var/total_protection = protection
+	if(physiology)
+		total_protection += physiology.armor.get_rating(d_type)
+
 	if(used)
 		if(used.blocksound)
 			playsound(src, get_armor_sound(used.blocksound, blade_dulling), 100)
 		var/intdamage = damage || 0
 		var/protection_tier = normalize_armor_rating(d_type, protection)
+		// Worked out from the returned rating, as in run_armor_check(), so the piece and the body agree on the hit.
+		var/hit_pen_info = isnull(pen_info) ? get_pen_info(attacker, used_weapon, used_intent, armor_penetration, total_protection) : pen_info
+		var/blocked_damage = get_armor_blocked_damage(d_type, total_protection, armor_penetration, damage, hit_pen_info)
+		var/fully_stopped = blocked_damage >= (damage || 999)
 		if(protection_tier > ARMOR_TIER_NONE && (d_type in ARMOR_DR_PIERCE_TYPES))
 			intdamage = get_armor_blocked_damage(d_type, protection, armor_penetration, damage)
 		// Blunt-rated armor fully absorbs the blow for the wearer but bruises at 1.6x;
 		// unrated armor (tier 0) doesn't absorb, so it skips the multiplier by design.
 		else if(protection_tier > ARMOR_TIER_NONE && (d_type in ARMOR_DR_ABSORB_TYPES))
 			intdamage = (intdamage * BLUNT_ARMOR_INTEGRITY_MULT) / (1 + (0.2 * protection_tier))
+		// The share that goes through does not wear the piece.
+		else if(blocked_damage > 0 && !fully_stopped && (d_type == SLASH || d_type == STAB))
+			intdamage *= 1 - (min(hit_pen_info, PEN_PASSTHROUGH_CAP) * PEN_PASSTHROUGH_RATIO)
+		if(fully_stopped && intdamage > 0 && (d_type in list(BLUNT, SLASH, STAB)))
+			intdamage *= spend_combat_opening()
 		if(intdamfactor != 1)
 			intdamage *= intdamfactor
 		intdamage *= get_tempo_bonus(TEMPO_TAG_ARMOR_INTEGFACTOR)
@@ -94,9 +107,7 @@
 	if(damage > 0 && (d_type in list(BLUNT, SLASH, STAB, PIERCE)) && (def_zone in list(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG, BODY_ZONE_PRECISE_L_FOOT, BODY_ZONE_PRECISE_R_FOOT)))
 		get_exposed_legwear()?.snag(damage * 0.5, d_type)
 
-	if(physiology)
-		protection += physiology.armor.get_rating(d_type)
-	return protection
+	return total_protection
 
 /// Returns the best protection tier covering a body part without triggering armor-hit effects.
 /mob/living/carbon/human/proc/get_armor_protection_tier(def_zone, attack_flag)

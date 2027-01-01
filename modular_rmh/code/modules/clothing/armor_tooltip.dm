@@ -12,7 +12,7 @@
 
 #define ARMOR_ABSORB_TOOLTIP "The armour takes the whole blow instead of you while it holds. Higher tiers wear down slower: integrity damage is divided by 1 + 0.2 per tier, so tier 5 armour lasts twice as long."
 #define ARMOR_REDUCE_TOOLTIP "Cuts incoming damage by 1 - 1/(1 + 0.2 per tier): about 17% at tier 1, up to 50% at tier 5. The remainder still reaches you."
-#define ARMOR_BLOCK_TOOLTIP "Attacks with less penetration than this tier are stopped outright. Melee lets 10% through per penetration step, capped at 80%. Projectiles let 20% through at equal tier and 80% above it."
+#define ARMOR_BLOCK_TOOLTIP "Attacks with less penetration than this tier are stopped outright. Melee that matches this tier gets about half through, and up to 80% with better penetration, strength and a keen edge. Projectiles let 20% through at equal tier and 80% above it."
 
 /proc/armor_tier_color(tier)
 	switch(tier)

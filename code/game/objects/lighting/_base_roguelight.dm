@@ -142,7 +142,7 @@
 /obj/machinery/light/fueled/attackby(obj/item/W, mob/living/user, list/modifiers)
 	if(cookonme)
 		if(istype(W, /obj/item/reagent_containers/food/snacks))
-			if(istype(W, /obj/item/reagent_containers/food/snacks/egg))
+			if(ispath(W.get_recipe_type(), /obj/item/reagent_containers/food/snacks/egg))
 				return FALSE
 			var/obj/item/A = user.get_inactive_held_item()
 			if(A)

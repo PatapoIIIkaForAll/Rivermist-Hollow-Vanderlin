@@ -103,7 +103,7 @@
 	else if (bodypart)
 		owner = bodypart.owner
 		if(!owner)
-			owner = bodypart.original_owner
+			owner = bodypart.original_owner?.resolve()
 	else
 		return
 	if(!is_visible(organ, bodypart, owner))

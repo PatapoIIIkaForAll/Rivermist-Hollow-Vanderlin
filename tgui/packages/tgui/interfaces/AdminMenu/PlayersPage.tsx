@@ -230,7 +230,7 @@ export const PlayersPage = () => {
             <span className="AdminMenu__ppKey">
               {target.key || 'no key'}
               {!online && ' · disconnected'}
-              {target.antag && ' · antagonist'}
+              {!!target.antag && ' · antagonist'}
             </span>
           </div>
           <div className="AdminMenu__ppHeadButtons">
@@ -262,8 +262,8 @@ export const PlayersPage = () => {
               {target.godmode ? ' · godmode' : ''}
             </Fact>
           )}
-          {target.is_new_player && <Fact label="Status">Hasn't entered the game</Fact>}
-          {online && (
+          {!!target.is_new_player && <Fact label="Status">Hasn't entered the game</Fact>}
+          {!!online && (
             <>
               <Fact label="Rank">{target.rank}</Fact>
               {target.playtime !== undefined && <Fact label="Playtime">{target.playtime}</Fact>}
@@ -276,8 +276,8 @@ export const PlayersPage = () => {
             </>
           )}
           <Fact label="IP">{target.ip || '—'}</Fact>
-          {target.is_living && <Fact label="Patron">{target.patron || 'NA'}</Fact>}
-          {target.is_human && <Fact label="Curses">{target.curses || 'NA'}</Fact>}
+          {!!target.is_living && <Fact label="Patron">{target.patron || 'NA'}</Fact>}
+          {!!target.is_human && <Fact label="Curses">{target.curses || 'NA'}</Fact>}
         </div>
 
         <div className="AdminMenu__ppTabs">
@@ -534,12 +534,12 @@ export const PlayersPage = () => {
               <div className="AdminMenu__playerText">
                 <div className="AdminMenu__playerName">
                   {player.name || player.real_name || '(no name)'}
-                  {player.antag && (
+                  {!!player.antag && (
                     <Tooltip content="Antagonist">
                       <Icon name="mask" className="AdminMenu__bad" ml={0.5} />
                     </Tooltip>
                   )}
-                  {player.admin && (
+                  {!!player.admin && (
                     <Tooltip content="Admin">
                       <Icon name="user-shield" className="AdminMenu__gold" ml={0.5} />
                     </Tooltip>

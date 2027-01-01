@@ -171,6 +171,7 @@
 	attack_verb_simple = "gores"
 	melee_damage_lower = 25
 	melee_damage_upper = 45
+	attack_windup = BEAST_HEAVY_WINDUP
 	retreat_distance = 0
 	minimum_distance = 0
 	base_constitution = 20

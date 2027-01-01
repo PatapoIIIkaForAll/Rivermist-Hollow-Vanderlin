@@ -1,6 +1,13 @@
-// Twilight-style armor tiers stored as legacy-compatible threshold values.
-// Always pass these through normalize_armor_rating() / normalize_penetration()
-// before comparing them as tiers.
+// Armor ratings and penetration are stored as 0-100 numbers and compared as tiers.
+// Always pass them through normalize_armor_rating() / normalize_penetration() first.
+//
+// Slash and stab: penetration below the armor tier is fully stopped. Otherwise the body takes
+// PEN_PASSTHROUGH_MINIMUM + PEN_PASSTHROUGH_RATIO per passthrough point of the damage, and the
+// piece is spared PEN_PASSTHROUGH_RATIO of its wear per point. get_pen_info() counts the points
+// from the tiers, the weapon's edge and the attacker's stats.
+// Piercing (projectiles): fixed block ratios at equal tier and above it.
+// Blunt: the armor absorbs the whole blow and wears down instead.
+// Fire and acid: the tier only softens the damage.
 
 #define ARMOR_TIER_NONE 0
 #define ARMOR_TIER_LIGHT 1
@@ -9,6 +16,9 @@
 #define ARMOR_TIER_BSTEEL 4
 #define ARMOR_TIER_SUPER 4
 #define ARMOR_TIER_ULTRA 5
+
+/// Ratings below this give no tier at all.
+#define ARMOR_RATING_MINIMUM 10
 
 #define PEN_NONE 0
 #define PEN_LIGHT 10
@@ -34,8 +44,26 @@
 #define ARMOR_DR_TYPES list("blunt", "fire", "acid", "bullet")
 #define ARMOR_DBLOCK_TYPES list("slash", "stab", "piercing")
 
-#define PEN_PASSTHROUGH_RATIO 0.1
+/// Share of a penetrating slash or stab that always reaches the body.
+#define PEN_PASSTHROUGH_MINIMUM 0.4
+/// Added to that share, and taken off the wear of the piece, per passthrough point.
+#define PEN_PASSTHROUGH_RATIO 0.05
+/// Most passthrough points a hit can have.
 #define PEN_PASSTHROUGH_CAP 8
+/// Most passthrough points the attacker's stats can give, unless the weapon is heavy.
+#define PEN_STAT_BONUS_CAP 4
+/// Extra passthrough points of a heavy weapon.
+#define PEN_HEAVY_WEAPON_BONUS 2
+
+/// Intents with at least this reach lose penetration against a target closer than their reach.
+#define PEN_REACH_MINIMUM 2
+/// What is left of the penetration in that case.
+#define PEN_REACH_TOO_CLOSE_MULT 0.5
+
+/// The first stopped or absorbed hit on an Exposed target wears the armor this much more.
+#define EXPOSED_ARMOR_WEAR_MULT 2.5
+/// The same for a Vulnerable target.
+#define VULNERABLE_ARMOR_WEAR_MULT 1.3
 
 // Blocked-damage ratios for projectile-style armor overmatch.
 #define PEN_PROJECTILE_EQUAL_BLOCK_RATIO 0.8

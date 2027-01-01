@@ -109,6 +109,9 @@
 	attack_hand_interact = FALSE
 	insert_in_combat_mode = TRUE
 
+/datum/component/storage/concrete/grid/armor_cosmetics/get_carry_weight(atom/carrier)
+	return 0
+
 // The grid and pockets are peers. The invisible holder isn't another nested bag.
 /datum/component/storage/concrete/grid/armor_cosmetics/enclosing_location(atom/physical_location)
 	return physical_location?.loc?.loc

@@ -98,7 +98,13 @@
 	SIGNAL_HANDLER
 	INVOKE_ASYNC(source, TYPE_PROC_REF(/mob/living/carbon/human, npc_check_breaking_point))
 
-/// A beaten NPC kneels and stops fighting. Bonds put on it now are accepted until removed.
+/// An NPC that is hurt after it yielded bleeds as usual, so it can be finished off.
+/mob/living/carbon/human/yield_stops_bleeding()
+	var/datum/status_effect/npc_yield/yield_effect = has_status_effect(/datum/status_effect/npc_yield)
+	return !yield_effect?.hurt_again
+
+/// A beaten NPC lies down and stops fighting. Bonds put on it now are accepted until removed.
+/// Unlike a defeat knockout, this never protects it from death.
 /datum/status_effect/npc_yield
 	id = "npc_yield"
 	duration = NPC_YIELD_DURATION
@@ -107,6 +113,8 @@
 	remove_on_fullheal = TRUE
 	/// Arms bound while yielding: the timer stops until the bonds come off.
 	var/captive = FALSE
+	/// Set by the first blow after the yield: from then on its wounds bleed again.
+	var/hurt_again = FALSE
 	var/cleanup_timer
 
 /datum/status_effect/npc_yield/on_apply()
@@ -120,7 +128,7 @@
 	// A bare status change is undone by the next z-level or pause update; the trait holds it off.
 	ADD_TRAIT(owner, TRAIT_AI_PAUSED, TRAIT_STATUS_EFFECT(id))
 	owner.ai_controller?.set_ai_status(AI_STATUS_OFF)
-	// Surrendering also halves tie and strip times and stops bleeding.
+	// Surrendering also halves tie and strip times and stops bleeding until the next blow.
 	owner.surrendering = TRUE
 	owner.drop_all_grabs()
 	owner.drop_all_held_items()
@@ -129,6 +137,7 @@
 	playsound(owner, 'sound/misc/surrender.ogg', 100, FALSE, -1)
 	RegisterSignal(owner, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED), PROC_REF(on_bound))
 	RegisterSignal(owner, SIGNAL_REMOVETRAIT(TRAIT_RESTRAINED), PROC_REF(on_unbound))
+	RegisterSignal(owner, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(on_hurt))
 	if(HAS_TRAIT(owner, TRAIT_RESTRAINED))
 		become_captive()
 
@@ -136,7 +145,7 @@
 	if(cleanup_timer)
 		deltimer(cleanup_timer)
 		cleanup_timer = null
-	UnregisterSignal(owner, list(SIGNAL_ADDTRAIT(TRAIT_RESTRAINED), SIGNAL_REMOVETRAIT(TRAIT_RESTRAINED)))
+	UnregisterSignal(owner, list(SIGNAL_ADDTRAIT(TRAIT_RESTRAINED), SIGNAL_REMOVETRAIT(TRAIT_RESTRAINED), COMSIG_MOB_APPLY_DAMAGE))
 	if(!QDELETED(owner))
 		REMOVE_TRAIT(owner, TRAIT_IMMOBILIZED, TRAIT_STATUS_EFFECT(id))
 		REMOVE_TRAIT(owner, TRAIT_FLOORED, TRAIT_STATUS_EFFECT(id))
@@ -157,6 +166,11 @@
 	SIGNAL_HANDLER
 	if(captive)
 		qdel(src)
+
+/datum/status_effect/npc_yield/proc/on_hurt(datum/source, damage)
+	SIGNAL_HANDLER
+	if(damage > 0)
+		hurt_again = TRUE
 
 /datum/status_effect/npc_yield/proc/become_captive()
 	if(captive)

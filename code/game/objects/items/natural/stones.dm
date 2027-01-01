@@ -332,24 +332,53 @@ GLOBAL_LIST_INIT(stone_personality_descs, list(
 
 	return ITEM_INTERACT_SUCCESS
 
+/// Time between two strokes of a stone along an edge.
+#define STONE_STROKE_TIME (1 SECONDS)
+/// Share of the blade's current maximum sharpness one stroke restores.
+#define STONE_STROKE_RESTORE 0.1
+/// Maximum sharpness one stroke grinds away for good.
+#define STONE_STROKE_WEAR 0.5
+
 /obj/item/natural/stone/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
-	if(isitem(interacting_with))
-		var/obj/item/sharpening = interacting_with
-		if(!sharpening.max_blade_int)
-			return NONE
-		playsound(src, pick('sound/items/sharpen_long1.ogg','sound/items/sharpen_long2.ogg'), 100)
-		user.visible_message("<span class='notice'>[user] sharpens [sharpening]!</span>")
-		sharpening.degrade_bintegrity(1)
-		sharpening.add_bintegrity(sharpening.max_blade_int * 0.1, user)
-		if(prob(35))
-			var/datum/effect_system/spark_spread/S = new()
-			var/turf/front = get_step(user,user.dir)
-			S.set_up(1, 1, front)
-			S.start()
+	if(!isitem(interacting_with))
+		return NONE
+	var/obj/item/sharpening = interacting_with
+	if(!sharpening.max_blade_int)
+		return NONE
+	if(DOING_INTERACTION(user, sharpening))
+		return ITEM_INTERACT_BLOCKING
+	if(sharpening.blade_int >= sharpening.max_blade_int)
+		to_chat(user, span_notice("The edge of [sharpening] is already as keen as it gets."))
+		return ITEM_INTERACT_BLOCKING
 
-		user.changeNext_move(CLICK_CD_FAST)
+	var/started_in_hand = user.is_holding(sharpening)
+	user.visible_message(span_notice("[user] sharpens [sharpening]!"))
+	user.changeNext_move(CLICK_CD_FAST)
+	sharpen_stroke(sharpening, user)
+	while(sharpening.blade_int < sharpening.max_blade_int)
+		if(!do_after(user, STONE_STROKE_TIME, sharpening))
+			break
+		// Stowing the blade keeps it on the user, which do_after does not notice.
+		if(started_in_hand && !user.is_holding(sharpening))
+			break
+		sharpen_stroke(sharpening, user)
 
-		return ITEM_INTERACT_SUCCESS
+	return ITEM_INTERACT_SUCCESS
+
+/// Draws the stone along the edge once: the blade wears a little and gets sharper.
+/obj/item/natural/stone/proc/sharpen_stroke(obj/item/sharpening, mob/living/user)
+	playsound(src, pick('sound/items/sharpen_long1.ogg','sound/items/sharpen_long2.ogg'), 100)
+	sharpening.degrade_bintegrity(STONE_STROKE_WEAR)
+	sharpening.add_bintegrity(sharpening.max_blade_int * STONE_STROKE_RESTORE, user)
+	if(prob(35))
+		var/datum/effect_system/spark_spread/S = new()
+		var/turf/front = get_step(user, user.dir)
+		S.set_up(1, 1, front)
+		S.start()
+
+#undef STONE_STROKE_TIME
+#undef STONE_STROKE_RESTORE
+#undef STONE_STROKE_WEAR
 
 /obj/item/natural/rock
 	name = "rock"

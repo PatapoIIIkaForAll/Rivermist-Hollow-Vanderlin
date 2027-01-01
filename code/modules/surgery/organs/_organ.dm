@@ -73,8 +73,8 @@
 
 	/// What food typepath should be used when eaten
 	var/food_type = /obj/item/reagent_containers/food/snacks/meat/organ
-	/// Original owner of the organ, the one who had it inside them last
-	var/mob/living/last_owner = null
+	/// Weakref to the one who had the organ inside them last, so a loose organ does not keep a deleted body in memory
+	var/datum/weakref/last_owner = null
 	/// If TRUE, violent spill paths delete this organ instead of dropping it on the turf.
 	var/delete_on_drop = FALSE
 
@@ -334,7 +334,7 @@
 
 	SEND_SIGNAL(src, COMSIG_ORGAN_INSERTED, M)
 	owner = M
-	last_owner = M
+	last_owner = WEAKREF(M)
 	M.internal_organs |= src
 	SEND_SIGNAL(M, COMSIG_LIVING_ORGAN_CHANGED, src, slot, TRUE)
 	moveToNullspace()

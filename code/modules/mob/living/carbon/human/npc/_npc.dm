@@ -1,4 +1,6 @@
 #define MAX_RANGE_FIND 32
+/// Share of its full integrity an NPC's body armor starts with.
+#define NPC_ARMOR_CONDITION 0.6
 
 /mob/living/carbon/human
 	var/resisting = FALSE
@@ -15,6 +17,25 @@
 	var/returning_home = FALSE
 	/// Weak refs to armour this NPC picked up off the floor; it drops on death.
 	var/list/npc_picked_armor
+	/// Share of its full integrity the body armor of this NPC's outfit starts with; 1 leaves it whole.
+	var/npc_armor_condition = NPC_ARMOR_CONDITION
+
+/mob/living/carbon/human/species/equipOutfit(outfit, visuals_only = FALSE)
+	var/obj/item/clothing/worn_before = wear_armor
+	. = ..()
+	if(!. || visuals_only || !ai_controller || mind || client)
+		return
+	// Some NPCs get two outfits in a row and keep the first body armor.
+	if(wear_armor != worn_before)
+		wear_down_npc_armor()
+
+/// Lowers the integrity of the worn body armor to npc_armor_condition, without the effects of a hit.
+/mob/living/carbon/human/proc/wear_down_npc_armor()
+	if(!wear_armor?.uses_integrity || (wear_armor.resistance_flags & INDESTRUCTIBLE))
+		return
+	var/worn_integrity = round(wear_armor.max_integrity * npc_armor_condition, 1)
+	if(worn_integrity < wear_armor.get_integrity())
+		wear_armor.update_integrity(worn_integrity, FALSE)
 
 /mob/living/carbon/human/proc/IsStandingStill()
 	return resisting || pickpocketing

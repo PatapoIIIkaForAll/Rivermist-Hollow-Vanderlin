@@ -101,6 +101,11 @@
 	chamber_round()
 	update_appearance(UPDATE_ICON)
 
+/obj/item/gun/ballistic/handle_atom_del(atom/A)
+	if(A == magazine)
+		magazine = null
+	return ..()
+
 /obj/item/gun/ballistic/update_overlays()
 	. = ..()
 	// if (QDELETED(src))

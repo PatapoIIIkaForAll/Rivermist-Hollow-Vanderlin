@@ -572,6 +572,12 @@
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/exposed
 	duration = 10 SECONDS
 	mob_overlay_icon_state = "eff_exposed"
+	/// Set by spend_combat_opening(): only one hit gets the extra effect per application.
+	var/opening_spent = FALSE
+
+/datum/status_effect/debuff/exposed/refresh(mob/living/new_owner, duration_override, ...)
+	. = ..()
+	opening_spent = FALSE
 
 /atom/movable/screen/alert/status_effect/debuff/exposed
 	name = "Exposed"
@@ -583,6 +589,24 @@
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/vulnerable
 	duration = 10 SECONDS
 	mob_overlay_icon_state = "eff_vulnerable"
+	/// Set by spend_combat_opening(): only one hit gets the extra effect per application.
+	var/opening_spent = FALSE
+
+/datum/status_effect/debuff/vulnerable/refresh(mob/living/new_owner, duration_override, ...)
+	. = ..()
+	opening_spent = FALSE
+
+/// Uses up the Exposed or Vulnerable bonus of the hit landing now and returns its multiplier, or 1 without one.
+/mob/living/proc/spend_combat_opening()
+	var/datum/status_effect/debuff/exposed/exposed = has_status_effect(/datum/status_effect/debuff/exposed)
+	if(exposed && !exposed.opening_spent)
+		exposed.opening_spent = TRUE
+		return EXPOSED_ARMOR_WEAR_MULT
+	var/datum/status_effect/debuff/vulnerable/vulnerable = has_status_effect(/datum/status_effect/debuff/vulnerable)
+	if(vulnerable && !vulnerable.opening_spent)
+		vulnerable.opening_spent = TRUE
+		return VULNERABLE_ARMOR_WEAR_MULT
+	return 1
 
 /atom/movable/screen/alert/status_effect/debuff/vulnerable
 	name = "Vulnerable"

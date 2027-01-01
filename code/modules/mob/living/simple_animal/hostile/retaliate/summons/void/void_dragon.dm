@@ -32,6 +32,7 @@
 	faction = list("aberrant")
 	melee_damage_lower = 40
 	melee_damage_upper = 40
+	attack_windup = BEAST_HEAVY_WINDUP
 	retreat_distance = 0
 	minimum_distance = 0
 	speed = 5

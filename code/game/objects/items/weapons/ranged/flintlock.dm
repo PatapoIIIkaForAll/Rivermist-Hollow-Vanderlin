@@ -192,6 +192,15 @@
 	var/obj/item/ramrod/rrod = new(src)
 	rod = rrod
 
+/obj/item/gun/ballistic/revolver/grenadelauncher/pistol/handle_atom_del(atom/A)
+	if(A == rod)
+		rod = null
+		ramrod_inserted = FALSE
+		// Our own deletion takes the ramrod with it; only a pistol that lives on shows the empty slot.
+		if(!QDELETED(src))
+			update_held_appearance()
+	return ..()
+
 /obj/item/gun/ballistic/revolver/grenadelauncher/pistol/attackby(obj/item/I, mob/user, list/modifiers)
 	var/ramtime = 5.5
 	ramtime = ramtime - (GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/combat/firearms) / 2)
@@ -317,6 +326,11 @@
 	. = ..()
 	var/obj/item/ramrod/musket/rrod = new(src)
 	rod = rrod
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/pistol/musket/handle_atom_del(atom/A)
+	if(A == bayonet)
+		bayonet = null
+	return ..()
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/pistol/musket/attack_self(mob/living/user, params)
 	if(SEND_SIGNAL(src, COMSIG_ITEM_ATTACK_SELF, user) & COMPONENT_CANCEL_ATTACK_CHAIN)
