@@ -8,6 +8,7 @@
 	var/byond_version = "Unknown"
 	var/byond_build
 	var/datum/achievement_data/achievements
+	var/claimed_house = FALSE
 
 /datum/player_details/New(key)
 	src.ckey = ckey(key)

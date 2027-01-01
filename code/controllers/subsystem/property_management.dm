@@ -228,11 +228,15 @@ SUBSYSTEM_DEF(housing)
 	if(property_owners[property.property_id] || temporary_claims[property.property_id])
 		return FALSE
 
+	if(user.client.player_details.claimed_house)
+		return FALSE
+
 	// Check if user already has a property with this save_id (permanent or temporary)
 	if(player_owns_save_id(ckey, property.save_id))
 		return FALSE
 
 	// Set temporary claim
+	user.client.player_details.claimed_house = TRUE
 	temporary_claims[property.property_id] = list("ckey" = ckey, "slot" = slot)
 	property.owner_ckey = ckey
 	property.owner_property_slot = slot
@@ -479,6 +483,10 @@ SUBSYSTEM_DEF(housing)
 	// Check if already claimed/owned
 	if(SShousing.property_owners[linked_property.property_id] || SShousing.temporary_claims[linked_property.property_id])
 		to_chat(user, span_warning("This property is already claimed!"))
+		return
+
+	if(user.client.player_details.claimed_house)
+		to_chat(user, span_warning("You have already claimed a house this round!"))
 		return
 
 	// Check if user already owns a property with this save_id
