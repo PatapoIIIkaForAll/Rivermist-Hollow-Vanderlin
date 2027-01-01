@@ -386,6 +386,7 @@ SUBSYSTEM_DEF(enterprises)
 			enterprise.stash_handbook(spawned)
 		if(is_type_in_list(job, enterprise.owner_jobs))
 			INVOKE_ASYNC(enterprise, TYPE_PROC_REF(/datum/enterprise, welcome_owner), spawned, player_client?.ckey || spawned.ckey)
+			addtimer(CALLBACK(enterprise, TYPE_PROC_REF(/datum/enterprise, restore_owner_keys), spawned), ENTERPRISE_LOGIN_NOTE_DELAY)
 
 /datum/controller/subsystem/enterprises/proc/on_time_of_day(datum/source, new_tod, old_tod)
 	SIGNAL_HANDLER

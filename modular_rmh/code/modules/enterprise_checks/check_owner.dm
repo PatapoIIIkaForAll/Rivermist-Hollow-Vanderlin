@@ -24,6 +24,40 @@
 	CHECK_SAME(enterprise.earned_today, 0, "The takings after a new day")
 	CHECK_SAME(enterprise.book_balance, 50 - tax, "The book after a new day")
 
+/datum/enterprise_check/owner_keys
+	name = "The innkeeper starts with every key"
+	name_ru = "Кабатчик начинает со всеми ключами"
+
+/datum/enterprise_check/owner_keys/conduct()
+	var/mob/living/carbon/human/owner = stage.hire_owner()
+	var/datum/job/role = owner.mind.assigned_role
+	enterprise.watch_owner(owner)
+	owner.equipOutfit(role.outfit)
+	check_keys(owner, "after dressing")
+	var/obj/item/ring = owner.beltl
+	CHECK_THAT(istype(ring, enterprise.owner_keyring), "The ring of keys is not on the belt")
+	var/datum/preferences/prefs = new /datum/preferences()
+	var/datum/outfit/character_creator_kit/kit = new()
+	var/obj/item/storage/belt/leather/exoticsilkbelt/own_belt = new(get_turf(owner))
+	prefs.character_creator_place(owner, own_belt, "belt", kit)
+	check_keys(owner, "after a belt of their own")
+	CHECK_SAME(owner.beltl, ring, "What hangs on the left hip after a belt of their own")
+	CHECK_THAT(owner.beltr, "The right hip is empty after a belt of their own")
+	CHECK_THAT(!enterprise.restore_owner_keys(owner), "The innkeeper with all keys gets more of them")
+	owner.dropItemToGround(ring, TRUE)
+	CHECK_THAT(enterprise.restore_owner_keys(owner), "The ring on the floor is not given back")
+	CHECK_THAT(ring in owner.get_all_gear(), "A new ring is made while the old one lies on the floor")
+	qdel(ring)
+	CHECK_THAT(enterprise.restore_owner_keys(owner), "The lost ring is not replaced")
+	check_keys(owner, "after the ring was lost")
+	qdel(own_belt)
+	qdel(kit)
+	qdel(prefs)
+
+/datum/enterprise_check/owner_keys/proc/check_keys(mob/living/carbon/human/owner, moment)
+	var/list/missing = enterprise.get_missing_lock_ids(owner)
+	CHECK_THAT(!length(missing), "The innkeeper has no keys for [missing.Join(", ")] [moment]")
+
 /datum/enterprise_check/upgrade_view
 	name = "What the upgrade window promises comes true"
 	name_ru = "Окно улучшения обещает то, что будет"

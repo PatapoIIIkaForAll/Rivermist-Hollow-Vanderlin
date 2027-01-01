@@ -2008,7 +2008,7 @@ GLOBAL_LIST_EMPTY(character_creator_loadout_catalog)
 			new_item.name = entry["name"]
 		if(istext(entry["desc"]) && length(entry["desc"]))
 			new_item.desc = entry["desc"]
-		if(slot_id && character_creator_item_fits(item_path, slot_id) && character_creator_wear(character, new_item, slot_id, kit))
+		if(slot_id && character_creator_item_fits(item_path, slot_id) && character_creator_place(character, new_item, slot_id, kit))
 			continue
 		if(kit.store(character, new_item))
 			continue
@@ -2044,6 +2044,17 @@ GLOBAL_LIST_EMPTY(character_creator_loadout_catalog)
 	if(!character_creator_put_in_slot(character, displaced, slot_id, slot_flag))
 		displaced.forceMove(character.drop_location())
 	return FALSE
+
+/datum/preferences/proc/character_creator_place(mob/living/carbon/human/character, obj/item/new_item, slot_id, datum/outfit/character_creator_kit/kit)
+	var/list/hanging = list("beltl" = character.beltl, "beltr" = character.beltr)
+	. = character_creator_wear(character, new_item, slot_id, kit)
+	for(var/hip_id in hanging)
+		var/obj/item/hung = hanging[hip_id]
+		var/hip_flag = GLOB.character_creator_equip_slots[hip_id]
+		if(QDELETED(hung) || !isturf(hung.loc) || character.get_item_by_slot(hip_flag))
+			continue
+		if(!character_creator_put_in_slot(character, hung, hip_id, hip_flag))
+			kit.store(character, hung)
 
 /datum/preferences/proc/character_creator_put_in_slot(mob/living/carbon/human/character, obj/item/item, slot_id, slot_flag)
 	if(!slot_flag)

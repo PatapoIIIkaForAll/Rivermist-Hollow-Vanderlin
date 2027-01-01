@@ -301,6 +301,35 @@
 	room.spare_day = day_count
 	return TRUE
 
+/datum/enterprise/proc/get_missing_lock_ids(mob/living/carbon/human/owner)
+	var/list/own = get_own_lock_ids()
+	var/list/missing = own.Copy()
+	for(var/obj/item/key/key in owner.get_all_gear())
+		missing -= key.get_access()
+	return missing
+
+/datum/enterprise/proc/restore_owner_keys(mob/living/carbon/human/owner)
+	if(QDELETED(owner) || !owner_keyring || get_owner() != owner || owner.stat == DEAD)
+		return FALSE
+	var/list/missing = get_missing_lock_ids(owner)
+	if(!length(missing))
+		return FALSE
+	var/obj/item/storage/keyring/ring
+	for(var/obj/item/storage/keyring/dropped in range(1, owner))
+		if(!length(missing - dropped.get_access()))
+			ring = dropped
+			break
+	var/found = !!ring
+	if(!ring)
+		ring = new owner_keyring(get_turf(owner))
+	if(!put_on(owner, ring))
+		owner.put_in_hands(ring)
+	to_chat(owner, span_notice(get_preferred_ui_language(owner) == "ru" \
+		? "Связка ключей от таверны снова при мне." \
+		: "I have the ring of tavern keys with me again."))
+	log_game("[name]: [key_name(owner)] started without keys ([missing.Join(", ")]), the ring was [found ? "picked up from the floor" : "made anew"].")
+	return TRUE
+
 /datum/enterprise/proc/crumble_key(datum/enterprise_room/room, obj/item/key/key)
 	var/mob/living/holder = get(key, /mob/living)
 	if(holder && !room.is_tenant(holder))
