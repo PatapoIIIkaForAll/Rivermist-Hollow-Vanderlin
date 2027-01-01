@@ -178,4 +178,4 @@
 	coins_out = 0
 	takeover_debt = 0
 	keeper_level = owner_level
-	SStgui.update_uis(src)
+	sum_up()

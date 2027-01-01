@@ -339,9 +339,16 @@
 	worker.m_intent = MOVE_INTENT_SNEAK
 	CHECK_THAT(!guest.find_sneaker(), "The guest is afraid of a worker of the house")
 	stage.dismiss(worker)
+	enterprise.sneak_warnings = alist()
+	sneaker.m_intent = MOVE_INTENT_SNEAK
+	for(var/number in 1 to ENTERPRISE_SNEAK_WARNINGS)
+		enterprise.sneak_calm_until = 0
+		guest.remarks.Cut()
+		CHECK_THAT(!guest.notice_sneaker(sneaker) && !guest.leaving, "The guest runs away after [number - 1] warnings")
+		CHECK_THAT(length(guest.remarks), "The guest does not ask the sneaker to stop, warning [number]")
+		CHECK_THAT(enterprise.sneak_calm_until > world.time, "The sneaker has no time to stop after the warning [number]")
 	enterprise.sneak_calm_until = 0
-	guest.take_fright(sneaker)
-	CHECK_THAT(guest.leaving, "A frightened guest stays")
+	CHECK_THAT(guest.notice_sneaker(sneaker) && guest.leaving, "A frightened guest stays")
 	CHECK_THAT(enterprise.sneak_calm_until > world.time, "One sneaker empties the whole hall")
 	CHECK_THAT(has_chronicle("guest_scared"), "The fright is not in the chronicle")
 	GLOB.player_list -= sneaker

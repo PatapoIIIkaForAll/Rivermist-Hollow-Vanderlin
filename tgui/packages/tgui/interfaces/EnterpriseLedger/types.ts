@@ -187,6 +187,7 @@ export type ChronicleKind =
   | 'forged'
   | 'pickpocket'
   | 'guest_robbed'
+  | 'guest_snatched'
   | 'hand_harassed'
   | 'indecency'
   | 'regular_new'

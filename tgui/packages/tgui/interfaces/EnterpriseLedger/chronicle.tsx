@@ -46,6 +46,7 @@ const CHRONICLE_TONES: Record<ChronicleKind, Tone> = {
   forged: 'bad',
   pickpocket: 'bad',
   guest_robbed: 'bad',
+  guest_snatched: 'warn',
   hand_harassed: 'warn',
   indecency: 'bad',
   regular_new: 'plum',

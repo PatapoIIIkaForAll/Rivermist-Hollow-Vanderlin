@@ -306,7 +306,7 @@
 
 /datum/enterprise_prank/smash/proc/find_cup(mob/living/simple_animal/enterprise_patron/patron)
 	var/obj/item/reagent_containers/glass/cup/cup = patron.last_cup?.resolve()
-	return (istype(cup) && isturf(cup.loc) && cup.z == patron.z && get_dist(cup, patron) <= 1) ? cup : null
+	return (istype(cup) && !HAS_TRAIT(cup, TRAIT_ENTERPRISE_RESERVED) && isturf(cup.loc) && cup.z == patron.z && get_dist(cup, patron) <= 1) ? cup : null
 
 /datum/enterprise_prank/smash/suits(mob/living/simple_animal/enterprise_patron/patron)
 	return ..() && find_cup(patron)
@@ -452,6 +452,6 @@
 /datum/enterprise_prank/theft/tableware/find_loot(mob/living/simple_animal/enterprise_patron/patron)
 	for(var/obj/structure/table/table in range(1, patron))
 		for(var/obj/item/thing in table.loc)
-			if(!thing.anchored && is_type_in_list(thing, tempting))
+			if(!thing.anchored && !HAS_TRAIT(thing, TRAIT_ENTERPRISE_RESERVED) && is_type_in_list(thing, tempting))
 				return thing
 	return null

@@ -283,6 +283,7 @@ const locale: Locale = {
     company: 'приятная компания',
     refused: 'получил отказ',
     robbed: 'обокрали прямо здесь',
+    snatched: 'отобрали кружку',
     game: 'хорошо сыграли',
     indecency: 'непристойность на глазах',
   },
@@ -648,6 +649,8 @@ const locale: Locale = {
         return entry.killer
           ? `${guest}: гостя убили, ${entry.killer} в розыске как убийца`
           : `${guest}: гостя нашли мёртвым`;
+      case 'guest_snatched':
+        return `${guest}: у гостя отобрали недопитое`;
       case 'guest_scared':
         return `${guest}: гостя спугнул крадущийся, гость ушёл`;
       case 'guest_upset':

@@ -39,6 +39,7 @@
 	note_chronicle(open ? "opened" : "closed", list("who" = user.real_name))
 	if(!open)
 		send_guests_home()
+		note_totals()
 	guests_changed()
 	return TRUE
 
@@ -221,7 +222,7 @@
 		"zones" = zones_data,
 		"tax" = get_tax_percent(),
 		"can_withdraw" = is_owner(user),
-		"players" = get_counted_money(),
+		"players" = shown_players,
 		"players_limit" = get_player_limit(),
 		"debt" = takeover_debt,
 	)

@@ -99,7 +99,7 @@
 		"shifts" = get_shifts_data(user),
 		"picked" = get_picked_data(user),
 		"book_balance" = book_balance,
-		"earned_round" = earned_round,
+		"earned_round" = shown_round,
 		"earned_today" = earned_today,
 		"prestige" = is_owner(user) ? get_prestige_data() : null,
 		"guests" = get_guests_data(user),

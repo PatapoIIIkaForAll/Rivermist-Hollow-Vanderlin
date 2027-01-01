@@ -49,6 +49,10 @@ const reviews: Record<string, string[]> = {
     'My purse was lifted right at the table.',
     'Watch your pockets, they steal here.',
   ],
+  snatched: [
+    'They took the mug from under my nose.',
+    'I had not finished, and my drink was gone.',
+  ],
   indecency: [
     'Some things are not done in front of people.',
     'There was nowhere to look away.',

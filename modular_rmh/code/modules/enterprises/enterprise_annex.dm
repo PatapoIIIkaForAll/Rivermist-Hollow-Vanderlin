@@ -300,30 +300,20 @@
 /datum/enterprise_order/special_drink/get_portion()
 	return ENTERPRISE_SPECIAL_PORTION
 
-/datum/enterprise_order/special_drink/holds_drink(obj/item/thing)
+/datum/enterprise_order/special_drink/get_drinkable(obj/item/thing)
+	var/list/found = list()
 	if(!istype(thing, /obj/item/reagent_containers) || istype(thing, /obj/item/reagent_containers/food) || !thing.reagents)
-		return FALSE
-	var/amount = 0
+		return found
 	for(var/datum/reagent/held as anything in thing.reagents.reagent_list)
 		if(held.is_body_fluid())
-			amount += held.volume
-	return amount >= ENTERPRISE_SPECIAL_PORTION
+			found[held.type] = held.volume
+	return found
+
+/datum/enterprise_order/special_drink/drains(obj/item/cup)
+	return FALSE
 
 /datum/enterprise_order/special_drink/judge_drink(obj/item/reagent_containers/cup)
 	return 2
-
-/datum/enterprise_order/special_drink/drink_from(obj/item/reagent_containers/cup)
-	var/left = ENTERPRISE_SPECIAL_PORTION
-	for(var/datum/reagent/held as anything in cup.reagents.reagent_list.Copy())
-		if(left <= 0)
-			break
-		if(!held.is_body_fluid())
-			continue
-		var/amount = min(left, held.volume)
-		cup.reagents.remove_reagent(held.type, amount)
-		left -= amount
-	patron.manual_emote(meal_emote)
-	drunk = TRUE
 
 /datum/enterprise_order/special_drink/get_reward(paid)
 	return patron.get_favour_fee(100)

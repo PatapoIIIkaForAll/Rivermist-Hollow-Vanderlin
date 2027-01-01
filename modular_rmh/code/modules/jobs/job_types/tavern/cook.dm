@@ -46,6 +46,7 @@
 
 
 	traits = list(
+		TRAIT_CELLARMAN,
 		TRAIT_EXTEROCEPTION
 	)
 

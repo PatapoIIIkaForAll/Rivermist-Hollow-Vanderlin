@@ -38,6 +38,7 @@
 
 	traits = list(
 		TRAIT_BOOZE_SLIDER,
+		TRAIT_CELLARMAN,
 		TRAIT_EXTEROCEPTION
 	)
 

@@ -54,6 +54,7 @@
 					set_owner_level(value)
 				else
 					return FALSE
+			note_totals()
 			return TRUE
 		if("debug_grant")
 			if(grant_owner_rooms(owner_level))

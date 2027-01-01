@@ -1,5 +1,7 @@
 /datum/enterprise
-	var/list/player_shares = list(30, 50, 30, 20, 0)
+	var/list/player_shares = list(75, 50, 30, 20, 0)
+	var/shown_round = 0
+	var/shown_players = 0
 	var/player_money = 0
 	var/coins_out = 0
 
@@ -18,6 +20,14 @@
 	var/before = get_counted_money()
 	player_money = max(player_money + amount, 0)
 	return get_counted_money() - before
+
+/datum/enterprise/proc/note_totals()
+	shown_round = earned_round
+	shown_players = get_counted_money()
+
+/datum/enterprise/proc/sum_up()
+	note_totals()
+	SStgui.update_uis(src)
 
 /datum/enterprise/proc/earn_from_players(amount)
 	return earn(amount, amount)

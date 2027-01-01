@@ -60,6 +60,7 @@
 	if(own_level != keeper_level)
 		keeper_level = own_level
 		player_money = 0
+		note_totals()
 	if(level == owner_level)
 		return FALSE
 	owner_level = level

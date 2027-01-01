@@ -21,7 +21,7 @@
 	if(world.time < next_reminder)
 		return
 	next_reminder = world.time + ENTERPRISE_ORDER_REMIND_TIME
-	if(!check_served() && world.time >= next_wish)
+	if(!look_over() && world.time >= next_wish)
 		show_wish()
 
 /datum/enterprise_order/proc/announce()
@@ -77,9 +77,9 @@
 /datum/enterprise_order/proc/is_wanted(obj/item/thing)
 	if(is_dish(thing) || holds_drink(thing) || (dish_type && is_cutlery(thing)))
 		return TRUE
-	if(istype(thing, /obj/item/plate))
+	if(is_platter(thing))
 		for(var/obj/item/held in thing)
-			if(is_dish(held) || holds_drink(held))
+			if(is_wanted(held))
 				return TRUE
 	return FALSE
 
@@ -92,8 +92,10 @@
 
 /datum/enterprise_order/proc/take_from(mob/living/user, obj/item/tool)
 	var/turf/spot = is_tended() ? get_nearest_spot() : null
-	if(!spot || (!istype(tool, /obj/item/reagent_containers) && !istype(tool, /obj/item/plate) && !is_cutlery(tool)))
+	if(!spot || (!istype(tool, /obj/item/reagent_containers) && !is_platter(tool) && !is_cutlery(tool)))
 		return NONE
+	if(istype(tool, /obj/item/tray))
+		return serve_from_tray(user, tool, spot)
 	var/russian = get_preferred_ui_language(user) == "ru"
 	if(!is_wanted(tool))
 		to_chat(user, span_warning("[russian ? "Гость просил другое." : "The guest asked for something else."] [get_wish_text(user)]"))
@@ -109,6 +111,9 @@
 		. = meal_order.take_from(user, tool)
 		if(.)
 			return
+	if(enterprise && !user.cmode && istype(tool, /obj/item/tray))
+		to_chat(user, span_warning(get_preferred_ui_language(user) == "ru" ? "Гость сейчас ничего не ждёт." : "The guest is not waiting for anything now."))
+		return ITEM_INTERACT_BLOCKING
 	return ..()
 
 /datum/enterprise_order/bar_drink

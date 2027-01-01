@@ -21,6 +21,10 @@
 	return TRUE
 
 /datum/enterprise/proc/funds_changed()
+	if(open)
+		addtimer(CALLBACK(src, PROC_REF(sum_up)), ENTERPRISE_SUM_UP_TIME, TIMER_UNIQUE)
+	else
+		note_totals()
 	SStgui.update_uis(src)
 	push_room_windows()
 
@@ -201,7 +205,7 @@
 	var/taken_over = !known && !first
 	addtimer(CALLBACK(src, PROC_REF(leave_word), owner, describe_welcome(furnished, taken_over, FALSE), describe_welcome(furnished, taken_over, TRUE)), ENTERPRISE_LOGIN_NOTE_DELAY)
 	write_journal()
-	SStgui.update_uis(src)
+	sum_up()
 	return TRUE
 
 /datum/enterprise/proc/describe_welcome(furnished, taken_over, russian)
@@ -237,6 +241,7 @@
 	var/list/saved = load_prestige(owner_ckey)
 	owner_earned = saved["earned"] + experience
 	earned_round = 0
+	note_totals()
 	journal_pending = FALSE
 	save_prestige(owner_ckey, owner_earned, owner_grades)
 	save_player_money(owner_ckey, keeper_level, get_counted_money())

@@ -205,9 +205,8 @@
 
 /datum/enterprise_order/proc/has_cutlery()
 	for(var/turf/spot as anything in watched)
-		for(var/obj/item/kitchen/thing in spot)
-			if(is_cutlery(thing))
-				return TRUE
+		if(find_cutlery(spot))
+			return TRUE
 	return FALSE
 
 /datum/enterprise_order/proc/judge_dish(obj/item/reagent_containers/food/snacks/dish)

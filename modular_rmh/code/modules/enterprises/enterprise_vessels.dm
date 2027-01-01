@@ -1,5 +1,7 @@
 /datum/enterprise_order
 	var/datum/weakref/handed
+	var/datum/weakref/looked_over
+	var/list/turf/tray_spots = list()
 
 /mob/living/simple_animal/enterprise_patron/proc/drinks_anything(datum/reagent/drink)
 	return guest_status == ENTERPRISE_STATUS_RABBLE && istype(drink, /datum/reagent/consumable/ethanol)
@@ -24,17 +26,28 @@
 	var/list/drinkable = get_drinkable(thing)
 	for(var/drink in drinkable)
 		amount += drinkable[drink]
-	return amount >= ENTERPRISE_ORDER_DRINK_PORTION
+	return amount >= get_portion()
 
 /datum/enterprise_order/proc/find_in(obj/item/thing, drink)
 	if(QDELETED(thing) || thing.throwing)
 		return null
 	if(drink ? holds_drink(thing) : is_dish(thing))
 		return thing
-	if(istype(thing, /obj/item/plate))
+	if(is_platter(thing))
 		for(var/obj/item/held in thing)
-			if(drink ? holds_drink(held) : is_dish(held))
-				return held
+			. = find_in(held, drink)
+			if(.)
+				return
+	return null
+
+/datum/enterprise_order/proc/find_on(list/turf/spots, drink, only_trays = FALSE)
+	for(var/turf/spot as anything in spots)
+		for(var/obj/item/thing in spot)
+			if(only_trays && !istype(thing, /obj/item/tray))
+				continue
+			. = find_in(thing, drink)
+			if(.)
+				return
 	return null
 
 /datum/enterprise_order/proc/find_served(drink)
@@ -43,31 +56,7 @@
 		. = find_in(latest, drink)
 		if(.)
 			return
-	for(var/turf/spot as anything in watched)
-		for(var/obj/item/thing in spot)
-			. = find_in(thing, drink)
-			if(.)
-				return
-	return null
-
-/datum/enterprise_order/proc/drink_from(obj/item/reagent_containers/cup)
-	var/list/drinkable = get_drinkable(cup)
-	var/left = is_cup(cup) ? cup.reagents.total_volume : ENTERPRISE_ORDER_DRINK_PORTION
-	var/ordered_price = enterprise.get_order_drink_price(drink_type)
-	for(var/drink in drinkable)
-		var/amount = min(left, drinkable[drink])
-		if(amount <= 0)
-			continue
-		cup.reagents.remove_reagent(drink, amount)
-		var/worth = (ordered_price && (drink in drink_types)) ? enterprise.get_order_drink_price(drink) / ordered_price : 1
-		bill += drink_price * amount / ENTERPRISE_ORDER_DRINK_PORTION * max(worth, 1)
-		patron.get_drunk(drink)
-		left -= amount
-		if(left <= 0)
-			break
-	cup.update_appearance()
-	patron.manual_emote(cup.reagents.total_volume ? "drinks from [cup]." : "drains [cup] to the last drop.")
-	drunk = TRUE
+	return find_on(watched, drink, TRUE) || find_on(watched, drink) || find_on(tray_spots, drink, TRUE)
 
 /datum/enterprise_order/proc/judge_drink(obj/item/reagent_containers/cup)
 	var/tier = 0

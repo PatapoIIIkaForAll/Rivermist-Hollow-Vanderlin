@@ -62,7 +62,7 @@
 	var/request_line
 	var/bill = 0
 	var/list/turf/watched = list()
-	var/list/obj/item/plate/plates = list()
+	var/list/obj/item/plates = list()
 	var/obj/effect/enterprise_meal_bar/bar
 
 /datum/enterprise_order/New(mob/living/simple_animal/enterprise_patron/patron, datum/enterprise/enterprise)
@@ -73,6 +73,7 @@
 
 /datum/enterprise_order/Destroy()
 	unwatch()
+	release_cup()
 	hide_bar()
 	drop_note()
 	if(!settled)
@@ -190,18 +191,23 @@
 			continue
 		watched += spot
 		RegisterSignal(spot, COMSIG_ATOM_ENTERED, PROC_REF(on_table_entered))
-		for(var/obj/item/plate/plate in spot)
-			watch_plate(plate)
+		for(var/obj/item/thing in spot)
+			if(is_platter(thing))
+				watch_plate(thing)
+	watch_trays()
 
 /datum/enterprise_order/proc/unwatch()
 	for(var/turf/spot as anything in watched)
 		UnregisterSignal(spot, COMSIG_ATOM_ENTERED)
 	watched.Cut()
-	for(var/obj/item/plate/plate as anything in plates)
+	for(var/turf/spot as anything in tray_spots)
+		UnregisterSignal(spot, COMSIG_ATOM_ENTERED)
+	tray_spots.Cut()
+	for(var/obj/item/plate as anything in plates)
 		UnregisterSignal(plate, list(COMSIG_ATOM_ENTERED, COMSIG_PARENT_QDELETING))
 	plates.Cut()
 
-/datum/enterprise_order/proc/watch_plate(obj/item/plate/plate)
+/datum/enterprise_order/proc/watch_plate(obj/item/plate)
 	if(plate in plates)
 		return
 	plates += plate
@@ -212,22 +218,23 @@
 	SIGNAL_HANDLER
 	if(isitem(arrived))
 		handed = WEAKREF(arrived)
-	if(istype(arrived, /obj/item/plate))
+	if(is_platter(arrived))
 		watch_plate(arrived)
 	queue_check(arrived.throwing ? 5 : 1)
 
-/datum/enterprise_order/proc/on_plate_entered(obj/item/plate/source, atom/movable/arrived)
+/datum/enterprise_order/proc/on_plate_entered(obj/item/source, atom/movable/arrived)
 	SIGNAL_HANDLER
-	if(get_turf(source) in watched)
+	var/turf/spot = get_turf(source)
+	if((spot in watched) || (spot in tray_spots))
 		queue_check()
 
-/datum/enterprise_order/proc/on_plate_gone(obj/item/plate/source)
+/datum/enterprise_order/proc/on_plate_gone(obj/item/source)
 	SIGNAL_HANDLER
 	plates -= source
 	UnregisterSignal(source, list(COMSIG_ATOM_ENTERED, COMSIG_PARENT_QDELETING))
 
 /datum/enterprise_order/proc/queue_check(delay = 1)
-	addtimer(CALLBACK(src, PROC_REF(check_served)), delay, TIMER_UNIQUE)
+	addtimer(CALLBACK(src, PROC_REF(look_over)), delay, TIMER_UNIQUE)
 
 /datum/enterprise_order/proc/is_dish(obj/item/thing)
 	return istype(thing, /obj/item/reagent_containers/food/snacks) && initial(thing.name) == dish_name
@@ -243,7 +250,7 @@
 			return FALSE
 		var/verdict = judge_drink(late_drink)
 		patron.change_mood(verdict, verdict > 0 ? ENTERPRISE_MOOD_CAUSE_ORDER_GOOD : ENTERPRISE_MOOD_CAUSE_ORDER_BAD)
-		drink_from(late_drink)
+		start_drinking(late_drink)
 		unwatch()
 		return TRUE
 	if(state != ENTERPRISE_ORDER_STATE_WAIT)
@@ -264,10 +271,10 @@
 	meal_until = world.time + meal_time
 	bill += dish_price
 	if(dish)
+		take_off_tray(dish, served_at)
 		qdel(dish)
 	if(cup)
-		drink_from(cup)
-		patron.last_cup = WEAKREF(cup)
+		start_drinking(cup)
 	if(!wish || drunk)
 		unwatch()
 	drop_note()
@@ -313,15 +320,18 @@
 	return enterprise.roll_tip(patron, paid)
 
 /datum/enterprise_order/proc/finish()
+	swallow_rest()
+	if(QDELETED(src) || patron.leaving)
+		return
 	var/mob/living/simple_animal/enterprise_patron/eater = patron
 	var/datum/enterprise/house = enterprise
 	var/paid = bill > 0 ? eater.spend(max(round(bill * house.get_mood_entry(house.mood_payments, eater.guest_mood) / 100, 1), 1)) : 0
-	var/tip = eater.spend(get_reward(paid))
+	var/tip = cup_lost ? 0 : eater.spend(get_reward(paid))
 	log_game("[house.name]: [eater.name] had [get_title()][(dish_type && drunk) ? " with [drink_name]" : ""] and paid [paid][tip ? " with a tip of [tip]" : ""].")
 	house.log_order(src, TRUE, paid || tip, tip)
 	if(eater.robbed && paid < bill)
 		eater.miss_purse()
-	else if(!tip)
+	else if(!tip && !cup_lost)
 		eater.mutter(eater.guest_mood < ENTERPRISE_MOOD_NEUTRAL ? ENTERPRISE_PATRON_LINE_SHORT_PAY : thanks_line)
 	if(tip)
 		give_tip(tip)
@@ -329,7 +339,7 @@
 	house.earn(paid)
 	settled = TRUE
 	eater.shift?.note_result(TRUE, paid, tip)
-	if(wants_another() && order_again())
+	if(!cup_lost && wants_another() && order_again())
 		qdel(src)
 		return
 	eater.end_order()
@@ -403,6 +413,7 @@
 				order.finish()
 			else
 				order.update_bar()
+				order.keep_drinking()
 
 /mob/living/simple_animal/enterprise_patron/proc/come_out_to_order()
 	end_order()

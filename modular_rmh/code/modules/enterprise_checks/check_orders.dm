@@ -34,6 +34,7 @@
 	var/obj/item/reagent_containers/glass/cup/cup = make_cup(spot, order.drink_type)
 	CHECK_THAT(order.check_served(), "The guest does not see what was served")
 	CHECK_SAME(order.state, ENTERPRISE_ORDER_STATE_MEAL, "The state of the order")
+	order.swallow_rest()
 	CHECK_THAT(!QDELETED(cup) && !cup.reagents.total_volume, "The cup holds [cup?.reagents?.total_volume] after the guest drank")
 	CHECK_THAT(QDELETED(note), "The order note still lies on the bar")
 	CHECK_THAT(order.bar in guest.vis_contents, "The meal has no progress bar")
@@ -134,6 +135,7 @@
 	CHECK_SAME(order.state, ENTERPRISE_ORDER_STATE_WAIT, "[what]: the order before serving")
 	CHECK_THAT(length(order.get_wants()), "[what] has no picture over the head")
 	CHECK_THAT(serve(order), "[what] is not recognised on the table")
+	order.swallow_rest()
 	CHECK_THAT(abs(order.bill - price) <= 1, "[what] costs [price] on the menu and [order.bill] at the table")
 	order.settled = TRUE
 	guest.meal_order = null

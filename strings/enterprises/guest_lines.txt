@@ -62,6 +62,20 @@ Do not expect me back soon.
 [farewell_bitter/noble]
 My household will hear of this.
 
+[creeping]
+Quit prowling about, will you? / Хватит тут шляться, а?
+No creeping round and round, if you please. / Не надо красться вокруг да около.
+Walk like honest folk do. / Ходите как честные люди.
+
+[creeping/drunkard]
+Who is that tiptoeing? Or is it the ale? / Кто это там на цыпочках? Или это эль?
+
+[creeping/guard]
+You there. Stand up straight and walk. / Эй, там. Выпрямиться и идти нормально.
+
+[creeping/noble]
+Must you skulk about like a thief? / Обязательно красться, словно вор?
+
 [scared]
 Stop sneaking around! You are scaring me! / Хватит тут красться! Ты меня пугаешь!
 
@@ -162,6 +176,26 @@ Keep the change. It only weighs me down.
 [closed]
 Closing already? Very well.
 Closed, is it? I was about to leave anyway.
+
+[too_little]
+That is a mouthful, not a mug. Fill it up, will you?
+I can see the bottom already. Pour some more.
+Half a mug? Top it up, keeper.
+
+[wrong_order]
+I asked for %WHAT, not this.
+This is not mine. I am still waiting for %WHAT.
+
+[snatched]
+Hey! That is my mug!
+I was not done with that! Give it back!
+Who took my %WHAT?
+
+[snatched/drunkard]
+My drink! Thieves! Thieves!
+
+[snatched/noble]
+You dare take that from under my nose?
 
 [ask_bar]
 %WHAT, keeper, if you please.

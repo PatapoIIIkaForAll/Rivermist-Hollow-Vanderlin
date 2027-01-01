@@ -278,6 +278,7 @@ const locale: Locale = {
     company: 'enjoys the company',
     refused: 'was turned down',
     robbed: 'robbed right here',
+    snatched: 'the mug was taken away',
     game: 'a good game',
     indecency: 'indecency in plain sight',
   },
@@ -646,6 +647,8 @@ const locale: Locale = {
         return entry.killer
           ? `${guest} was killed; ${entry.killer} is wanted as a murderer`
           : `${guest} was found dead`;
+      case 'guest_snatched':
+        return `${guest}: an unfinished drink was taken from the guest`;
       case 'guest_scared':
         return `${guest} took fright at a sneaker and went off`;
       case 'guest_upset':

@@ -18,6 +18,7 @@
 	var/mob/living/carbon/human/worker = stage.hire(stage.get_staff_job(), owner)
 	var/mob/living/carbon/human/stranger = stage.hire(null, owner)
 	check_limits(owner)
+	check_totals(owner)
 	check_clicks(owner, worker, stranger)
 	check_button(worker, stranger)
 	check_ceiling(worker)
@@ -39,10 +40,11 @@
 	CHECK_SAME(enterprise.player_money, players, "The money from townsfolk [what]")
 
 /datum/enterprise_check/deposits/proc/check_limits(mob/living/carbon/human/viewer)
-	var/list/limits = list(750, 3750, 6000, 9000, null)
+	var/list/limits = list(750, 4500, 6000, 9000, null)
 	for(var/level in 0 to length(enterprise.prestige_thresholds))
 		clear_till(level)
 		enterprise.player_money = 12345
+		enterprise.note_totals()
 		var/limit = limits[level + 1]
 		var/list/house = read_window(enterprise, viewer)["house"]
 		CHECK_SAME(enterprise.get_player_limit(), limit, "The limit on money from townsfolk on the level [level]")
@@ -50,6 +52,28 @@
 		CHECK_SAME(house["players"], limit || 12345, "The money from townsfolk in the book on the level [level]")
 		var/list/perks = enterprise.get_level_perks()
 		CHECK_SAME(perks[level + 1]["player_limit"], limit, "The limit in the table of levels on the level [level]")
+
+/datum/enterprise_check/deposits/proc/check_shown(mob/living/carbon/human/viewer, round, players, what)
+	var/list/shown = read_window(enterprise, viewer)
+	CHECK_SAME(shown["earned_round"], round, "The takings in the book [what]")
+	CHECK_SAME(shown["house"]["players"], players, "The money from townsfolk in the book [what]")
+
+/datum/enterprise_check/deposits/proc/check_totals(mob/living/carbon/human/owner)
+	clear_till()
+	enterprise.open = TRUE
+	enterprise.note_totals()
+	enterprise.earn(100)
+	enterprise.earn_from_players(20)
+	check_shown(owner, 0, 0, "before the half hour is over")
+	enterprise.sum_up()
+	check_shown(owner, 120, 20, "after the half hour")
+	enterprise.earn_from_players(30)
+	check_shown(owner, 120, 20, "before the house is closed")
+	CHECK_THAT(use(enterprise, owner, "set_open", list("open" = FALSE)), "The house cannot be closed")
+	check_shown(owner, 150, 50, "after the house was closed")
+	enterprise.earn(10)
+	check_shown(owner, 160, 50, "after the last guests of a closed house paid")
+	CHECK_THAT(use(enterprise, owner, "set_open", list("open" = TRUE)), "The house cannot be opened again")
 
 /datum/enterprise_check/deposits/proc/check_clicks(mob/living/carbon/human/owner, mob/living/carbon/human/worker, mob/living/carbon/human/stranger)
 	clear_till()

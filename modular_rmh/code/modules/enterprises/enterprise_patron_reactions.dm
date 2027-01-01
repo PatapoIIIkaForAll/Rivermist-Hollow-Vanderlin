@@ -106,6 +106,13 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 			return sneaker
 	return null
 
+/mob/living/simple_animal/enterprise_patron/proc/notice_sneaker(mob/living/sneaker)
+	if(enterprise.warn_sneaker(sneaker))
+		remark(ENTERPRISE_PATRON_LINE_CREEPING)
+		return FALSE
+	take_fright(sneaker)
+	return TRUE
+
 /mob/living/simple_animal/enterprise_patron/proc/take_fright(mob/living/sneaker)
 	remark(ENTERPRISE_PATRON_LINE_SCARED)
 	enterprise.note_chronicle("guest_scared", list("guest" = guest_kind))
@@ -125,10 +132,8 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 		return
 	patron.next_look = world.time + ENTERPRISE_PATRON_LOOK_TIME
 	var/mob/living/sneaker = patron.find_sneaker()
-	if(!sneaker)
-		return
-	patron.take_fright(sneaker)
-	return SUBTREE_RETURN_FINISH_PLANNING
+	if(sneaker && patron.notice_sneaker(sneaker))
+		return SUBTREE_RETURN_FINISH_PLANNING
 
 /mob/living/simple_animal/enterprise_patron/examine(mob/user)
 	. = ..()
@@ -171,6 +176,23 @@ GLOBAL_LIST_EMPTY(enterprise_wanted)
 /datum/enterprise
 	var/alist/aside_asked = alist()
 	var/sneak_calm_until = 0
+	var/alist/sneak_warnings = alist()
+
+/datum/enterprise/proc/warn_sneaker(mob/living/sneaker)
+	var/key = sneaker.ckey
+	if(!key)
+		return FALSE
+	var/list/record = sneak_warnings[key]
+	if(!record || world.time > record["until"])
+		record = list("count" = 0)
+	if(record["count"] >= ENTERPRISE_SNEAK_WARNINGS)
+		sneak_warnings[key] = null
+		return FALSE
+	record["count"]++
+	record["until"] = world.time + ENTERPRISE_SNEAK_MEMORY
+	sneak_warnings[key] = record
+	sneak_calm_until = world.time + ENTERPRISE_SNEAK_WARNING_TIME
+	return TRUE
 
 /datum/enterprise/proc/ask_aside(mob/living/simple_animal/enterprise_patron/patron, mob/living/asker)
 	var/key = asker.ckey

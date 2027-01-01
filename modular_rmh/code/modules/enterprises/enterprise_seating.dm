@@ -17,6 +17,7 @@
 		/obj/item/kitchen/spoon,
 		/obj/item/kitchen/fork,
 		/obj/item/tablecloth,
+		/obj/item/tray,
 	))
 	var/static/list/ignored = typecacheof(list(
 		/obj/effect,
